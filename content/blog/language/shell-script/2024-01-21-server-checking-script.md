@@ -15,7 +15,7 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
-{% include codeHeader.html name="memory_container_restart.sh" %}
+memory_container_restart.sh
 ```shell
 #!/usr/bin/bash
 
@@ -99,7 +99,7 @@ sudo bash memory_container_restart.sh
 <br>
 
 
-{% include codeHeader.html name="reboot_check.sh" %}
+reboot_check.sh
 ```shell
 #!/usr/bin/bash
 
