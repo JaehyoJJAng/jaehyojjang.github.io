@@ -14,7 +14,7 @@ class Utterances extends React.Component {
     scriptEl.onerror = () => this.setState({ status: "failed" })
     scriptEl.async = true
     scriptEl.src = "https://utteranc.es/client.js"
-    scriptEl.setAttribute("repo", "jaehyojjang/jaehyojjang.github.io")
+    scriptEl.setAttribute("repo", "jaehyojjang/gatsby-comment")
     scriptEl.setAttribute("issue-term", "pathname")
     scriptEl.setAttribute("theme", "preferred-color-scheme")
     scriptEl.setAttribute("crossorigin", "anonymous")
