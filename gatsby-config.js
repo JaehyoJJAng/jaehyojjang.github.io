@@ -31,6 +31,14 @@ module.exports = {
     `gatsby-plugin-postcss`,
     `gatsby-plugin-image`,
     "gatsby-plugin-netlify",
+    
+    {
+      resolve: "gatsby-plugin-google-gtag",
+      options: {
+        trackingIds: ["G-2BRDXZHN88"],
+      }
+    },
+    
     {
       resolve: `gatsby-plugin-canonical-urls`,
       options: {
