@@ -112,7 +112,8 @@ module.exports = {
           {
             serialize: ({ query: { site, allMarkdownRemark } }) => {
               return allMarkdownRemark.nodes.map(node => {
-                const description = node.excerpt.replace(/[\u0000-\u001F\u0080-\uFFFF]/g, "");
+                // Use replace method to filter invalid characters
+                const description = node.excerpt.replace(/[^\x20-\x7E]/g, "");
                 return Object.assign({}, node.frontmatter, {
                   description: description,
                   date: node.frontmatter.date,
@@ -143,6 +144,7 @@ module.exports = {
         ],
       },
     },
+    
     {
       resolve: `gatsby-plugin-manifest`,
       options: {
