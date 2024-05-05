@@ -74,7 +74,7 @@ $ git config user.email "yshrim12@naver.com"
 # Commit 하기
 -m : 커밋메시지 옵션
 $ git commit -m "커밋에 관한 정보" 
-$ git commit  -m "Create Calculator.py and License"
+$ git commit  -m "Create Calculator.py and License"
 ------------------------------------------------------------------------
 On branch main
 Initial commit
