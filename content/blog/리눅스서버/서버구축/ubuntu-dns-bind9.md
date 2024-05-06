@@ -67,7 +67,7 @@ sudo firewall-cmd --reload
 
 **1. resolv.conf 파일 수정**  
 
-{% include codeHeader.html name="/etc/resolv.conf" %}
+/etc/resolv.conf
 ```conf
 nameserver 127.0.0.53
 ```  
@@ -81,7 +81,9 @@ nameserver 127.0.0.53
 
 이를 해결하기 위해서는 `/etc/resolv.conf`가 아니라 `/etc/resolvconf/resolv.conf.d/head`의 값을 수정해줘야 한다.
 
-{% include codeHeader.html name="/etc/resolvconf/resolv.conf.d/head" %}
+<br>
+
+/etc/resolvconf/resolv.conf.d/head
 ```conf
 nameserver 127.0.0.1
 ```  
@@ -125,7 +127,8 @@ sudo reboot
 <br>
 
 먼저, 기본적으로 제공되는 zone 파일인 `db.local` 파일을 자세하게 살펴보도록 하자.  
-{% include codeHeader.html name="/etc/bind/db.local" %}
+
+/etc/bind/db.local
 ```conf
 ;
 ; BIND data file for local loopback interface
@@ -200,7 +203,9 @@ npm IN CNAME jaehyo-test-domain.com.
 
 생성한 `db.jaehyo-test-domain.com.zone` 파일을 bind9에서 읽어올 수 있도록 등록해줘야 한다.
 
-{% include codeHeader.html name="/etc/bind/named.conf.default-zones" %}
+<br>
+
+/etc/bind/named.conf.default-zones
 ```conf
 
 # .... 생략 ....
@@ -218,7 +223,9 @@ zone "jaehyo-test-domain.com" {
 
 자체 DNS 서버를 사용하기 위해 Options 파일을 아래와 같이 설정해주자.
 
-{% include codeHeader.html name="/etc/bind/named.conf.options" %}
+<br>
+
+/etc/bind/named.conf.options
 ```conf
 options {
   # .... 생략 ....
