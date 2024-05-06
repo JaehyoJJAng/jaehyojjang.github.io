@@ -177,7 +177,7 @@ sudo vim /etc/rc.local
 
 <br>
 
-{% include codeHeader.html name="/etc/rc.local" %}
+/etc/rc.local
 ```conf
 #!/bin/bash
 

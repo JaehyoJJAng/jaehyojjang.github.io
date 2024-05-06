@@ -55,7 +55,7 @@ published: false
 <br>
 
 먼저 기본 템플릿은 아래와 같다.  
-{% include codeHeader.html name="webhook_기본.sh" %}
+webhook_기본.sh
 ```shell
 #!/bin/bash
 
@@ -97,7 +97,7 @@ sudo apt-get install -y jq
 
 <br>
 
-{% include codeHeader.html name="script1.sh" %}
+script1.sh
 ```shell
 #!/usr/bin/bash
 
