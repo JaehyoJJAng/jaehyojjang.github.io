@@ -78,6 +78,62 @@ sudo swapoff -a && sudo sed -i '/\/swap.img\|\/swap/s/^/#/' /etc/fstab
 
 <br>
 
+#### 🤷 swap off 하는 이유
+
+쿠버네티스를 설치하는 글들을 보다보면 `swap memory 비활성화` 대목은 꼭 들어가있다.
+
+`swap memory`는 **물리 메모리(RAM)의 용량이 부족할 때 하드 디스크의 일부 공간을 메모리처럼 사용하는 것**의 기능을 한다.
+
+스왑 메모리를 켜놔도 나쁠건 없어 보이는데
+
+쿠버네티스 클러스터를 구축할 때에는 왜 꺼놓아야 하는걸까?
+
+<br>
+
+쿠버네티스의 컴포넌트인 `kubelet`은 이러한 상황을 처리하도록 구현되지 않았기 때문이다.
+
+쿠버네티스는 Pod를 생성할 때, 필요한 만큼의 리소스를 할당 받아서 사용하는 구조인데
+
+이 때, 메모리 swap을 전혀 고려하지 않고 설계되었기 때문에 **클러스터 노드들은 모두 swap 메모리를 비활성화 해줘야 한다.**
+
+스왑 기능은 본래 가용된 메모리보다 더 큰 메모리 할당을 가능하도록 하기 위함이고,
+
+쿠버네티스는 주어진 노드의 자원을 100%에 가깝게 사용하는 것이 목적이기에 **스왑 메모리 사용은 노드 자원이 일관되지 않기 때문에**
+
+쿠버네티스에서 `swap off`를 권장하고 있는 것이다.
+
+애초에 `swap off`를 하지 않으면 `kubelet`이 정상 실행되지 않기 때문에 쿠버네티스를 사용할 수 없다.
+
+`kubelet`의 기본 동작에서 노드에서 스왑 메모리가 감지되면 시작에 실패하기 때문이다.
+```shell
+# 스왑 메모리를 활성화 했을 때 kubelet 로그
+journalctl -u kubelet.service | grep 'swap'
+```
+
+```shell
+May 07 04:45:30 k8s-master kubelet[1371]: E0507 04:45:30.439443    1371 run.go:74] \
+"command failed" err="failed to run Kubelet: running with swap on is not supported, \
+please disable swap! or set --fail-swap-on flag to false. /proc/swaps contained: [Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority /swap.img\t\t4194300\t\t0\t\t-2]"
+```
+
+<br>
+
+그러나 쿠버네티스 `v1.22` 이상 버전부터 리눅스용 스왑 기능을 알파 단계로 도입하였다.
+
+리눅스 사용자는 스왑 메모리 지원을 노드 단위로 활성화 할 수 있으나, cgroup v2에 대한 부적절한 지원, 불충분한 메트릭 요약 및 API 통계, 부적절한 테스트 등을 포함한 많은 문제 등이 발생하였다.  
+[https://kubernetes.io/blog/2021/08/09/run-nodes-with-swap-alpha/](https://kubernetes.io/blog/2021/08/09/run-nodes-with-swap-alpha/)
+
+<br>
+
+`v1.28` 이상 버전부터 swap을 사용하기 위한 베타 버전을 지원하고 있고
+
+알파 단계와 비교했을 때 스왑이 활성화된 실행에 대해 `kubelet`은 알려진 단점들을 많이 보완했다고 한다.
+
+적용 방법은 아래 문서를 참고해보도록 하자.  
+[https://kubernetes.io/blog/2023/08/24/swap-linux-beta/](https://kubernetes.io/blog/2023/08/24/swap-linux-beta/)
+
+<br>
+
 ### 5. SELinux 비활성화
 
 ```shell
