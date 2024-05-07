@@ -3,7 +3,7 @@ title:  "[k8s/vagrant] 쿠버네티스 클러스터 VMware로 구축하기"
 date: "2023-02-03"
 description: "쿠버네티스 클러스터 Vagrant로 생성하기"
 section: "지식 공유"
-category: "쿠버네티스"
+category: "쿠버네티스 설치"
 tags:
   - 쿠버네티스 설치
 thumbnailImg: "./thumbnail.webp"

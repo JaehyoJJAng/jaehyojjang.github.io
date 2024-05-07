@@ -3,7 +3,7 @@ title:  "[k8s] Ubuntu 22.04 쿠버네티스 클러스터 구축하기"
 date: "2023-02-02"
 description: "쿠버네티스 클러스터 생성하기"
 section: "지식 공유"
-category: "쿠버네티스"
+category: "쿠버네티스 설치"
 tags:
   - 쿠버네티스 설치
 thumbnailImg: "./thumbnail.webp"
@@ -73,7 +73,7 @@ sudo bash -c "echo -e '192.168.219.132 k8s-node1\n192.168.219.142 k8s-node2' >> 
 
 ```shell
 # 스왑 비활성화
-sudo swapoff -a && sudo sed -i '/ swap / s/^/#/' /etc/fstab
+sudo swapoff -a && sudo sed -i '/\/swap.img\|\/swap/s/^/#/' /etc/fstab
 ```
 
 <br>
