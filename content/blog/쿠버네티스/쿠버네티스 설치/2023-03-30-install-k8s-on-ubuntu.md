@@ -592,7 +592,8 @@ sudo ipvsadm --clear
 <br>
 
 **1. 모든 노드에서 실행하는 스크립트**  
-{% include codeHeader.html name="install_default.sh" %}
+
+install_default.sh
 ```shell
 #!/usr/bin/bash
 #=========================================#
@@ -657,7 +658,8 @@ echo "============== [1] 마스터 노드 & 워커 노드 기본 설정 완료! 
 <br>
 
 **2. 마스터 노드에서만 실행하는 스크립트**  
-{% include codeHeader.html name="master-node.sh" %}
+
+master-node.sh
 ```shell
 #!/usr/bin/bash
 #=========================================#
