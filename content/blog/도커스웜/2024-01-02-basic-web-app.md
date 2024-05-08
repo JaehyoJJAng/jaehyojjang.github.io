@@ -27,7 +27,6 @@ thumbnailImg: "./thumbnail.webp"
 docker node ls
 ```
 
-{% include codeHeader.html name="output" %}
 ```shell
 ID                            HOSTNAME     STATUS    AVAILABILITY   MANAGER STATUS   ENGINE VERSION
 vtuwstlmajmx0ysqpqujvm2mn *   k8s-master   Ready     Active         Leader           26.1.0

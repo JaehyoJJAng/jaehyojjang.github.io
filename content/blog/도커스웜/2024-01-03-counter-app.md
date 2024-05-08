@@ -48,7 +48,6 @@ backend
 docker network ls
 ```
 
-{% include codeHeader.html name="output" %}
 ```shell
 NETWORK ID     NAME              DRIVER    SCOPE
 d90fab0osvxh   backend           overlay   swarm
@@ -68,11 +67,6 @@ mstlvunbj3qo   ingress           overlay   swarm
 docker service create --name redis \
 --network=backend \
 redis
-```
-
-{% include codeHeader.html name="output" %}
-```shell
-
 ```  
 `--network` 옵션으로 어느 네트워크에 속할지 정의했습니다. 
 
