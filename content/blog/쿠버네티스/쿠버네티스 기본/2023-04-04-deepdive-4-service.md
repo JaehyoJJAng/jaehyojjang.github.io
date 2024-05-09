@@ -69,48 +69,51 @@ Pod는 고유한 IP주소가 있지만, 클라이언트는 서비스를 지원�
 
 - ClusterIP 서비스 생성
 
+svc.yaml
 ```yaml
 apiVersion: v1
 kind: Service
 metadata:
-  name: pod-svc
+  name: web-svc
 spec:
-  type: ClusterIP # Default 라서 굳이 안 써줘도 된다.
   selector:
-    app: my-pod-1
+    app.kubernetes.io/name: web-deploy
+  type: ClusterIP # Default
   ports:
     - name: http
+      protocol: TCP
       port: 80
       targetPort: 80
-      protocol: TCP
-```
+```  
 
 - 포트 80의 연결을 허용
-- 각 연결을 app=my-pod-1 Label Selector와 일치하는 Pod의 포트 80으로 라우팅
+- `app.kubernetes.io/name: web-deploy` Label Selector와 일치하는 Pod의 포트 80으로 라우팅
 
 <br>
 
 **Service Yaml 파일 문법 정리**  
 
-> spec.type  
+> `spec.type`  
 > 서비스가 어떤 타입인지 나타냄. 서비스 종류에는 ClusterIP,NodePort,LoadBalancer 등을 설정
->
-> spec.selector  
+
+> `spec.selector`  
 > selector 항목은 이 서비스에서 어떠한 레이블을 가지는 Pod에 접근할 수 있게 만들기 결정
->
-> spec.ports.port  
+
+> `spec.ports.port`  
 > 생성된 서비스는 k8s 내부에서만 사용할 수 있는 고유한 IP를 할당 받음. port 항목에는 서비스의 IP에 접근할 때 사용할 포트를 설정
->
-> spec.port.targetPort  
+
+> `spec.port.targetPort`  
 > selector 항목에서 정의한 Label에 의해 접근 대상이 된 Pod들이 내부적으로 사용하고 있는 Port를 입력한다
 
 <br>
 
+생성한 `web-svc` 서비스 상세 정보 조회
 ```shell
-$ kubectl get svc pod-svc
-NAME      TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)   AGE
-pod-svc   ClusterIP   10.99.3.61   <none>        80/TCP    8s
-```
+kubectl get svc web-svc -o wide
+
+NAME      TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)   AGE   SELECTOR
+web-svc   ClusterIP   10.108.212.159   <none>        80/TCP    18m   app.kubernetes.io/name=web-deploy
+```  
 yaml 파일 적용 후 서비스 리소스를 조회하면 서비스에 내부 Cluster IP가 할당되었는지 확인할 수 있다.
 
 <br>
@@ -119,10 +122,105 @@ yaml 파일 적용 후 서비스 리소스를 조회하면 서비스에 내부 C
 
 - 클러스터 내에서 서비스 테스트
 
+**간단한 deployment를 생성하여 `Selector`된 pod로 통신이 되는지 확인해보도록 함.**
+
 <br>
 
-여러 방법으로 클러스터 내에서 서비스로 요청을 보낼 수 있다.
+**1. test-deploy.yaml**
+```yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: test-web-deploy
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      name: test-web-deploy
+      type: test
+  template:
+    metadata:
+      labels:
+        name: test-web-deploy
+        type: test
+    spec:
+      containers:
+        - name: web
+          image: nginx:1.25
+```
 
-- 서비스의 클러스터 IP로 Request를 하고 Response를 Log로 남기는 Pod 생성
-- k8s node로 SSH 접속 후 curl 명령 실행
-- kubectl exec 명령어로 기존 Pod에서 curl 명령을 실행
+<br>
+
+test-deploy 디플로이먼트 생성
+```shell
+kubectl apply -f test-deploy.yaml
+```
+
+<br>
+
+**2. test-svc.yaml**
+```yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: test-web-svc
+spec:
+  selector:
+    type: test
+  type: ClusterIP
+  ports:
+    - protocol: TCP
+      port: 80
+```  
+
+test-svc 서비스 생성
+```shell
+kubectl apply -f test-svc.yaml
+```
+
+<br>
+
+생성된 서비스의 `ClusterIP`를 확인해보자.
+```shell
+kubectl get svc/test-web-svc
+
+NAME           TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)   AGE
+test-web-svc   ClusterIP   10.109.163.175   <none>        80/TCP    2m54s
+```
+
+위 ClusterIP의 80번 포트를 마스터 노드에서 테스트해보자.
+```shell
+curl 10.109.163.175
+```  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/2cfe54cf-d86a-403b-8d3e-268319c33812)  
+클러스터인 마스터 노드에서 test-web-svc 서비스에 연결된 pod들과 정상적으로 통신이 되는 것을 볼 수 있었음.
+
+<br>
+
+그럼, 이제 node1로 넘어가서  `curl <서비스애서 생성된 Cluster IP>`로 명령을 날려보자.
+```shell
+curl 10.109.163.175
+```  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/54771fc3-c70a-4289-9d0e-910510d5b2f5)  
+파드들이 `test-web-svc` 서비스와 연결이 되어있기에, 노드들에서도 정상적으로 통신이 되는 것을 볼 수 있다.
+
+<br>
+
+
+이번에는, 생성된 파드의 컨테이너로 접속하여 서비스(`10.109.163.175`)에 요청을 보내보자.  
+```shell
+# Pod 확인
+$ kubectl get pods
+NAME                               READY   STATUS    RESTARTS   AGE
+test-web-deploy-6bc86d646b-cntsc   1/1     Running   0          4s
+test-web-deploy-6bc86d646b-l7qqf   1/1     Running   0          4s
+test-web-deploy-6bc86d646b-mnhz9   1/1     Running   0          4s
+
+# 첫번째 컨테이너로 접속
+kubectl exec -it test-web-deploy-6bc86d646b-cntsc -- /bin/bash
+
+# 서비스 주소로 요청
+curl 10.109.163.175
+```  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/02968125-9f9d-496c-b9ad-26bc0fc107e9)  
+정상적으로 요청됨.
