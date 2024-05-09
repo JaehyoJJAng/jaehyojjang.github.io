@@ -1,6 +1,6 @@
 ---
 title:  "[Docker] 폐쇄망 환경에서 Rocket.Chat 메신저 구축하기"
-date: "2024-02-06"
+date: "2024-03-01"
 description: "RocketChat"
 section: "지식 공유"
 category: "도커 이미지"
