@@ -59,7 +59,7 @@ python:
 ```
 
 **.env 파일의 HOST를 아래와 같이 수정**
-```conf
+```shell
 # 기존
 HOST=www.waytothem.shop
 ..

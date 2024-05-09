@@ -49,7 +49,7 @@ def get_hostname() -> dict[str,str]:
 <br>
 
 **requirements.txt**
-```conf
+```shell
 uvicorn
 fastapi
 ```

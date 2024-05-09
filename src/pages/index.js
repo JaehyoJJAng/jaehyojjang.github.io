@@ -80,27 +80,27 @@ export const pageQuery = graphql`
       }
     }
     categoryList: allMarkdownRemark {
-      group(field: frontmatter___category) {
+      group(field: {frontmatter: {category: SELECT}}) {
         fieldValue
         totalCount
       }
     }
     sectionList: allMarkdownRemark {
-      group(field: frontmatter___section) {
+      group(field: {frontmatter: {section: SELECT}}) {
         fieldValue
         totalCount
       }
     }
     essay: allMarkdownRemark(
-        sort: { frontmatter: { date: DESC } },
-        filter: {frontmatter: { section: {eq: "ETC" }}}
-        limit: 5
-        ) {
-        nodes {
-          fields {
+      sort: {frontmatter: {date: DESC}}
+      filter: {frontmatter: {section: {eq: "ETC"}}}
+      limit: 5
+    ) {
+      nodes {
+        fields {
           slug
         }
-          frontmatter {
+        frontmatter {
           date(formatString: "YYYY-MM-DD")
           title
           description
@@ -109,32 +109,15 @@ export const pageQuery = graphql`
       }
     }
     share: allMarkdownRemark(
-        sort: { frontmatter: { date: DESC } },
-        filter: {frontmatter: { section: {eq: "지식 공유" }}}
-        limit: 5
-        ) {
-        nodes {
-          fields {
+      sort: {frontmatter: {date: DESC}}
+      filter: {frontmatter: {section: {eq: "지식 공유"}}}
+      limit: 5
+    ) {
+      nodes {
+        fields {
           slug
         }
-          frontmatter {
-          date(formatString: "YYYY-MM-DD")
-          title
-          description
-          category
-          }
-        }
-      }
-      solution: allMarkdownRemark(
-        sort: { frontmatter: { date: DESC } },
-        filter: {frontmatter: { section: {eq: "트러블슈팅" }}}
-        limit: 5
-        ) {
-        nodes {
-          fields {
-          slug
-        }
-          frontmatter {
+        frontmatter {
           date(formatString: "YYYY-MM-DD")
           title
           description
@@ -142,9 +125,24 @@ export const pageQuery = graphql`
         }
       }
     }
-
-
-    allMarkdownRemark(sort: { frontmatter: { date: DESC } }) {
+    solution: allMarkdownRemark(
+      sort: {frontmatter: {date: DESC}}
+      filter: {frontmatter: {section: {eq: "트러블슈팅"}}}
+      limit: 5
+    ) {
+      nodes {
+        fields {
+          slug
+        }
+        frontmatter {
+          date(formatString: "YYYY-MM-DD")
+          title
+          description
+          category
+        }
+      }
+    }
+    allMarkdownRemark(sort: {frontmatter: {date: DESC}}) {
       nodes {
         excerpt
         fields {

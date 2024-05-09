@@ -230,7 +230,7 @@ services:
 <br>
 
 **.env 파일의 내용은 아래와 같슈**
-```conf
+```shell
 MYSQL_ROOT_PASSWORD="fuck you"
 ```
 
@@ -280,7 +280,7 @@ CMD build.sh -h 127.0.0.1 -p ${port}
 
 Docker 이미지 빌드할 때 제외 시키고 싶은 파일이 있는 경우 `.dockerignore` 파일에 추가해주면 된다
 
-```conf
+```shell
 dev/
 *.sh
 ```

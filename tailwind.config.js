@@ -1,7 +1,9 @@
 /** @type {import('tailwindcss').Config} */
 const colors = require("tailwindcss/colors")
 module.exports = {
-  purge: ["./src/**/*.{html,js,jsx,ts,tsx}"],
+  content: [
+    "./src/**/*.{html,js,jsx,ts,tsx}"
+  ],
   theme: {
     fontFamily: {
       title: ["MaplestoryOTFBold"],

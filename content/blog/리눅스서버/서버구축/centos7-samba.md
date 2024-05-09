@@ -64,7 +64,7 @@ sudo smbpasswd -a nfs-server
 <br>
 
 **7. 삼바 설정파일 수정 (/etc/samba/smb.conf)**
-```conf
+```shell
 # /etc/samba/smb.conf
 [samba]
         comment = My Samba

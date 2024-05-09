@@ -196,7 +196,7 @@ $ chown root:named /var/named/*.zone
 <br>
 
 **/var/named/[설정한 도메인명].shop.zone**
-```conf
+```shell
 $TTL    86400	
 @       IN      SOA     [설정한 도메인].shop.   root.[설정한 도메인].shop.(
                         2022041401 ; Serial  // 시리얼 값
@@ -384,7 +384,7 @@ $ journalctl -xe | tail -n 5
 # ◾️ named.conf에 대해
 
 named.conf 파일은 네임서버 서비스가 시작될 때 제일 먼저 읽는 파일이다.
-```conf
+```shell
 
 options {
 		

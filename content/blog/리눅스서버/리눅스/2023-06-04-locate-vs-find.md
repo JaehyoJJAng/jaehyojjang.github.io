@@ -50,7 +50,7 @@ Locate 명령어는 이미 생성된 데이터베이스를 통해 검색을 진�
 <br>
 
 만약 NFS 환경에서 updatedb를 사용해야한다면 아래처럼 updatedb.conf를 수정해주자.
-```conf
+```shell
 cat /etc/updatedb.conf
 PRUNE_BIND_MOUNTS = "yes"
 PRUNEFS = "9p afs anon_inodefs auto autofs bdev binfmt_misc cgroup cifs coda configfs cpuset debugfs devpts ecryptfs exofs fuse fuse.sshfs fusectl gfs gfs2 gpfs hugetlbfs inotifyfs iso9660 jffs2 lustre mqueue ncpfs nfs nfs4 nfsd pipefs proc ramfs rootfs rpc_pipefs securityfs selinuxfs sfs sockfs sysfs tmpfs ubifs udf usbfs fuse.glusterfs ceph fuse.ceph"

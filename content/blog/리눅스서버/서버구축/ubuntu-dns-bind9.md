@@ -68,7 +68,7 @@ sudo firewall-cmd --reload
 **1. resolv.conf 파일 수정**  
 
 /etc/resolv.conf
-```conf
+```shell
 nameserver 127.0.0.53
 ```  
 `127.0.0.53`은 systemd-resolved가 DNS를 관리하기 위해 사용하는 IP 주소이다.
@@ -84,7 +84,7 @@ nameserver 127.0.0.53
 <br>
 
 /etc/resolvconf/resolv.conf.d/head
-```conf
+```shell
 nameserver 127.0.0.1
 ```  
 위처럼 루프백 IP(`127.0.0.1`) 주소를 추가하면 자기 자신을 네임서버로 등록할 수 있다.
@@ -129,7 +129,7 @@ sudo reboot
 먼저, 기본적으로 제공되는 zone 파일인 `db.local` 파일을 자세하게 살펴보도록 하자.  
 
 /etc/bind/db.local
-```conf
+```shell
 ;
 ; BIND data file for local loopback interface
 ;
@@ -168,7 +168,7 @@ zone 파일에 들어가는 값에 대한 설명은 아래와 같다.
 이제 `jaehyo-test-domain.com` 이라는 도메인에 대한 zoen 파일을 생성해보도록 하자.
 
 {% include codeHeader.html name="/etc/bind/db.jaehyo-test-domain.com.zone" %}
-```conf
+```shell
 $TTL  604800
 @ IN  SOA jaehyo-test-domain.com. root.jaehyo-test-domain.com. (
             2   ; Serial
@@ -206,7 +206,7 @@ npm IN CNAME jaehyo-test-domain.com.
 <br>
 
 /etc/bind/named.conf.default-zones
-```conf
+```shell
 
 # .... 생략 ....
 
@@ -226,7 +226,7 @@ zone "jaehyo-test-domain.com" {
 <br>
 
 /etc/bind/named.conf.options
-```conf
+```shell
 options {
   # .... 생략 ....
 

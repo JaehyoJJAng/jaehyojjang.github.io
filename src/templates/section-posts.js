@@ -108,21 +108,21 @@ export const pageQuery = graphql`
       }
     }
     categoryList: allMarkdownRemark {
-      group(field: frontmatter___category) {
+      group(field: {frontmatter: {category: SELECT}}) {
         fieldValue
         totalCount
       }
     }
     sectionList: allMarkdownRemark {
-      group(field: frontmatter___section) {
+      group(field: {frontmatter: {section: SELECT}}) {
         fieldValue
         totalCount
       }
     }
     allMarkdownRemark(
-        sort: { frontmatter: { date: DESC } }
-        filter: {frontmatter: {section: {eq: $section}}}
-        ) {
+      sort: {frontmatter: {date: DESC}}
+      filter: {frontmatter: {section: {eq: $section}}}
+    ) {
       nodes {
         excerpt
         fields {

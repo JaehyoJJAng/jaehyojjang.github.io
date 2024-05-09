@@ -328,7 +328,7 @@ logging.info(sys._getframe(0).f_code.co_name)
 <br>
 
 **pytest.ini**
-```conf
+```shell
 [pytest]
 log_cli=true
 log_cli_level=DEBUG

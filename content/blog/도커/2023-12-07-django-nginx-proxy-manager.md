@@ -327,7 +327,7 @@ Proxy hosts 페이지로 이동하여 Advanced를 다시 확인해보자.
 정말로 '/'를 빼먹었다!
 
 원래라면 아래처럼 들어갔어야 했다.
-```conf
+```shell
 location /static/ {
     alias /usr/src/app/_static/;
 }

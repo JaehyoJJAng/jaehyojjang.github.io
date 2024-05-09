@@ -205,7 +205,7 @@ tcp6       0      0 :::5001                 :::*                    LISTEN      
 
 `/etc/docker/daemon.json` 파일을 열어 아래 insecure-registries 부분을 추가한다.  
 registry 실행 시 포워딩된 Port가 5001번이기 때문에 5001번 포트를 입력하면 된다.
-```conf
+```shell
 {
   # ...
   "insecure-registries" : [

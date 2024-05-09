@@ -145,12 +145,12 @@ export const pageQuery = graphql`
       }
     }
     categoryList: allMarkdownRemark {
-      group(field: frontmatter___category) {
+      group(field: {frontmatter: {category: SELECT}}) {
         fieldValue
         totalCount
       }
     }
-    allMarkdownRemark(sort: { frontmatter: { date: DESC } }) {
+    allMarkdownRemark(sort: {frontmatter: {date: DESC}}) {
       nodes {
         excerpt
         fields {
@@ -171,7 +171,7 @@ export const pageQuery = graphql`
         }
       }
     }
-    markdownRemark(id: { eq: $id }) {
+    markdownRemark(id: {eq: $id}) {
       id
       excerpt(pruneLength: 160)
       html
@@ -190,7 +190,7 @@ export const pageQuery = graphql`
         }
       }
     }
-    previous: markdownRemark(id: { eq: $previousPostId }) {
+    previous: markdownRemark(id: {eq: $previousPostId}) {
       fields {
         slug
       }
@@ -198,7 +198,7 @@ export const pageQuery = graphql`
         title
       }
     }
-    next: markdownRemark(id: { eq: $nextPostId }) {
+    next: markdownRemark(id: {eq: $nextPostId}) {
       fields {
         slug
       }

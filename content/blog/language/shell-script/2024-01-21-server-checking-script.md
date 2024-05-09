@@ -178,7 +178,7 @@ sudo vim /etc/rc.local
 <br>
 
 /etc/rc.local
-```conf
+```shell
 #!/bin/bash
 
 bash /home/dev/serverChecking/02_reboot_check.sh

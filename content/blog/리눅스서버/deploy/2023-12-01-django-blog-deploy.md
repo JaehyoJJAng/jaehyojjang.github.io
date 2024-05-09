@@ -394,7 +394,7 @@ services:
 <br>
 
 기존 nginx.conf 내용
-```conf
+```shell
 upstream  greedy_jaehyo {
     server web:8000;
 
@@ -422,7 +422,7 @@ server {
 <br>
 
 수정된 nginx.conf 내용
-```conf
+```shell
 upstream wtt {
     server web:8000;
 }

@@ -179,7 +179,7 @@ NPM 서버에 로그인 하고 'Proxy Hosts' 페이지로 들어가 애플리케
 아래는 설정 내용이다.  
 `proxy_pass http://auth.example.com/outpost.goauthentik.io;` 항목을 아래처럼 구동 중인 `호스트:포트`로 수정 해주고 저장 해주면 끝이다.  
 -> `proxy_pass http://waytothem.store:9000/outpost.goauthentik.io;` 또는 `proxy_pass http://3.44.0.100:9000/outpost.goauthentik.io;`
-```conf
+```shell
 # Increase buffer size for large headers
 # This is needed only if you get 'upstream sent too big header while reading response
 # header from upstream' error when trying to access an application protected by goauthentik

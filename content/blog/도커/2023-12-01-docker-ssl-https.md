@@ -300,7 +300,7 @@ networks:
 ## ▪️ Nginx 설정
 
 **백엔드의 NGINX**
-```conf
+```shell
 server {
     listen  80 default_server;
     server_name waytothem.shop;

@@ -35,7 +35,7 @@ def get_environment(env_file:str)-> None:
 <br>
 
 **env_file**
-```conf
+```shell
 env1=TEST1
 env2=TEST2
 ```
@@ -69,7 +69,7 @@ env2  : str = env('env2')
 <br>
 
 **env_file**
-```conf
+```shell
 env1=TEST1
 env2=TEST2
 ```
@@ -87,7 +87,7 @@ pip install pydantic-settings
 
 
 **예제에 사용되는 환경변수 파일: .env**
-```conf
+```shell
 IP=192.168.219.162
 PORT=25575
 ```

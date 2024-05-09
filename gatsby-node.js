@@ -20,10 +20,10 @@ exports.createPages = async ({ graphql, actions, reporter }) => {
   const result = await graphql(`
     {
       essay: allMarkdownRemark(
-        sort: { frontmatter: { date: ASC } },
-        filter: {frontmatter: { section: {eq: "ETC" }}}
+        sort: {frontmatter: {date: ASC}}
+        filter: {frontmatter: {section: {eq: "ETC"}}}
         limit: 1000
-        ) {
+      ) {
         nodes {
           id
           fields {
@@ -32,10 +32,10 @@ exports.createPages = async ({ graphql, actions, reporter }) => {
         }
       }
       share: allMarkdownRemark(
-        sort: { frontmatter: { date: ASC } },
-        filter: {frontmatter: { section: {eq: "지식 공유" }}}
+        sort: {frontmatter: {date: ASC}}
+        filter: {frontmatter: {section: {eq: "지식 공유"}}}
         limit: 1000
-        ) {
+      ) {
         nodes {
           id
           fields {
@@ -44,10 +44,10 @@ exports.createPages = async ({ graphql, actions, reporter }) => {
         }
       }
       solution: allMarkdownRemark(
-        sort: { frontmatter: { date: ASC } },
-        filter: {frontmatter: { section: {eq: "트러블슈팅" }}}
+        sort: {frontmatter: {date: ASC}}
+        filter: {frontmatter: {section: {eq: "트러블슈팅"}}}
         limit: 1000
-        ) {
+      ) {
         nodes {
           id
           fields {
@@ -56,19 +56,19 @@ exports.createPages = async ({ graphql, actions, reporter }) => {
         }
       }
       tagList: allMarkdownRemark {
-        group(field: frontmatter___tags) {
+        group(field: {frontmatter: {tags: SELECT}}) {
           fieldValue
           totalCount
         }
       }
       sectionList: allMarkdownRemark {
-        group(field: frontmatter___section){
+        group(field: {frontmatter: {section: SELECT}}) {
           fieldValue
           totalCount
         }
       }
       categoryList: allMarkdownRemark {
-        group(field: frontmatter___category) {
+        group(field: {frontmatter: {category: SELECT}}) {
           fieldValue
           totalCount
         }

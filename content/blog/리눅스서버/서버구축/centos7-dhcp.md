@@ -63,7 +63,7 @@ $ firewall-cmd --reload
 ## ▪️ DHCP 설정 파일
 
 DHCP 설정 파일인 `/etc/dhcp/dhcpd.conf`을 설정하자.
-```conf
+```shell
 # Global configuration ####################################
 option domain-name "dhcp-test.com";
 option domain-name-servers ns.dhcp-test.com;
@@ -101,7 +101,7 @@ subnet 10.11.0.0 netmask 255.255.255.0 {
 
 DHCP 서버에서 MAC Address 기반으로 특정 IP를 지정하여 할당하도록 설정할 수 있다.  
 `/etc/dhcp/dhcpd.conf` 하단에 아래와 같은 설정 추가
-```conf
+```shell
 host dhcp-test.com {
 	hardware ethernet 00:20:32:80:c9:40;
 	fixed-address 10.11.0.200;

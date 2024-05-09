@@ -303,7 +303,7 @@ webhook_url=xxxx
 
 보통 .gitignore에 같이 배포되지 않도록 환경변수 파일은 아래와 같이 명시해둔다.  
 {% include codeHeader.html name=".gitignore" %}
-```conf
+```shell
 .env
 ```
 

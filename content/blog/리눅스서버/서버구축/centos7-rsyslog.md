@@ -40,7 +40,7 @@ rsyslog는 rsyslog 데몬이 동작하면서 로그를 기록하고, 관련 설�
 ### • /etc/rsyslog.conf 
 
 기본 구성 형식
-```conf
+```shell
 facility.priority       action
 ```  
 facility는 일종의 서비스를 의미함. 메시지를 발생시키는 프로그램의 유형 priority는 위험의 정도를 나타내는데 설정한 수준보다 높은 값을 가지게되면 메시지를 보냄. actions은 메시지를 보낼 목적지나 행동들에 관한 설정으로 보통 파일명이나 아이디를 적음.
@@ -125,7 +125,7 @@ $ vi /etc/rsyslog.conf
 
 1-1. 아래 514 포트가 열려있는지 확인 (UDP / TCP 중 하나만 열어도 가능)  
 \* 각 중괄호 {} 안에는 서버 별 적절한 내용 기입  
-```conf
+```shell
 #### MODULES ####
 # ...
 
@@ -204,7 +204,7 @@ $ vi /etc/rsyslog.conf
 
 **2. 중괄호 안에는 위에서 설장한 로그를 받는 서버의 IP 기입**  
 \* 아래 코드중 '@' 한개는 UDP, '@@' 두개는 TCP를 사용하겠다는 의미
-```conf
+```shell
 # /etc/rsysolog.conf
 
 # ...

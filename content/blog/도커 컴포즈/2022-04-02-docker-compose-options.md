@@ -229,7 +229,7 @@ services:
 <br>
 
 **.mysql.env**
-```conf
+```shell
 MYSQL_ROOT_PASSWORD=root
 ```
 

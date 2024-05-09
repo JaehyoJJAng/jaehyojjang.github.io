@@ -90,7 +90,7 @@ $ find / -name "interfaces" -type f 2>/dev/null -exec sh -c "vi {}" \;
 <br>
 
 **dhcp를 사용하는 경우 아래와 같이 설정**
-```conf
+```shell
 # This file describes the network interfaces available on your system
 # and how to activate them. For more information, see interfaces(5).
 # The loopback network interface
@@ -105,7 +105,7 @@ iface eth0 inet dhcp
 <br>
 
 **static IP 설정 시 아래와 같이 설정**
-```conf
+```shell
 # The primary network interface
 # This file describes the network interfaces available on your system
 # and how to activate them. For more information, see interfaces(5).

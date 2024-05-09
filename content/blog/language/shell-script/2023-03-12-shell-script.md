@@ -329,7 +329,7 @@ send ${FILE}
 ```
 
 **.address.mail 파일 내용**
-```conf
+```shell
 MAIL_ADDRESS=YourEmail@.com
 ```
 
