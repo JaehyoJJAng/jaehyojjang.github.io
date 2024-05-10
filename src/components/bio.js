@@ -71,7 +71,15 @@ const Bio = () => {
           </div>
           <a href="https://hits.seeyoufarm.com"><img src="https://hits.seeyoufarm.com/api/count/incr/badge.svg?url=https%3A%2F%2Fjaehyojjang.github.io&count_bg=%230C3675&title_bg=%23567EB9&icon=octopusdeploy.svg&icon_color=%23E7E7E7&title=%EC%9D%BC%EC%9D%BC+%EB%B0%A9%EB%AC%B8%EC%9E%90+%EC%88%98&edge_flat=false" /></a>
         </div>
-      )}
+      )}      
+      <div className="flex justify-end mr-4 mt-2">
+        <Link
+          to="/search"
+          className="bg-indigo-500 text-white px-4 py-2 rounded-md hover:bg-indigo-600 transition duration-300"
+        >
+          Search
+        </Link>
+      </div>
     </div>
   )
 }

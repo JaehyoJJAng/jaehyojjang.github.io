@@ -17,12 +17,13 @@ const Layout = ({
 }) => {
   const isBrowser = typeof window !== "undefined"
   const rootPath = `${__PATH_PREFIX__}/`
-  const isRootPath = location.pathname === rootPath
+  const isRootPath = location?.pathname === rootPath // location이 존재하면 pathname을 사용하고, 그렇지 않으면 undefined를 반환합니다.
   const theme = "hydrangea"
   const darkMode = true
   const [openCategory, setOpenCategory] = useState(
     isBrowser ? window.innerWidth > 640 : true
   )
+
   const category = (
     <nav className="h-full bg-white border-y border-r shadow-md sticky">
       <div className="w-full bg-shadow flex justify-center h-[15em]">
@@ -63,19 +64,19 @@ const Layout = ({
       </ul>
     </nav>
   )
+
   return (
-    <div className={theme + "-theme " + (darkMode ? "dark" : "light") + " "}>
+    <div className={`${theme}-theme ${darkMode ? "dark" : "light"}`}>
       <Header
         openCategory={openCategory}
         setOpenCategory={setOpenCategory}
         title={title}
       />
-      <body className="relative mb-4 flex justify-center min-h-[calc(100vh-104px-160px)]">
+      <div className="relative mb-4 flex justify-center min-h-[calc(100vh-104px-160px)]">
         <div
-          className={
-            "scroll-box-hidden h-full fixed min-w-[20rem] left-0 z-[98] top-[86px] transition ease-in-out " +
-            (openCategory ? "translate-x-0" : " -translate-x-[20rem]")
-          }
+          className={`scroll-box-hidden h-full fixed min-w-[20rem] left-0 z-[98] top-[86px] transition ease-in-out ${
+            openCategory ? "translate-x-0" : "-translate-x-[20rem]"
+          }`}
         >
           {category}
         </div>
@@ -95,10 +96,9 @@ const Layout = ({
           </div>
           {tableOfContents ? (
             <nav
-              className={
-                "sticky top-[106px] max-h-[80vh] min-w-[16rem] z-[98] transition ease-in-out hidden " +
-                "lg:block lg:translate-x-0 translate-x-[16rem]"
-              }
+              className={`sticky top-[106px] max-h-[80vh] min-w-[16rem] z-[98] transition ease-in-out ${
+                "hidden lg:block lg:translate-x-0 translate-x-[16rem]"
+              }`}
             >
               <TableOfContents content={tableOfContents} />
             </nav>
@@ -106,7 +106,7 @@ const Layout = ({
             ""
           )}
         </div>
-      </body>
+      </div>
 
       <footer className="bg-main flex justify-end text-white h-40 px-10">
         © {new Date().getFullYear()}, Built with

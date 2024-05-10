@@ -1,0 +1,7 @@
+20240510: 검색 기능 추가
+
+1. src/components/bio.js 변경됨
+2. src/components/layout.js 변경됨
+3. gatsby-node.js 변경됨
+4. src/components/Search.js 추가됨
+5. src/pages/search.js 추가됨
