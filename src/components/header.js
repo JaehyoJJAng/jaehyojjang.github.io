@@ -26,6 +26,7 @@ const Header = ({ openCategory, setOpenCategory, title }) => {
           <button
             className="mr-4 px-2 bg-white z-[100]"
             onClick={() => setOpenCategory(!openCategory)}
+            aria-label='Title'
           >
             <ChevronDoubleRightIcon
               className={
