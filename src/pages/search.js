@@ -1,5 +1,3 @@
-// src/pages/search.js
-
 import React from 'react'
 import { graphql } from 'gatsby'
 import Layout from '../components/layout'
@@ -11,9 +9,9 @@ const SearchPage = ({ data }) => {
     title: node.frontmatter.title,
     slug: node.fields.slug,
   }))
-
+  const siteTitle = data.site.siteMetadata.title
   return (
-    <Layout>
+    <Layout title={siteTitle}>
       <div className="container mx-auto px-4 py-8">
         <h1 className="text-4xl font-bold mb-4">Search Results</h1>
         <Search data={posts} />
@@ -23,19 +21,25 @@ const SearchPage = ({ data }) => {
 }
 
 export const query = graphql`
-  query {
-    allMarkdownRemark {
-      nodes {
-        id
-        fields {
-          slug
+    query {
+      allMarkdownRemark {
+        nodes {
+          id
+          fields {
+            slug
+          }
+          frontmatter {
+            title
+          }
         }
-        frontmatter {
+      }
+      
+      site {
+        siteMetadata {
           title
         }
       }
     }
-  }
 `
 
 export default SearchPage
