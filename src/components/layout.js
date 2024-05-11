@@ -26,7 +26,7 @@ const Layout = ({
 
   const category = (
     <nav className="h-full bg-white border-y border-r shadow-md sticky">
-      <div className="w-full bg-shadow flex justify-center h-[15em]">
+      <div className="w-full bg-shadow flex justify-center h-[12.5em]">
         <Bio />
       </div>
       <ul

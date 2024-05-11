@@ -62,6 +62,13 @@ const Bio = () => {
               >
                 <VscMail className="inline-block -mt-1 -ml-1 w-8 h-8" />
               </Link>
+              <Link
+                className="ml-1 hover:text-point hover:font-bold"
+                to="/search"
+                target="_blank"
+                >
+                <VscSearch className="inline-block -mt-1 -ml-1 w-7 h-6"/>
+              </Link>              
             </p>
           </div>
           <a href="https://hits.seeyoufarm.com">
@@ -72,13 +79,6 @@ const Bio = () => {
           </a>
         </div>
       )}
-      <div className="flex justify-end mr-4 mt-2">
-        <Link
-          to="/search"
-          className="bg-indigo-500 text-white px-2 py-1 rounded-md hover:bg-indigo-600 transition duration-300 text-sm">
-          <VscSearch className="inline-block w-4 h-4 mr-1"/>Search
-        </Link>
-      </div>
     </div>
   )
 }
