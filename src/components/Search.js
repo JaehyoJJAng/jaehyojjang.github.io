@@ -1,5 +1,3 @@
-// src/components/Search.js
-
 import React, { useState } from 'react'
 import { Link } from 'gatsby'
 
@@ -10,7 +8,7 @@ const Search = ({ data }) => {
   const handleInputChange = event => {
     const query = event.target.value
     setQuery(query)
-    if (query.length > 2) {
+    if (query.length > 0) {
       const filteredResults = data.filter(item =>
         item.title.toLowerCase().includes(query.toLowerCase())
       )
