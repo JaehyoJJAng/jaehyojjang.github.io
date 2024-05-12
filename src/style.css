@@ -350,8 +350,8 @@ pre[class*="language-"] {
 }
 
 pre[class*="language-"] code {
-  font-family: "EliceDigitalBaeum" !important;
-  font-size: 0.9em !important;
+  font-family: "EliceDigitalBaeum_bold" !important;
+  font-size: 0.83em !important;
 }
 
 /* Link */
@@ -509,7 +509,7 @@ pre[class*="language-"] code {
 /* 복사 버튼 호버 효과 */
 .copy-button:hover {
   background-color: #718096; /* 호버시 배경색 변경 */
-  padding: 0.2rem 0.3rem; /* 호버시 패딩 수정 */
+  padding: 0.1rem 0.1rem; /* 호버시 패딩 수정 */
 }
 
 /* 아이콘 스타일 */
