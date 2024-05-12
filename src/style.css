@@ -470,3 +470,22 @@ pre[class*="language-"] code {
     list-style-position: inside !important;
   }
 }
+
+/* 복사 성공 알림 스타일링 */
+.copy-alert {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 1rem;
+  background-color: rgba(0, 0, 0, 0.8);
+  color: #fff;
+  border-radius: 0.5rem;
+  z-index: 9999;
+  opacity: 0;
+  transition: opacity 0.5s ease-in-out;
+}
+
+.copy-alert.show {
+  opacity: 1;
+}
