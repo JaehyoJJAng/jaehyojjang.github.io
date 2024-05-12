@@ -350,7 +350,8 @@ pre[class*="language-"] {
 }
 
 pre[class*="language-"] code {
-  font-family: "EliceDigitalBaeum_Bold" !important;
+  font-family: "EliceDigitalBaeum" !important;
+  font-size: 0.9em !important;
 }
 
 /* Link */
@@ -488,4 +489,34 @@ pre[class*="language-"] code {
 
 .copy-alert.show {
   opacity: 1;
+}
+
+/* 복사 버튼 스타일 */
+.copy-button {
+  position: absolute;
+  top: 0.2rem;
+  right: 0rem;
+  padding: 0.25rem 0.5rem; /* 버튼 내부 여백 수정 */
+  background-color: #4a5568; /* 배경색 */
+  color: #fff; /* 글자색 */
+  border: none;
+  border-radius: 0.25rem; /* 버튼 둥근 모서리 설정 */
+  cursor: pointer;
+  z-index: 1;
+  transition: background-color 0.3s ease; /* 배경색 전환 효과 */
+}
+
+/* 복사 버튼 호버 효과 */
+.copy-button:hover {
+  background-color: #718096; /* 호버시 배경색 변경 */
+  padding: 0.2rem 0.3rem; /* 호버시 패딩 수정 */
+}
+
+/* 아이콘 스타일 */
+.copy-icon {
+  display: inline-block;
+  width: 1.2em;
+  height: 1.2em;
+  vertical-align: middle;
+  margin-right: 0.25rem; /* 아이콘과 텍스트 사이 여백 조정 */
 }
