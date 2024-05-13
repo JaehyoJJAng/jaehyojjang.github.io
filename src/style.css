@@ -498,7 +498,7 @@ pre[class*="language-"] code {
   right: 0rem;
   padding: 0.25rem 0.5rem; /* 버튼 내부 여백 수정 */
   background-color: #4a5568; /* 배경색 */
-  color: #fff; /* 글자색 */
+  color: #000000; /* 글자색 */
   border: none;
   border-radius: 0.25rem; /* 버튼 둥근 모서리 설정 */
   cursor: pointer;
@@ -508,15 +508,7 @@ pre[class*="language-"] code {
 
 /* 복사 버튼 호버 효과 */
 .copy-button:hover {
-  background-color: #718096; /* 호버시 배경색 변경 */
-  padding: 0.1rem 0.1rem; /* 호버시 패딩 수정 */
-}
-
-/* 아이콘 스타일 */
-.copy-icon {
-  display: inline-block;
-  width: 1.2em;
-  height: 1.2em;
-  vertical-align: middle;
-  margin-right: 0.25rem; /* 아이콘과 텍스트 사이 여백 조정 */
+  background-color: #60bc86; /* 호버시 배경색 변경 */
+  padding: 0;
+  margin: 0;
 }

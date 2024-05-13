@@ -22,7 +22,7 @@ const copyToClipboard = (text) => {
 
 // 클릭 이벤트를 처리하는 함수
 const handleClick = (event) => {
-  const codeBlock = event.target.closest('div').querySelector('pre').innerText;
+  const codeBlock = event.target.parentNode.querySelector('pre').innerText;
   copyToClipboard(codeBlock);
 };
 
@@ -58,14 +58,12 @@ const addCopyButtonToCodeBlocks = () => {
     const button = document.createElement('button');
     button.setAttribute('type', 'button'); // 버튼 타입 설정    
     button.classList.add('copy-button');
-
-    // 아이콘 추가
-    const icon = document.createElement('span');
-    icon.classList.add('copy-icon');
-    icon.innerHTML = '&#128203;'; // 복사 아이콘
-    button.appendChild(icon);
-
-    // 버튼에 클릭 이벤트 리스너 추가
+    button.textContent = 'Copy';
+    button.style.position = 'absolute'; // 절대적 위치 설정
+    button.style.top = '0'; // 위에 정렬
+    button.style.right = '0'; // 오른쪽에 정렬
+    button.style.padding = '0.5rem'; // 내부 여백 추가
+    button.style.zIndex = '1'; // 다른 요소 위에 표시
     button.addEventListener('click', handleClick);
 
     // 버튼을 코드 블록 감싸는 div 안에 추가
