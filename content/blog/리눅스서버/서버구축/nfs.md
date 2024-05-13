@@ -1,6 +1,6 @@
 ---
-title:  "[CentOS 7] NFS 구축하기"
-date: "2023-06-07"
+title:  "[CentOS / Ubuntu] NFS 서버 설치하기"
+date: "2023-06-09"
 description: "NFS"
 section: "지식 공유"
 category: "서버구축"
@@ -10,7 +10,7 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-# ◾️ NFS
+# ▶︎ NFS
 
 유닉스나 리눅스 환경에서는 NFS 서버를 구축하여 서로간의 디렉토리를 손쉽게 공유할 수 있다
 
@@ -22,7 +22,7 @@ thumbnailImg: "./thumbnail.webp"
 <br>
 
 
-## ▪️ 특징
+## ‣ 특징
 
 - NFS로 공유한 파일은 일반적인 소유권과 접근 권한이 그대로 적용됨
 - 원격으로 접속한 유저가 파일 소유 권한이 있다면, UID를 이용해 파일 조작이 가능
@@ -30,10 +30,19 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
+# ▶︎ 실습 개요
 
-# ◾️ NFS 구축하기
+네트워크 기반 스토리지를 설치하기 위해 직접 NFS 서버를 구축하여
 
-## ▪️ Server
+클라이언트에서 NFS 서버가 제공하는 스토리지를 마운트해보도록 하자.
+
+<br>
+
+# ▶︎ NFS 구축하기
+
+## ‣ CentOS
+
+### • Server
 
 **1. nfs 설치**
 ```shell
@@ -143,7 +152,7 @@ $ exportfs -v
 
 <br>
 
-## ▪️ Client
+### • Client
 
 **1. nfs 설치**
 ```shell
@@ -199,4 +208,104 @@ vim /etc/fstab
 
 # --- /etc/fstab ---
 192.168.121.130:/home/nfs-server/data /mnt/nfs-client/data nfs sync  0 0
+```
+
+<br>
+
+## ‣ Ubuntu
+
+### • Server
+
+- NFS 서버 설정
+
+<br>
+
+**1. 패키지 설치**
+```shell
+sudo apt-get update -y
+sudo apt-get install -y nfs-kernel-server
+```
+
+<br>
+
+**2. 공유할 디렉토리 생성 및 설정**
+
+공유할 디렉토리의 경우 일반적으로 소유자와 소유그룹을 의사사용자인 `nobody`와 `nogroup`으로 변경한다.
+
+이는 신뢰할 수 없는 클라이언트들에 대응하며, NFS 에서만 사용하도록 권장된다.
+
+일반적인 디렉토리의 권한은 775이며, 클라이언트의 경우 쓰기 권한은 없다.
+
+아래에서 언급할 `root_squash` 설정을 통해 클라이언트의 `root`는 `nobody`로 매핑하여 파일쓰기가 가능하다.
+
+예시로 생성할 공유 디렉토리는 `/home/dev/myNFS` 디렉토리이다.
+```shell
+mkdir -p ~/myNFS
+sudo chown -R nobody:nogroup ~/myNFS
+```
+
+<br>
+
+**3. 권한 설정 후 배포**
+
+배포할 디렉토리에 대한 권한 및 설정을 작성하자. 
+
+`/etc/exports` 파일을 수정할건데, 해당 파일은 서버가 클라이언트에 노출하는 모든 디렉토리에 대한 정보를 담는다.
+
+예시에서는 클라이언트 접속 IP 허용 범위를 `192.168.219.0/24` 대역으로 설정한다.
+```shell
+cat << EOF | sudo tee -a /etc/exports
+/home/dev/myNFS 192.168.219.0/24(rw, sync, no_subtress_check)
+EOF
+```
+
+|옵션|설명|
+|`rw`, `ro`|읽기/쓰기, 읽기 전용|
+|`sync`|변경사항 발생 시 동기적 저장 및 처리|
+|`async`|데이터의 변경에 대해 비동기적 처리|
+|`root_squash`|클라이언트의 `root` 사용자를 `root`가 아닌 서버의 `nobody` 유저의 권한으로 처리.<br>쓰기 작업 시 클라이언트 `root`로 작업해도 `nobody`로 작업됨.|
+|`no_root_squash`|클라이언트의 `root` 사용자를 `root` 그대로의 권한 인정. 클라이언트가 생성한 파일의 소유자가 `root`로 작성됨. (보안에 민감)|
+|`all_squash`|모든 클라이언트 사용자를 nobody 유저로 매핑시킨다. 클라이언트는 root 권한이 없이 작업하고 이는 nobody 유저의 작업으로 된다.|
+|`no_all_squash`|공유된 디렉토리의 사용자(서버)와 클라이언트의 사용자가 일치해야한다. uid와 gid가 일치하면 쓰기작업을 할 수 있다.|
+|`no_subtree_check`|클라이언트가 작업한 내용에 대해 무결성 검사를 하는 하위 트리 검사를 수행하지 않는다.|
+
+<br>
+
+**4. 수정한 권한 및 설정 적용**
+```shell
+sudo exportfs -a
+sudo systemctl restart nfs-kernel-server
+```
+
+<br>
+
+
+### • Client
+
+
+**1. 공유 된 NFS 디렉토리를 마운트하기 위해 패키지를 설치한다.**
+```shell
+sudo apt-get update -y
+sudo apt install -y nfs-common
+```
+
+<br>
+
+**2. 공유 디렉토리 테스트**
+```shell
+showmount -e 192.168.219.179 # NFS 서버 IP
+
+# output
+Export list for 192.168.219.179:
+/home/dev/myNFS 192.168.219.0/24
+```
+
+<br>
+
+**3. 마운트**
+
+임시로 디렉토리를 만들어 NFS 디렉토리를 마운트
+```shell
+mkdir ~/myNFSClient
+sudo mount 192.168.219.179:/home/dev/myNFS /home/client/myNFSClient
 ```
