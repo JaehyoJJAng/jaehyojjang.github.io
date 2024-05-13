@@ -10,8 +10,12 @@ const SearchPage = ({ data }) => {
     slug: node.fields.slug,
   }))
   const siteTitle = data.site.siteMetadata.title
+  const categories = data.categoryList.group
   return (
-    <Layout title={siteTitle}>
+    <Layout 
+    title={siteTitle}
+    categories={categories}
+    >
       <div className="container mx-auto px-4 py-8">
         <h1 className="text-4xl font-bold mb-4">Search Results</h1>
         <Search data={posts} />
@@ -33,7 +37,14 @@ export const query = graphql`
           }
         }
       }
-      
+
+      categoryList: allMarkdownRemark {
+        group(field: {frontmatter: {category: SELECT}}) {
+          fieldValue
+          totalCount
+        }
+      }
+
       site {
         siteMetadata {
           title
