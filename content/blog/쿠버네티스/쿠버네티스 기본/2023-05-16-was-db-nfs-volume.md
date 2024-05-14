@@ -1,6 +1,6 @@
 ---
 title:  "[k8s] 간단한 FastAPI 프로젝트에 NFS Volume 연결하기"
-date: "2023-04-25"
+date: "2023-05-16"
 description: "실습"
 section: "지식 공유"
 category: "쿠버네티스"
@@ -8,6 +8,7 @@ tags:
   - 쿠버네티스
 thumbnailImg: "./thumbnail.webp"
 ---
+
 
 # ▶︎ 개요
 
@@ -38,7 +39,7 @@ $ tree .
 
 ## ‣ 이미지 빌드
 
-{% include codeHeader.html name="main.py" %}
+**main.py**
 ```python
 from fastapi import FastAPI
 from dataclasses import dataclass
@@ -99,7 +100,7 @@ def connect() -> None | dict[str,str]:
 
 <br>
 
-{% include codeHeader.html name="Dockerfile" %}
+**Dockerfile**
 ```dockerfile
 FROM python:3.10-slim-buster
 
@@ -142,7 +143,7 @@ $ mkdir /mnt/shared/fastapi-db
 
 <br>
 
-{% include codeHeader.html name="/etc/exportfs" %}
+**/etc/exportfs**
 ```shell
 # 아래 내용 추가
 /mnt/shared 192.168.56.30/24(rw,sync,no_root_squash,no_subtree_check)
@@ -174,7 +175,7 @@ $ systemctl restart nfs-server
 
 ### • PV
 
-{% include codeHeader.html name="mysql-pv.yaml" %}
+**mysql-pv.yaml**
 ```yaml
 apiVersion: v1
 kind: PersistentVolume
@@ -201,7 +202,7 @@ spec:
 
 ### • PVC
 
-{% include codeHeader.html name="mysql-pvc.yaml" %}
+**mysql-pvc.yaml**
 ```yaml
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -230,7 +231,7 @@ spec:
 
 ### • Deployment
 
-{% include codeHeader.html name="mysql-deployment.yaml" %}
+**mysql-deployment.yaml**
 ```yaml
 #================
 # MySQL Service
@@ -297,7 +298,7 @@ spec:
 
 ### • PV
 
-{% include codeHeader.html name="was-pv.yaml" %}
+**was-pv.yaml**
 ```yaml
 apiVersion: v1
 kind: PersistentVolume
@@ -324,7 +325,7 @@ spec:
 
 ### • PVC
 
-{% include codeHeader.html name="was-pvc.yaml" %}
+**was-pvc.yaml**
 ```yaml
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -353,7 +354,7 @@ spec:
 
 ### • WAS Deployment
 
-{% include codeHeader.html name="was-deployment.yaml" %}
+**was-deployment.yaml**
 ```yaml
 #================
 # WAS Service
