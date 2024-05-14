@@ -496,7 +496,7 @@ pre[class*="language-"] code {
   position: absolute;
   top: 0.2rem;
   right: 0rem;
-  padding: 0.25rem 0.5rem; /* 버튼 내부 여백 수정 */
+  padding: 0.15rem 0.3rem; /* 버튼 내부 여백 수정 */
   background-color: #4a5568; /* 배경색 */
   color: #000000; /* 글자색 */
   border: none;
@@ -506,9 +506,7 @@ pre[class*="language-"] code {
   transition: background-color 0.3s ease; /* 배경색 전환 효과 */
 }
 
-/* 복사 버튼 호버 효과 */
+/* 버튼 호버 효과 */
 .copy-button:hover {
-  background-color: #60bc86; /* 호버시 배경색 변경 */
-  padding: 0;
-  margin: 0;
+  transform: translateY(-2px); /* 마우스 호버시 위로 이동 */
 }
