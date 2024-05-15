@@ -7,8 +7,10 @@ const Search = ({ data }) => {
   const inputRef = useRef(null)
 
   useEffect(() => {
-    inputRef.current.focus() // 페이지가 로드될 때 입력창에 포커스를 줌
-  }, []) // 빈 배열을 전달하여 한 번만 실행되도록 함
+    if (inputRef.current) {
+      inputRef.current.focus()
+    }
+  }, [inputRef]) 
 
   const handleInputChange = event => {
     const query = event.target.value
@@ -26,7 +28,7 @@ const Search = ({ data }) => {
   return (
     <div>
       <input
-        ref={inputRef} // ref를 설정하여 input 요소에 접근할 수 있도록 함
+        ref={inputRef}
         type="text"
         value={query}
         onChange={handleInputChange}

@@ -28,6 +28,12 @@ const Bio = () => {
   const author = data.site.siteMetadata?.author
   const social = data.site.siteMetadata?.social
 
+  const handleSearchButtonClick = () => {
+    if (typeof window !== 'undefined') {
+      window.location.href = '/search'
+    }
+  }
+
   return (
     <div className="bio p-2">
       <StaticImage
@@ -62,13 +68,12 @@ const Bio = () => {
               >
                 <VscMail className="inline-block -mt-1 -ml-1 w-8 h-8" />
               </Link>
-              <Link
+              <button
                 className="ml-1 hover:text-point hover:font-bold"
-                to="/search"
-                target="_blank"
+                onClick={handleSearchButtonClick}
                 >
                 <VscSearch className="inline-block -mt-1 -ml-1 w-7 h-6"/>
-              </Link>              
+              </button>              
             </p>
           </div>
           <a href="https://hits.seeyoufarm.com">
