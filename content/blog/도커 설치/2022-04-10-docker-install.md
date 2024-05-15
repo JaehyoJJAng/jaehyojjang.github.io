@@ -36,14 +36,15 @@ sudo apt-get install \
 
 <br>
 
-**3. 도커 gpg 키 등록**
+**3. 도커 gpg 키 등록 Deprecated**
 ```shell
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo apt-key add -
-```
+```  
+위 방법은 Deprecated 된 방법이다.  
 
-> 위 방법은 Deprecated 된 방법이다.  
-> apt-key가 deprecated 됨으로 아래 방법으로 /etc/apt/trusted.gpg.d/ 경로에 gpg 키를 등록해줘야 한다.
+<br>
 
+apt-key가 deprecated 됨으로 아래 방법으로 `/etc/apt/trusted.gpg.d/` 경로에 gpg 키를 등록해줘야 한다.  
 ```shell
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/trusted.gpg.d/docker.gpg
 ```
