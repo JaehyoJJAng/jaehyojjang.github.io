@@ -1,6 +1,6 @@
 ---
 title:  "[k8s] 쿠버네티스로 Django 웹 서비스 배포하기"
-date: "2023-04-25"
+date: "2023-06-10"
 description: "실습"
 section: "지식 공유"
 category: "쿠버네티스"
@@ -427,3 +427,25 @@ nginx-ingress-controller-1715592941   LoadBalancer   10.96.31.137   192.168.219.
 브라우저에 `http://192.168.219.40/django` 접속하여 정상적으로 접속 되는지 테스트  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/79e4ed5d-9d26-4e0b-b1ec-ca897fd3ec94)  
 테스트 완료.
+
+<br>
+
+postgresql migrate 테스트
+```shell
+# 파드 조회 후 kubectl로 migrate 테스트
+$ kubectl get pods -o name  | grep 'django' \
+| xargs -I{} kubectl exec {} -- python manage.py migrate
+
+Operations to perform:
+  Apply all migrations: admin, auth, contenttypes, sessions
+Running migrations:
+  No migrations to apply.
+Operations to perform:
+  Apply all migrations: admin, auth, contenttypes, sessions
+Running migrations:
+  No migrations to apply.
+Operations to perform:
+  Apply all migrations: admin, auth, contenttypes, sessions
+Running migrations:
+  No migrations to apply.
+```
