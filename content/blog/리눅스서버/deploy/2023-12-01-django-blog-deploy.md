@@ -1,11 +1,11 @@
 ---
 title:  "[베포] Github Actions로 Djnago 블로그 배포 자동화하기"
 date: "2023-11-24"
-description: "AWS 배포 가이드 #6"
+description: "Django 블로그 배포 자동화"
 section: "지식 공유"
 category: "배포"
 tags:
-  - AWS 배포 가이드#6
+  - 배포 자동화
 thumbnailImg: "./thumbnail.webp"
 ---
 
