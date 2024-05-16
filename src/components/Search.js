@@ -1,16 +1,9 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState } from 'react'
 import { Link } from 'gatsby'
 
 const Search = ({ data }) => {
   const [query, setQuery] = useState('')
   const [results, setResults] = useState([])
-  const inputRef = useRef(null)
-
-  useEffect(() => {
-    if (inputRef.current) {
-      inputRef.current.focus()
-    }
-  }, [inputRef]) 
 
   const handleInputChange = event => {
     const query = event.target.value
@@ -28,7 +21,7 @@ const Search = ({ data }) => {
   return (
     <div>
       <input
-        ref={inputRef}
+        autoFocus
         type="text"
         value={query}
         onChange={handleInputChange}
