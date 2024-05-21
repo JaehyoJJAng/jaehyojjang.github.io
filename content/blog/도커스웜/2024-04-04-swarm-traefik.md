@@ -76,7 +76,14 @@ Traefik은 이러한 요청들을 매번 감시하고 있다가 `docker service`
 
 <br>
 
-아래와 같이 `docker-compose.yaml`을 작성해보자.
+구축 전 먼저 실습에서 사용할 `overlay` 네트워크를 하나 생성해주도록 하자.
+```shell
+docker network create --driver overlay traefik-network
+```
+
+<br>
+
+그리고 아래와 같이 `docker-compose-traefik.yaml`을 작성해보자.
 ```yaml
 services:
   reverse-proxy:
