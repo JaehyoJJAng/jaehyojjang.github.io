@@ -26,6 +26,9 @@ module.exports = {
   },
   flags: {
     DEV_SSR: true,
+    FAST_DEV: true,
+    PRESERVE_FILE_DOWNLOAD_CACHE: true,
+    DETECT_NODE_MUTATIONS: true,    
   },
   plugins: [
     `gatsby-plugin-postcss`,
