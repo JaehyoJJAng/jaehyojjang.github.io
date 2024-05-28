@@ -19,7 +19,7 @@ jobs:
     steps:
       - name: Ouput actor
         run: |
-          echo "actor -> {% raw %} ${{ github.actor }}" {% endraw %}
+          echo "actor -> ${{ github.actor }}"
 ```
 
 <br>
@@ -35,7 +35,7 @@ jobs:
     steps:
       - name: Ouput Github Context
         run: |
-          echo {% raw %} "${{ toJSON(github) }}" {% endraw %}
+          echo "${{ toJSON(github) }}"
 ```
 
 ## 출력 결과

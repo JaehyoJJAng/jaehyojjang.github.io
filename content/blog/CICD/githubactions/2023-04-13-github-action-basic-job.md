@@ -93,15 +93,15 @@ jobs:
   job1:
     runs-on: ubuntu-latest
     steps:
-      - run: echo {% raw %} ${{ github.job }} {% endraw %}
+      - run: echo ${{ github.job }}
   job2:
     runs-on: ubuntu-latest
     steps:
-      - run: echo {% raw %} ${{ github.job }} {% endraw %}
+      - run: echo ${{ github.job }}
   job3:
     runs-on: ubuntu-latest
     steps:
-      - run: echo {% raw %} ${{ github.job }} {% endraw %}
+      - run: echo ${{ github.job }}
 ```
 
 이제 Github의 `Actions` 탭에서 `My Three jobs` 워크플로우를 선택해보면 다음과 같이 3개의 작업이 병렬로 처리되는 것을 확인할 수 있다.
@@ -129,17 +129,17 @@ jobs:
   job1:
     runs-on: ubuntu-latest
     steps:
-      - run: echo {% raw %} ${{ github.job }} {% endraw %}
+      - run: echo ${{ github.job }}
   job2:
     runs-on: ubuntu-latest
     needs: job
     steps:
-      - run: echo {% raw %} ${{ github.job }} {% endraw %}
+      - run: echo ${{ github.job }}
   job3:
     runs-on: ubuntu-latest
     needs: [job1,job2]
     steps:
-      - run: echo {% raw %} ${{ github.job }} {% endraw %}
+      - run: echo ${{ github.job }}
 ```
 
 
@@ -170,7 +170,7 @@ jobs:
       - run: echo "Ddong, main!"
   skip-if:
     runs-on: ubuntu-latest
-    if: {% raw %} ${{ !contains(github.event.head_commit.message,'skip ci') }} {% endraw %}
+    if: ${{ !contains(github.event.head_commit.message,'skip ci') }}
     steps:
       - run: echo "Ddong, Skip CI!"
 ```
@@ -228,7 +228,7 @@ name: my jobs
 on: push
 jobs:
   date:
-    runs-on: {% raw %} ${{ matrix.os }} {% endraw %}
+    runs-on: ${{ matrix.os }}
     strategy:
       matrix:
         os:

@@ -189,10 +189,10 @@ Job이 실행될 때, 여러 환경에서 실행될 수 있도록 행렬(matrix)
 ```yaml
 steps:
 - uses: actions/checkout@v2
-- name: Use Node.js {% raw %} ${{ matrix.node-version }} {% endraw %}
+- name: Use Node.js ${{ matrix.node-version }}
   uses: actions/setup-node@v2
   with:
-    node-version: {% raw %} ${{ matrix.node-version }} {% endraw %}
+    node-version: ${{ matrix.node-version }}
 - run: npm ci
 - run: npm run build --if-present
 - run: npm test
@@ -241,14 +241,14 @@ jobs:
 
     - name: Build and Deploy
       env:
-        APP_SECRET: {% raw %} ${{ secrets.APP_SECRET }} {% endraw %}
-        SSH_PRIVATE_KEY: {% raw %} ${{ secrets.SSH_PRIVATE_KEY }} {% endraw %}
-        SERVER_USERNAME: {% raw %} ${{ secrets.SERVER_USERNAME }} {% endraw %}
-        SERVER_IP: {% raw %} ${{ secrets.SERVER_IP }} {% endraw %}
-        SERVER_PORT: {% raw %} ${{ secrets.SERVER_PORT }} {% endraw %}
+        APP_SECRET: ${{ secrets.APP_SECRET }}
+        SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        SERVER_USERNAME: ${{ secrets.SERVER_USERNAME }}
+        SERVER_IP: ${{ secrets.SERVER_IP }}
+        SERVER_PORT: ${{ secrets.SERVER_PORT }}
       run: |
-        ssh -i {% raw %} ${{ secrets.SSH_PRIVATE_KEY }} ${{SERVER_USERNAME}}@${{SERVER_IP}} -p ${{SERVER_PORT}} "cd ~/app && git pull"
-        python app.py {% endraw %}
+        ssh -i ${{ secrets.SSH_PRIVATE_KEY }} ${{SERVER_USERNAME}}@${{SERVER_IP}} -p ${{SERVER_PORT}} "cd ~/app && git pull"
+        python app.py
 ```
 
 ## 옵션 설명
@@ -308,14 +308,14 @@ steps:
 
   - name: Build and Deploy
     env:
-      APP_SECRET: {% raw %} ${{ secrets.APP_SECRET }} {% endraw %}
-      SSH_PRIVATE_KEY: {% raw %} ${{ secrets.SSH_PRIVATE_KEY }} {% endraw %}
-      SERVER_USERNAME: {% raw %} ${{ secrets.SERVER_USERNAME }} {% endraw %}
-      SERVER_IP: {% raw %} ${{ secrets.SERVER_IP }} {% endraw %}
-      SERVER_PORT: {% raw %} ${{ secrets.SERVER_PORT }} {% endraw %}
+      APP_SECRET: ${{ secrets.APP_SECRET }}
+      SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+      SERVER_USERNAME: ${{ secrets.SERVER_USERNAME }}
+      SERVER_IP: ${{ secrets.SERVER_IP }}
+      SERVER_PORT: ${{ secrets.SERVER_PORT }}
     run: |
-      ssh -i {% raw %} ${{ secrets.SSH_PRIVATE_KEY }} ${{SERVER_USERNAME}}@${{SERVER_IP}} -p ${{SERVER_PORT}} "cd ~/app && git pull"
-      python app.py {% endraw %}
+      ssh -i ${{ secrets.SSH_PRIVATE_KEY }} ${{SERVER_USERNAME}}@${{SERVER_IP}} -p ${{SERVER_PORT}} "cd ~/app && git pull"
+      python app.py
 ```
 
 Job의 각 단계를 정의합니다. 위의 예제에서는 총 4개의 단계를 가지고 있습니다.
@@ -354,8 +354,8 @@ jobs:
               run: |
                   bash ./scripts/commit.sh || bash ./scripts/send-notification.sh -m "Failed to commit changes"
               env:
-                  TOKEN: {% raw %} ${{ secrets.TOKEN }} {% endraw %}
-                  REPOSITORY: {% raw %} ${{ github.repository }} {% endraw %}
+                  TOKEN: ${{ secrets.TOKEN }}
+                  REPOSITORY: ${{ github.repository }}
                   MESSAGE: "Update blog post"
 ```
 
@@ -403,8 +403,8 @@ jobs:
         run: |
           bash ./scripts/commit.sh || bash ./scripts/send-notification.sh -m "Failed to commit changes"
         env:
-          TOKEN: {% raw %} ${{ secrets.TOKEN }} {% endraw %}
-          REPOSITORY: {% raw %} ${{ github.repository }} {% endraw %}
+          TOKEN: ${{ secrets.TOKEN }}
+          REPOSITORY: ${{ github.repository }}
           MESSAGE: "Update blog post"
 ```
 

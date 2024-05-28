@@ -103,8 +103,8 @@ jobs:
         uses: docker/login-action@f054a8b539a109f9f41c372932f1ae047eff08c9
         with:
           # 레파지토리 setting에서 secret 설정
-          username: {% raw %} ${{ secrets.DOCKER_USERNAME }} {% endraw %}
-          password: {% raw %} ${{ secrets.DOCKER_PASSWORD }} {% endraw %}
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
       - name: "3. Create metadata"
         id: meta
         uses: docker/metadata-action@98669ae865ea3cffbcbaa878cf57c20bbf1c6c38
@@ -115,8 +115,8 @@ jobs:
         with:
           context: node-server/
           push: true
-          tags: {% raw %} ${{ steps.meta.outputs.tags }} {% endraw %}
-          labels: {% raw %} ${{ steps.meta.outputs.labels }} {% endraw %}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
 ```
 
 # 새로운 릴리스 발행

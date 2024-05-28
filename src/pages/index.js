@@ -15,24 +15,18 @@ const BlogIndex = ({ data, location }) => {
 
   const categories = data.categoryList.group
   const sections = data.sectionList.group;
-
-  const [currentDate, setCurrentDate] = useState(new Date());
-
-  useEffect(() => {
-    setCurrentDate(new Date());
-  }, []);
-
+  
   const getPosts = (section) => {
     if (section === "ETC") return essayPosts;
     if (section === "지식 공유") return sharePosts;
     if (section === "트러블슈팅") return solutionPosts;
   }
-
   const isToday = (date) => {
+    const now = new Date();
     const compare = new Date(date);
-    return currentDate.getFullYear() === compare.getFullYear()
-      && currentDate.getMonth() === compare.getMonth()
-      && currentDate.getDate() === compare.getDate();
+    return now.getFullYear() === compare.getFullYear()
+      && now.getMonth() === compare.getMonth()
+      && now.getDate() === compare.getDate();
   }
 
   return (

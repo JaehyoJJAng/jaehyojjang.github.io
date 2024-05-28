@@ -43,7 +43,7 @@ jobs:
 - name: Create Python Setup
   uses: actions/setup-python@v2
   env:
-    SLACK_BOT_TOKEN: {% raw %} ${{ secrets.SLACK_BOT_TOKEN }} {% endraw %}
+    SLACK_BOT_TOKEN: ${{ secrets.SLACK_BOT_TOKEN }}
 ```
 
 <br>

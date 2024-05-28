@@ -273,13 +273,13 @@ jobs:
           utcOffset: "+09:00"
 
       - name: "3. Show current time"
-        run: {% raw %} echo "CurrentTime=${{ steps.current-time.outputs.formattedTime }}" {% endraw %}
+        run: echo "CurrentTime=${{ steps.current-time.outputs.formattedTime }}"
       
       - name: "4. Configure AWS credentials"
         uses: aws-actions/configure-aws-credentials@v1
         with:
-          aws-access-key-id: {% raw %} ${{ secrets.AWS_ACCESS_KEY_ID }} {% endraw %}
-          aws-secret-access-key: {% raw %} ${{ secrets.AWS_SECRET_ACCESS_KEY }} {% endraw %}
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: ap-northeast-2
 
       - name: "5. Login to Amazon ECR"
@@ -291,9 +291,9 @@ jobs:
           ECR_REPO: "ecr-test"
           IAM_ID: "795748368257" # 해당 값은 비공개 처리되어야 함. 깃허브 환경변수에 등록하는 것을 추천.
         run: |
-          {% raw %} docker build --tag app:${{ steps.current-time.outputs.formattedTime}} ./apps {% endraw %}
-          {% raw %} docker tag app:${{ steps.current-time.outputs.formattedTime}} ${{ env.IAM_ID}}.dkr.ecr.ap-northeast-2.amazonaws.com/${{ env.ECR_REPO }}:${{ steps.current-time.outputs.formattedTime }} {% endraw %}
-          {% raw %} docker push ${{ env.IAM_ID }}.dkr.ecr.ap-northeast-2.amazonaws.com/${{ env.ECR_REPO }}:${{ steps.current-time.outputs.formattedTime }} {% endraw %}
+          docker build --tag app:${{ steps.current-time.outputs.formattedTime}} ./apps
+          docker tag app:${{ steps.current-time.outputs.formattedTime}} ${{ env.IAM_ID}}.dkr.ecr.ap-northeast-2.amazonaws.com/${{ env.ECR_REPO }}:${{ steps.current-time.outputs.formattedTime }}
+          docker push ${{ env.IAM_ID }}.dkr.ecr.ap-northeast-2.amazonaws.com/${{ env.ECR_REPO }}:${{ steps.current-time.outputs.formattedTime }}
 ```
 
 <br>

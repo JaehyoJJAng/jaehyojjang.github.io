@@ -417,8 +417,8 @@ jobs:
           bash ./scripts/blog-post.sh
       - name: 3. Commit
         env:
-          TOKEN: {% raw %} ${{ secrets.TOKEN }} {% endraw %}
-          REPOSITORY: {% raw %} ${{ github.repository }} {% endraw %}
+          TOKEN: ${{ secrets.TOKEN }}
+          REPOSITORY: ${{ github.repository }}
           MESSAGE: "Update blog post"
           USER_NAME: "JaehyoJJAng"
           USER_EMAIL: "yshrim12@naver.com"
@@ -479,7 +479,7 @@ steps:
   - name: 3. Commit
     env:
       TOKEN:  secrets.TOKEN }
-      REPOSITORY: {% raw %} ${{ github.repository }} {% endraw %}
+      REPOSITORY: ${{ github.repository }}
       MESSAGE: "Update blog post"
       USER_NAME: "JaehyoJJAng"
       USER_EMAIL: "yshrim12@naver.com"

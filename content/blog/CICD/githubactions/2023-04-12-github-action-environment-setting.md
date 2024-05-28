@@ -37,7 +37,7 @@ jobs:
         run: echo "내 이름은 ${NAME} 이다."
       - name: 2. 변수 출력
         env:
-          ID: {% raw %} ${{ github.actor }} {% endraw %}
+          ID: ${{ github.actor }}
         run:
           echo "내 이름은 ${NAME} 이고, 내 아이디는 ${ID} 이다."
 ```
@@ -59,7 +59,7 @@ steps:
       NAME: 'jaehyo.lee'
   - name: job2
     env:
-      ID: {% raw %} ${{ github.actor }} {% endraw %}
+      ID: ${{ github.actor }}
 ```
 
 job1에서 선언된 `NAME` 환경 변수는 job1 에서만 사용 가능한 환경 변수인 거고, job2에서는 사용이 불가능하다.
@@ -79,7 +79,7 @@ jobs:
       - name: 1. 변수 출력
         env:
           NAME: 'jaehyo.lee'
-          ID: {% raw %} ${{ github.actor }} {% endraw %}
+          ID: ${{ github.actor }}
           AGE: 25
           HUMAN: true
         run: |
@@ -106,10 +106,10 @@ jobs:
 steps:
   - name: Hello World Action
     with: # Set the secret as an input
-      super_secret: {% raw %} ${{ secrets.SuperSecret }} {% endraw %}
+      super_secret: ${{ secrets.SuperSecret }}
       # super_secret: ${super_secret}
     env:
-      super_secret: {% raw %} ${{ secrets.SuperSecret }} {% endraw %}
+      super_secret: ${{ secrets.SuperSecret }}
 ```
 
 
@@ -140,7 +140,7 @@ jobs:
       - uses: actions/checkout@v2
       - name: 1. 환경변수로 출력
         env:
-          KEY: {% raw %} ${{ secrets.SECRET_KEY }} {% endraw %}
+          KEY: ${{ secrets.SECRET_KEY }}
         run: echo "Key : ${KEY}"
 ```
 

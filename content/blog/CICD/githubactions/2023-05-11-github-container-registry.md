@@ -100,13 +100,13 @@ jobs:
       - name: "2. Connect deploy key"
         uses: cloudtype-github-actions/connect@v1
         with:
-          token: {% raw %} ${{ secrets.CLOUDTYPE_TOKEN }} {% endraw %}
-          ghtoken: {% raw %} ${{ secrets.GHP_TOKEN }} {% endraw %}
+          token: ${{ secrets.CLOUDTYPE_TOKEN }}
+          ghtoken: ${{ secrets.GHP_TOKEN }}
       
       - name: Deploy
         uses: cloudtype-github-actions/deploy@v1
         with:
-          token: {% raw %} ${{ secrets.CLOUDTYPE_TOKEN }} {% endraw %}
+          token: ${{ secrets.CLOUDTYPE_TOKEN }}
           project: 20911876/react-app
           stage: main
           yaml: |
@@ -118,8 +118,8 @@ jobs:
               spa: true
             context:
               git:
-                url: {% raw %} git@github.com:${{ github.repository }}.git {% endraw %}
-                ref: {% raw %} ${{ github.ref }} {% endraw %}
+                url: git@github.com:${{ github.repository }}.git
+                ref: ${{ github.ref }}
               preset: react
 ```
 
@@ -137,8 +137,8 @@ on:
 env:
   REGISTRY: yshrim12
   IMAGE_NAME: react
-  DOCKER_USERNAME: {% raw %} ${{ secrets.DOCKER_USERNAME }} {% endraw %}
-  DOCKER_PASSWORD: {% raw %} ${{ secrets.DOCKER_PASSWORD }} {% endraw %}
+  DOCKER_USERNAME: ${{ secrets.DOCKER_USERNAME }}
+  DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
 
 jobs:
   build-and-push-image:
@@ -150,27 +150,27 @@ jobs:
       - name: "2. Log in to the Docker hub"
         uses: docker/login-action@f054a8b539a109f9f41c372932f1ae047eff08c9
         with:
-          username: {% raw %} ${{ env.DOCKER_USERNAME }} {% endraw %}
-          password: {% raw %} ${{ env.DOCKER_PASSWORD }} {% endraw %}
+          username: ${{ env.DOCKER_USERNAME }}
+          password: ${{ env.DOCKER_PASSWORD }}
 
       - name: "3. Extract metadata (tags,labels) for docker"
         id: meta
         uses: docker/metadata-action@98669ae865ea3cffbcbaa878cf57c20bbf1c6c38
         with:
-          images: {% raw %} ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }} {% endraw %}
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
       
       - name: "4. Build and push docker image"
         uses: docker/build-push-action@ad44023a93711e3deb337508980b4b5e9bcdc5dc
         with:
           context: ./
           push: true
-          tags: {% raw %} ${{ steps.meta.outputs.tags }} {% endraw %}
-          labels: {% raw %} ${{ steps.meta.outputs.labels }} {% endraw %}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
       
       - name: "5. Deploy to CloudType"
         uses: cloudtype-github-actions/deploy@v1
         with:
-          token: {% raw %} ${{ secrets.CLOUDTYPE_TOKEN }} {% endraw %}
+          token: ${{ secrets.CLOUDTYPE_TOKEN }}
           project: 20911876/react-app
           stage: main
           yaml: |
@@ -178,7 +178,7 @@ jobs:
             app: container
             options:
               ports: 8080
-              image: {% raw %} ${{ steps.meta.outputs.tags }} {% endraw %}
+              image: ${{ steps.meta.outputs.tags }}
 ```
 
 <br>

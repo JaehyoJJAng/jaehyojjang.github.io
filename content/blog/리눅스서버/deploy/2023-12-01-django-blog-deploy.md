@@ -1,5 +1,5 @@
 ---
-title:  "[베포] Github Actions로 Djnago 블로그 배포 자동화하기"
+title:  "[배포] Github Actions로 Djnago 블로그 배포 자동화하기"
 date: "2023-11-24"
 description: "Django 블로그 배포 자동화"
 section: "지식 공유"
