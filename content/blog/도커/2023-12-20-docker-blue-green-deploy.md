@@ -94,7 +94,7 @@ thumbnailImg: "./thumbnail.webp"
 
 Nginx가 `green` 컨테이너를 사용할 때에는 `8000`번 포트로, 
 
-`green` 컨테이너를 사용할 때에는 `8001` 포트로 연결이 되어야 한다.
+`blue` 컨테이너를 사용할 때에는 `8001` 포트로 연결이 되어야 한다.
 
 먼저 `/etc/nginx` 하위에 `nginx.blue.conf`와 `nginx.green.conf` 설정파일 두 개를 아래와 같이 생성해주자.
 
@@ -146,14 +146,14 @@ services:
     image: "yshrim12/deploy-test:1.0"
     restart: always
     ports:
-      - "4000:4000"
+      - "8000:8000"
     container_name: deploytest-green
 
   app-blue:
     image: "yshrim12/deploy-test:2.0"
     restart: always
     ports:
-      - "4001:4000"
+      - "8001:8001"
     container_name: deploytest-blue
 
   nginx:
