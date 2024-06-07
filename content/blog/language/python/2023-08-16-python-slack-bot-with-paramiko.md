@@ -1,5 +1,5 @@
 ---
-title:  "[Python] 슬랙 봇을 이용하여 웹 서버 로그 알림 보내기"
+title:  "[Python] 슬랙(Slack) 봇을 이용하여 웹 서버 로그 알림 보내기"
 date: "2023-08-16"
 description: "Python"
 section: "지식 공유"
