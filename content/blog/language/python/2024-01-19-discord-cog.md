@@ -426,9 +426,10 @@ class ButtonView(nextcord.ui.View):
 
 <br>
 
-### • 상호작용 실패
+### • 상호작용 실패 문제
 
 - [https://github.com/Rapptz/discord.py/blob/master/examples/views/persistent.py](https://github.com/Rapptz/discord.py/blob/master/examples/views/persistent.py)
+- [https://stackoverflow.com/questions/72312099/discord-py-button-responses-interaction-failed-after-a-certain-time](https://stackoverflow.com/questions/72312099/discord-py-button-responses-interaction-failed-after-a-certain-time)
 
 버튼을 활성화하고 난 뒤로부터, 일정 시간이 지나고 다시 버튼을 클릭하면 아래와 같이 '상호작용 실패'가 발생하게 된다.
 
@@ -438,8 +439,12 @@ class ButtonView(nextcord.ui.View):
 
 자세한 코드는 위 링크를 참조해보면 되고, 나의 경우에는 아래와 같이 설정해보았다.
 ```python
-# ...
-
+class ButtonView(nextcord.ui.View):
+    def __init__(self, bot: commands.Bot):
+        super().__init__(timeout=None) # timeout을 None으로 지정.
+        ...
+    
+    # custon_id를 명시
     @nextcord.ui.button(label='공지사항', style=nextcord.ButtonStyle.danger, custom_id='persistent_view:danger')
     async def notice_button(self, button: nextcord.ui.Button, interaction: nextcord.Interaction) -> None:
         # 이전 메시지 삭제
