@@ -336,3 +336,145 @@ if __name__ == '__main__':
 ```  
 그 외에 다른 ActivityType이 궁금하다면 아래 문서를 확인해보자.  
 [https://docs.nextcord.dev/en/stable/api.html](https://docs.nextcord.dev/en/stable/api.html)
+
+
+<br>
+
+## ‣ nextcord.ui.View
+
+- 버튼형 UI 생성 방법
+
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/b62df644-01a3-4f30-9b68-471fe16c3c5e)  
+`nextcord.ui.button` 이라는 데코레이터를 사용하여 버튼을 생성할 수 있다.
+
+예시로, `nextcord.ui.View`를 상속하여 커스텀하는 `MyView`라는 클래스를 하나 만들어 사용해보자.
+
+이렇게 하면 View에 더 많은 기능을 추가하거나, 뷰의 동작을 사용자가 정의할 수 있게된다.
+```python
+class ButtonView(nextcord.ui.View):
+    def __init__(self, bot: commands.Bot):
+        super().__init__()
+        self.bot = bot
+    
+    @nextcord.ui.button(label='테스트 버튼', style=nextcord.ButtonStyle.danger)
+    async def test_button(self, button: nextcord.ui.Button, interaction: nextcord.Interaction) -> None:
+        message = await interaction.response.send_message('테스트1 로직 수행 시작!', ephemeral=True)
+        
+        # 사용자가 읽은 후 몇 분 후에 메시지가 사라짐.
+        await asyncio.sleep(10)
+        await message.delete()
+```
+
+
+**코드 설명**
+
+`ButtonView` 클래스를 정의하고 있다. 이 클래스는 `nextcord.ui.View` 클래스를 상속받는다. 즉, 디스코드 UI 구성 요소를 만들 수 있는 클래스이다.
+```python
+class ButtonView(nextcord.ui.View)
+```  
+
+<br>
+
+ButtonView 클래스의 생성자입니다. bot이라는 인자를 받는다.  
+여기서는 commands.Bot 객체가 예상되는데, 이는 디스코드 봇을 나타낸다.  
+`super().__init__()`을 통해 부모 클래스의 생성자를 호출하고, `self.bot` 속성에 전달된 `bot` 객체를 할당한다.
+```python
+def __init__(self, bot: commands.Bot):
+    super().__init__()
+    self.bot = bot
+```
+
+<br>
+
+'테스트 버튼'을 정의하는 부분이다.  
+`@nextcord.ui.button` 데코레이터는 이 메서드가 버튼을 만들 때 사용됨을 나타낸다.  
+`label` 매개변수에는 버튼에 표시될 텍스트를, `style`에는 버튼의 스타일을 설정한다.  
+여기서는 '테스트 버튼'이라는 텍스트와 위험한(danger) 스타일을 사용하고 있다.  
+이 메서드는 버튼이 클릭되면 실행되는 콜백 함수이다.  
+사용자가 버튼을 누르면 '테스트1 로직 수행 시작!'이라는 메시지가 봇에 의해 보내지고, 그 메시지는 10초 후에 삭제된다.
+```python
+@nextcord.ui.button(label='테스트 버튼', style=nextcord.ButtonStyle.danger)
+async def test_button(self, button: nextcord.ui.Button, interaction: nextcord.Interaction) -> None:
+    message = await interaction.response.send_message('테스트1 로직 수행 시작!', ephemeral=True)
+    
+    # 사용자가 읽은 후 몇 분 후에 메시지가 사라짐.
+    await asyncio.sleep(10)
+    await message.delete()
+```  
+
+<br>
+
+마지막으로 버튼은 하나가 아닌 여러 개의 버튼을 생성할 수 있다.
+```python
+class ButtonView(nextcord.ui.View):
+    def __init__(self, bot: commands.Bot):
+        super().__init__()
+        self.bot = bot
+    
+    @nextcord.ui.button(label='테스트 버튼', style=nextcord.ButtonStyle.danger)
+    async def test_button(self, button: nextcord.ui.Button, interaction: nextcord.Interaction) -> None:
+        message = await interaction.response.send_message('테스트1 로직 수행 시작!', ephemeral=True)
+        
+        # 사용자가 읽은 후 몇 분 후에 메시지가 사라짐.
+        await asyncio.sleep(10)
+        await message.delete()
+
+    @nextcord.ui.button(label='테스트 버튼2', style=nextcord.ButtonStyle.danger)
+    async def test_button(self, button: nextcord.ui.Button, interaction: nextcord.Interaction) -> None:
+        message = await interaction.response.send_message('테스트2 로직 수행 시작!', ephemeral=True)
+```
+
+<br>
+
+### • 상호작용 실패
+
+- [https://github.com/Rapptz/discord.py/blob/master/examples/views/persistent.py](https://github.com/Rapptz/discord.py/blob/master/examples/views/persistent.py)
+
+버튼을 활성화하고 난 뒤로부터, 일정 시간이 지나고 다시 버튼을 클릭하면 아래와 같이 '상호작용 실패'가 발생하게 된다.
+
+일반적으로 버튼의 경우 `timeout = none`이더라도 최대 15분간 유효하고, 또는 봇이 재부팅 된 경우 버튼이 정상적으로 동작하지 않을 수 있다.
+
+이런 상황이 발생하지 않게 하려면, `persistent_view`를 설정해줘야 한다.
+
+자세한 코드는 위 링크를 참조해보면 되고, 나의 경우에는 아래와 같이 설정해보았다.
+```python
+# ...
+
+    @nextcord.ui.button(label='공지사항', style=nextcord.ButtonStyle.danger, custom_id='persistent_view:danger')
+    async def notice_button(self, button: nextcord.ui.Button, interaction: nextcord.Interaction) -> None:
+        # 이전 메시지 삭제
+        await self.delete_previous_message(user_id=interaction.user.id)
+        
+        # 메시지 전송        
+        message = await interaction.response.send_message('공지사항 로직 수행 시작!', ephemeral=True)
+        
+        # 메시지 기록
+        self.result_message[interaction.user.id] = message
+        
+        # 사용자가 읽은 후 몇 분 후에 메시지가 사라짐.
+        await asyncio.sleep(10)
+        await message.delete()
+```
+
+<br>
+
+## ‣ ephemeral
+
+`ephemeral=True` 이는 메시지가 특정 사용자에게만 보이고 다른 사용자에게는 보이지 않도록 하는 옵션이다. (나에게만 보이기)  
+```python
+message = await interaction.response.send_message(embed=embed, ephemeral=True)
+```
+
+<br>
+
+## ‣ delete_after
+
+`delete_after` 옵션은 Nextcord에서 메시지를 특정 시간이 지난 후 자동으로 삭제되도록 하는 옵션이다.
+
+이 옵션에 초 단위의 값을 설정하면, 해당 시간이 지난 후 메시지가 자동으로 삭제된다. 이는 일회성 알림이나 임시 메시지를 관리하는데 유용하다.
+
+예를 들어, `delete_after=10`으로 설정하면 메시지가 전송된 지 10초 후에 해당 메시지가 자동 삭제된다.
+```python
+message = await interaction.response.send_message(embed=embed, delete_after=10)
+```  
+이 예시에서는 임베드된 메시지가 전송된 후 10초 후에 자동으로 삭제된다.

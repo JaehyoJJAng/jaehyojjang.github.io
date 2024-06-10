@@ -1,6 +1,6 @@
 ---
 title: "[Python] 캐싱 수행하여 성능 향상시키기 (cached_property)"
-date: "2024-01-21"
+date: "2024-05-23"
 description: "Python"
 section: "지식 공유"
 category: "Python"
