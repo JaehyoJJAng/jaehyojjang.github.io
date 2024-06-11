@@ -56,7 +56,6 @@ modprobe -r kvm_amd   # AMD일 경우
 
 <br>
 
-
 # ▶ 장비 이미지 다운로드
 
 필자가 eve-ng를 처음 썼을 당시에는 장비 이미지 구하느라 하루를 다 까먹고 그랬는데,
@@ -69,7 +68,6 @@ modprobe -r kvm_amd   # AMD일 경우
 [https://github.com/hegdepavankumar/Cisco-Images-for-GNS3-and-EVE-NG](https://github.com/hegdepavankumar/Cisco-Images-for-GNS3-and-EVE-NG)
 d
 <br>
-
 
 # ▶ L2 이미지 추가
 
@@ -118,7 +116,6 @@ mv viosl2-adventerprisek9-m.SSA.high_iron_20180619.qcow2 virtioa.qcow2
 
 # ▶ L3 이미지 추가
 
-
 **1. 디렉토리 생성**
 ```shell
 mkdir -p /opt/unetlab/addons/qemu/vios-adventerprisek9-m.spa.158-3.m2
@@ -156,7 +153,9 @@ mv vios-adventerprisek9-m.spa.158-3.m2.qcow2 virtioa.qcow2
 
 <br>
 
-# ▶ fixpermissions 에러 발생
+# 🔴 트러블슈팅
+
+## ‣ fixpermissions 에러 발생
 
 - [Eve-ng error](https://www.reddit.com/r/ccnp/comments/11646zs/eveng_error/)
 
@@ -182,3 +181,34 @@ echo "intel" > /opt/unetlab/platform
 echo "amd" > /opt/unetlab/platform
 ```  
 위와 같이 명령어 실행 후 다시 권한 수정을 해보면 잘 될 것이다.
+
+<br>
+
+## ‣ neither intel vt-x or amd-v found
+
+- [https://forum.proxmox.com/threads/eveng-neither-intel-vt-x-or-amd-v-found.135565/](https://forum.proxmox.com/threads/eveng-neither-intel-vt-x-or-amd-v-found.135565/)
+
+<br>
+
+eve-ng 머신 접속 시
+```shell
+proxmox neither intel vt-x or amd-v found
+```  
+위 로그가 뜬다면 OS에서 가상화 설정이 되어있지 않은 상태인거다.
+
+간혹 eve-ng 랩을 만들고 장비를 import 한 후, start 해보면 장비가 켜졌다가 바로 꺼지거나 아예 응답이 없을 수도 있다.
+
+이런 경우에는 eve-ng 서버 로그를 살펴보고 원인을 찾아보는게 좋으나, 높은 확률로 가상화 관련 문제일 가능성이 높다.
+
+어쨌든, 위와 같은 로그가 eve-ng 서버에 출력된 경우 아래와 같이 따라해보도록 하자.
+
+<br>
+
+1. 기동 중인 EVE-NG VM을 작동 중지 시킨다.
+2. EVE-NG VM의의 하드웨어 탭으로 이동한다.  
+3. Processors를 더블 클릭하여 프로세서 설정 탭으로 이동한다.
+4. Type(유형) 섹션에서 `host`를 찾아 바꿔준다.
+5. 변경 사항을 저장하고 다시 VM을 시작하여 확인해본다.
+
+VM의 프로세서의 Type을 host 유형과 동일하게 맞춰주는게 해결방법이라고 볼 수 있겠다.  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/af7eecf9-5b18-49f0-867d-e234a29c101a)

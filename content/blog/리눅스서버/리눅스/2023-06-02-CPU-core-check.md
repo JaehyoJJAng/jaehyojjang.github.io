@@ -15,7 +15,6 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
-
 ## 1. CPU 확인
 
 ```shell
@@ -53,29 +52,89 @@ power management:
 
 <br>
 
-## 2. CPU 전체 코어 개수
+## ‣ 2. 소켓당 CPU 코어 개수
 
 ```shell
-$ cat /proc/cpuinfo | grep -c "processor"
-4
+$ cat /proc/cpuinfo | egrep --color 'siblings|cpu cores' | sort -u
+
+cpu cores	: 2
+siblings	: 2
 ```
 
 <br>
 
-## 3. 물리적 CPU 개수
+## ‣ 3. CPU 코어 전체 개수
 
 ```shell
-$ cat /proc/cpuinfo | sort -u | grep "physical id"
+$ cat /proc/cpuinfo | grep "processor" | wc -l
+2
+
+$ cat /proc/cpuinfo | grep "processor"
+processor	: 0
+processor	: 1
+```
+
+<br>
+
+## ‣ 4. 물리 CPU 수 (소켓수)
+
+```shell
+$ cat /proc/cpuinfo | grep "physical id" | uniq
 physical id	: 0
 ```
-CPU 개수 : 2개 (physical id 1개)
 
 <br>
 
-## 4. CPU 물리적 코어 개수
+## ‣ 소켓당 CPU 물리 코어 수
 
 ```shell
-$ cat /proc/cpuinfo | grep "cpu cores" | head -n 1
-cpu cores	: 4
+$ cat /proc/cpuinfo | grep 'cpu cores' | head -n 1
+cpu cores	: 2
 ```
-물리적 코어 개수  : 4개 (cpu cores)
+
+<br>
+
+# ▶︎ lscpu
+
+`lscpu`는 CPU 하드웨어의 정보를 사용자가 보기 편한 방식으로 간단하고 빠르게 출력해주는 명령어이다.
+```shell
+$ lscpu
+```  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/9e991abe-8a22-4d81-915b-e234219897f1)
+
+<br>
+
+
+## ‣ 하이퍼스레딩 확인
+
+**방법 1: cpuinfo**
+```shell
+$ cat /proc/cpuinfo | egrep "siblings|cpu cores" | head -n 2
+siblings	: 2
+cpu cores	: 2
+```  
+`siblings`가 `cpu cores`의 2배인 경우 하이퍼스레딩이 활성화된 것임. 위 예시는 활성화가 되지 않은 상태.
+
+
+<br>
+
+**방법 2: dmidecode**
+```shell
+$ dmidecode -t processor | egrep 'Core Count|Thread Count' | head -n 2
+
+	Core Count: 2
+	Thread Count: 2
+```
+
+<br>
+
+## ‣ 가상화 지원 활성화 여부
+
+```shell
+$ lscpu | egrep -i --color "virtualization\|svm|amd-v"
+Virtualization:                     AMD-V
+```
+
+- Intel 및 AMD 프로세서는 가상화 기술을 제공하기 위해 각각 `Intel Virtualization Technology(Intel VT)`, `AMD-V`를 사용한다.
+- Intel VT의 경우 Default 설정 값이 비활성화이기 때문에 BIOS 설정에서 활성화 해줘야 한다.
+- AMD-V의 경우 Default 설정 값이 활성화이기 때문에 따로 설정 해줄 필요는 없다.
