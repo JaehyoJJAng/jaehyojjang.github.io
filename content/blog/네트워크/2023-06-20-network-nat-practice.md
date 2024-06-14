@@ -1,6 +1,6 @@
 ---
 title:  "[네트워크] eve-ng로 NAT 구축 실습하기"
-date: "2023-12-20"
+date: "2023-06-20"
 description: "NAT 구축 실습"
 section: "지식 공유"
 category: "네트워크"
