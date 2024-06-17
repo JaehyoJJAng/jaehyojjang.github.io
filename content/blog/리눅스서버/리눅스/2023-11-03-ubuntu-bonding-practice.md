@@ -1,5 +1,5 @@
 ---
-title: "[Linux] Ubuntu 22.04 네트워크 본딩 설정하기 (Netplan)"
+title: "[Linux] Ubuntu 22.04 네트워크 본딩(Bonding) 설정하기 (Netplan)"
 date: "2023-07-15"
 description: "본딩 설정"
 section: "지식 공유"
