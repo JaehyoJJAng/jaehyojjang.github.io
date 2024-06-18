@@ -25,10 +25,35 @@ thumbnailImg: "./thumbnail.webp"
 
 ## 설치 방법
 
-playwright는 pip로 설치 후 한번 더 설치해야 한다.
+### Ubuntu 22.04
+
+**1. 사전 패키지 설치**
 ```shell
-$ pip install pytest-playwright
-$ playwright install
+sudo apt install -y \
+    libwoff1 \
+    gstreamer1.0-plugins-base \
+    gstreamer1.0-plugins-good \
+    gstreamer1.0-plugins-bad \
+    gstreamer1.0-plugins-ugly \
+    gstreamer1.0-libav \
+    libgstreamer-plugins-base1.0-dev \
+    libgstreamer-plugins-bad1.0-dev \
+    libwebpdemux2 \
+    libharfbuzz-icu0 \
+    libenchant-2-2 \
+    libsecret-1-0 \
+    libhyphen0 \
+    libmanette-0.2-0 \
+    libgles2
+```
+
+<br>
+
+
+**2. playwright 설치**
+```shell
+pip install playwright
+playwright install
 ```
 
 <br>
@@ -59,8 +84,5 @@ browser.close()
 
 # playwright 종료
 playwright.stop()
-```
-
-<br>
-
+```  
 브라우저 켜지는 속도는 개인적으로 playwright가 더 빠른 것 같기도 하고, 나머지는 간단한 토이 프로젝트성으로 테스트 해보며 비교 해보면 좋을 것 같음
