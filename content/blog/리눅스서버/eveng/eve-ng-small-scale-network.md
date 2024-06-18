@@ -10,24 +10,46 @@ thumbnailImg: "./thumbnail.webp"
 ---
 
 
-# ▶ 개요
+# ▶ 목표
 
-10명 정도가 근무하는 사무실에서 백본을 이중화하여 구축한다고 했을 때, 어떠한 방식으로 네트워크 구축을 하고, 토폴로지는 어떻게 구성할 수 있을지 실습해보도록 하자.
+- 10 ~ 20인 정도의 소규모 사무실에서의 네트워크 토폴로지를 직접 구상
+- 네트워크 토폴로지를 기반으로 장비 셋팅 및 설정
+- 안정적인 운영을 위한 모니터링 툴 도입
 
+요즘 추세의 IT 인프라는 마이크로 서비스 아키텍처의 보편화로 인해 고가용성, 오프-프레미스(Off-Premises) 구성의 중요성과 규모가 점점 커지고 있는 추세이다.
+
+이에 따라 효율적이고 자동화된 지속적 통합 및 지속적 배포 과정이 요구되고 있다.
+
+<br>
+
+그러나, 이번 실습에서는 이러한 뒷 배경들을 머리로 온전히 이해하기 위해서
+
+온-프레미스 환경을 기반으로 직접 네트워크 구상도를 그리고,
+
+필요한 네트워크 장비를 설정하고, 안정적인 네트워크 운영을 위한 네트워크 기술들을 도입하는 과정을 수행한 이후에,
+
+서비스를 배포하고 운영하는것 까지 구현해보려고 한다.
+
+서비스쪽 기술 스택은 `github actions`, `docker`, `docker swarm` 등이 있고,
+
+네트워크쪽 기술 스택은 `VRRP`, `STP`, `Link Aggregation`, `Fortinet(방화벽)` 등이 있다.
+
+<br>
 
 # ▶ 실습 LAB
 
 이번 실습에 사용할 LAB은 아래와 같다.  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/0d2440b6-d66f-4809-85f7-ac8c6b8d515a)
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/18af86bd-2bbf-4236-a82e-78285b6837e0)
 
 <br>
 
 위 LAB을 바탕으로 EVE-NG에서는 아래와 같이 LAB을 구성하였다.  
 
-
 <br>
 
 # ▶ 요구사항
+
+## ▸ 네트워크
 
 ||요구사항|
 |-|---------|
@@ -38,10 +60,28 @@ thumbnailImg: "./thumbnail.webp"
 |5|IP NAT는 방화벽에서 처리하도록 함.|
 |6|사용자와 서버는 VLAN으로 연결|
 |7|L2 스위치의 경우 RSTP 모드로 변경|
-|8|VLAN 10: 192.168.100.32/27 (사업부)|
-|9|VLAN 20: 192.168.100.64/27 (경영부)|
-|10|VLAN 30: 192.168.100.96/27 (오퍼레이터 룸)|
-|11|VLAN 40: 192.168.100.128/27 (전산실)|
+
+<br>
+
+## ▸ 서비스
+
+||요구사항|
+|-|---------|
+|1|웹 서버의 경우 파이썬 기반의 `FastAPI` 백엔드 프레임워크를 사용하여 구축<br>|
+|2|FTP 서버의 경우 `vsftpd`를 사용하여 구축|
+|3|사내 도메인 서버를 bind9으로 구축|
+|4|모니터링 시스템을 Zabbix 오픈소스 프로젝트로 구축|
+
+<br>
+
+# ▶ VLAN 정보
+
+|VLAN|IP|
+|------|---------|
+|VLAN 10|192.168.100.32/27 (사업부)|
+|VLAN 20|192.168.100.64/27 (경영부)|
+|VLAN 30|192.168.100.96/27 (전산실 - 서버)|
+|VLAN 40|192.168.100.128/27 (전산실 - 개발부)|
 
 <br>
 
@@ -58,7 +98,19 @@ thumbnailImg: "./thumbnail.webp"
 |WEB SERVER|e0,e1 - BOND|192.168.100.200 255.255.255.224|
 |FTP SERVER|e0|192.168.100.201 255.255.255.224|
 |BACKBONE #1|Gi0/0|192.168.100.10 255.255.255.252|
+|BACKBONE #1|VLAN 10|192.168.100.33 255.255.255.224|
+|BACKBONE #1|VLAN 20|192.168.100.65 255.255.255.224|
+|BACKBONE #1|VLAN 30|192.168.100.97 255.255.255.224|
+|BACKBONE #1|VLAN 40|192.168.100.129 255.255.255.224|
 |BACKBONE #2|Gi0/0|192.168.100.14 255.255.255.252|
+|BACKBONE #2|VLAN 10|192.168.100.34 255.255.255.224|
+|BACKBONE #2|VLAN 20|192.168.100.66 255.255.255.224|
+|BACKBONE #2|VLAN 30|192.168.100.98 255.255.255.224|
+|BACKBONE #2|VLAN 40|192.168.100.130 255.255.255.224|
+|BACKBONE #1,2|VLAN 10 VIP|192.168.100.62 255.255.255.224|
+|BACKBONE #1,2|VLAN 20 VIP|192.168.100.94 255.255.255.224|
+|BACKBONE #1,2|VLAN 30 VIP|192.168.100.126 255.255.255.224|
+|BACKBONE #1,2|VLAN 40 VIP|192.168.100.158 255.255.255.224|
 
 <br>
 
@@ -77,11 +129,14 @@ thumbnailImg: "./thumbnail.webp"
 # ▶ 방화벽 설정
 
 **1. ISP 라우터와 연결되어있는 port1 인터페이스에 IP 할당**  
+(Port1 인터페이스의 경우 기본 DHCP이지만 장비 On/Off 때마다 IP가 변동되어 웹 접속이 번거로워지므로 STATIC으로 설정하겠음.)  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/cbbd3742-e00f-487d-975a-db88184fb753)  
 ```shell
+config router static
+edit 1
+set gateway 192.168.219.1 # ISP(인터넷 회선)쪽 게이트웨이 주소
+set device port1 # 인터페이스 이름
 config system interface
-edit port1
-set mode dhcp # port1 인터페이스의 경우 기본이 dhcp 이므로 건드릴 필요는 없음.
 next
 end
 ```
@@ -150,11 +205,20 @@ end
 
 <br>
 
+## ▸ Routing
+
+- Static Routing
+
+Network - Static Routes를 아래와 같이 설정  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/2e694383-a843-447c-88ed-becc76e7cec0)
+
+<br>
+
 ## ▸ DMZ 정책 설정
 
-- DMZ 영역 -> 외부로 통신 가능 (정방향 NAT)
-- 외부 -> DMZ 영역 통신 (역방향 NAT)
-- DMZ -> 내부망 접근 불가능
+- DMZ 영역 -> 외부로 통신 O - 정방향 NAT
+- 외부 -> DMZ 영역 통신 O   - 역방향 NAT
+- DMZ -> 내부망 접근 X
 
 <br>
 
@@ -210,20 +274,63 @@ port3(DMZ) 영역에 있는 모든 장비들이 외부로 접근할 수 있도�
 
 ## ▸ Management 정책 설정
 
-- Management 영역 -> 외부 접근 불가능
-- 외부 -> Management 영역 접근 불가능
-- Management 영역 -> 내부망 접근 가능
+- Management 영역 -> 내부망 접근 O
+- Management 영역 -> DMZ 영역 접근 O
+
+방화벽에서 Management 영역에 대해서 NAT 및 정책 허용을 해주지 않았기 때문에 외부와의 통신은 당연히 되지 않음.
+
+그러므로 내부망과 DMZ 영역 간 통신을 위해 아래와 같이 정책을 생성해주면 됨.  
+
+<br>
+
+**1. Management -> DMZ 영역에 대한 정책 생성**  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/cfc72f6b-6c6d-49e8-9b58-616c505c68ec)
+
+<br>
+
+**2. Management -> Internal(방화벽 Port4) 인터페이스에 대한 정책 생성**  
+
+현재 방화벽이 백본 두 개와 연결이 되어있기 때문에, 백본과 연결된 각각의 인터페이스에 대해서 정책을 설정해줘야 함.  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/84f301aa-e290-4983-b9d6-0d1ce64b1a29)
+
+<br>
+
+**3. Management -> Internal(방화벽 Port5) 인터페이스에 대한 정책 생성**  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/bd194433-b66b-42ca-ad19-11f9c8b54e46)
+
+<br>
+
+**4. 윈도우에서 DMZ로 접속 테스트**  
+
+정책이 정상적으로 설정되었는지 테스트를 하기 위해 Management 영역에 있는 ADMIN PC에서 DMZ 영역에 있는 웹 서버로 원격 접속해보자.  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/91181652-c403-4a02-96dc-5146fe80ea5e)  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/91ef01ad-4ed5-425b-b5f7-6fb0af49436c)  
+정상적으로 접근이 되고있다.
 
 <br>
 
 ## ▸ 내부망 정책 설정
 
-- 내부 -> 외부 접근 가능
-- 외부 -> 내부망 접근 불가능
+- 내부 -> 외부 접근 O
+- 내부 -> DMZ 접근 O
 
 <br>
 
-# ▶ 웹 서버 Bonding
+**1. Internal(Port4) -> Port1(인터넷 회선) 인터페이스에 대한 정책 생성**  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/1b47cc9a-8d04-4494-93e2-99fba6117d34)
+
+<br>
+
+**2. Internal(Port5) -> Port1(인터넷 회선) 인터페이스에 대한 정책 생성**  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/c670cc00-f37c-493d-a1ba-3d24ed74b9a1)
+
+<br>
+
+# ▶ 서버 설정
+
+## ▸ WEB 서버
+
+- WEB 서버 Bonding
 
 **1. 본딩 모듈 적재**
 ```shell
@@ -300,17 +407,159 @@ ip ad sh | grep 'bond0'
 
 <br>
 
+## ▸ FTP 서버
+
+## ▸ DNS 서버
+
+## ▸ NMS 서버
+
+<br>
+
 # ▶ L2 스위치 설정
 
 ## ▸ 4층 스위치
+
+**1. 스위치간 빠른 연결을 위해 RSTP 모드로 설정**
+```shell
+spanningtree mode rapid-pvst
+```
+
+<br>
+
+**2. 스위치 end device와 연결된 포트 설정**
+```shell
+int range gi0/2-10 # VLAN 10 port
+no shutdown
+description #### Business ####
+switchport mode # 단일 대역을 사용하기에 access mode 설정
+switchport access vlan 10
+spanningtree portfast # END Device의 경우 BDPU를 수신하지 않기에 빠른 연결을 위해 STP Portfast 설정
+spanningtree bpduguard enable # 루핑 및 BDPU 송/수신 오류 방지 설정. end device 연결 포트에는 필수적으로 해줘야 함.
+exit
+
+int range gi0/10-20 # VLAN 20 port
+no shutdown
+description #### Sales ####
+switchport mode
+switchport access vlan 20
+spanningtree portfast
+spanningtree bpduguard enable
+```
+
+<br>
+
+**3. BB-1과 연결된 포트 설정**
+```shell
+int Gi0/0 # BB-1
+description #### BB-01 ####
+no shut
+switchport mode trunk # VLAN 10,20과 통신하기 위해 Trunk로 설정
+switchport trunk allowed vlan 10,20
+```
+
+<br>
+
+**4. BB-2과 연결된 포트 설정**
+```shell
+int Gi0/1 # BB-2
+description #### BB-02 ####
+no shut
+switchport mode trunk # VLAN 10,20과 통신하기 위해 Trunk로 설정
+switchport trunk allowed vlan 10,20
+spanningtree cost 10 # 백본-2 세그먼트는 STP 경로 비용을 넣어주어 Block을 걸어주자.
+```
+
+<br>
+
+**5. 관리 IP 할당**
+```shell
+int vlan 10
+desc #### Business ####
+ip add 192.168.100.43 255.255.255.224
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+
+int vlan 20
+desc #### Business ####
+ip add 192.168.100.73 255.255.255.224
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+```
 
 <br>
 
 ## ▸ 6층 스위치
 
+**1. 스위치간 빠른 연결을 위해 RSTP 모드로 설정**
+```shell
+spanningtree mode rapid-pvst
+```
+
 <br>
 
-## ▸ 6층 스위치 (전산실)
+**2. 스위치 end device와 연결된 포트 설정**
+```shell
+int range gi0/2-10 # VLAN 30 port
+no shutdown
+description #### Development ####
+switchport mode
+switchport access vlan 30
+spanningtree portfast
+spanningtree bpduguard enable
+exit
+
+int range gi0/10-20 # VLAN 40 port
+no shutdown
+description #### Server FARM ####
+switchport mode
+switchport access vlan 40
+spanningtree portfast
+spanningtree bpduguard enable
+```
+
+<br>
+
+**3. BB-1과 연결된 포트 설정**
+```shell
+int Gi0/0 # BB-1
+description #### BB-01 ####
+no shut
+switchport mode trunk # VLAN 30,40과 통신하기 위해 Trunk로 설정
+switchport trunk allowed vlan 30,40
+```
+
+<br>
+
+**4. BB-2과 연결된 포트 설정**
+```shell
+int Gi0/1 # BB-2
+description #### BB-02 ####
+no shut
+switchport mode trunk # VLAN 30,40과 통신하기 위해 Trunk로 설정
+switchport trunk allowed vlan 30,40
+spanningtree cost 10
+```
+
+<br>
+
+**5. 관리 IP 할당**
+```shell
+int vlan 30
+desc #### Development ####
+ip add 192.168.100.103 255.255.255.224
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+
+int vlan 40
+desc #### Server FARM ####
+ip add 192.168.100.133 255.255.255.224
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+```
 
 <br>
 
@@ -320,6 +569,277 @@ ip ad sh | grep 'bond0'
 
 ## ▸ 백본 #1
 
+**0. STP Root Bridge 설정**
+```shell
+# 빠른 연결을 위해 RSTP 모드로 변경
+spanningtree mode rapid-pvst
+
+# Bridge 선정을 위한 우선순위 낮추기
+spanningtree vlan 10,20,30,40 priority 4096
+```
+
+**1. VLAN 데이터 생성**
+```shell
+vlan 10
+name Business
+vlan 20
+name Sales
+vlan 30
+name Development
+vlan 40
+name Server_FARM
+```
+
+<br>
+
+**2. VLAN 인터페이스 생성**
+```shell
+int vlan 10
+des ### Business ###
+ip add 192.168.100.33 255.255.255.224
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+vrrp 10 ip 192.168.100.62
+vrrp 10 timers learn
+vrrp 10 preempt delay minimum 10
+vrrp 10 priority 200
+
+int vlan 20
+des ### Sales ###
+ip add 192.168.100.65 255.255.255.224
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+vrrp 10 ip 192.168.100.94
+vrrp 10 timers learn
+vrrp 10 preempt delay minimum 10
+vrrp 10 priority 200
+
+int vlan 30
+des ### Development ###
+ip add 192.168.100.97 255.255.255.224
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+vrrp 10 ip 192.168.100.126
+vrrp 10 timers learn
+vrrp 10 preempt delay minimum 10
+vrrp 10 priority 200
+
+
+int vlan 40
+des ### Server FARM ###
+ip add 192.168.100.129 255.255.255.224
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+vrrp 10 ip 192.168.100.158
+vrrp 10 timers learn
+vrrp 10 preempt delay minimum 10
+vrrp 10 priority 200
+```
+
+<br>
+
+**3. 백본1 - 스위치 인터페이스 설정**
+```shell
+int g0/3 # 4F Switch
+no shut
+switchport mode trunk
+switchport trunk allowed vlan 10,20
+
+int g1/0 # 6F Switch
+no shut
+switchport mode trunk
+switchport trunk allowed vlan 30,40
+```
+
+<br>
+
+**4. 백본1 - 방화벽 인터페이스 설정**
+```shell
+int gi0/0
+desc #### Fortinet (Gi0/0) ####
+no switchport # L3 mode로 설정
+ip add 192.168.100.10 255.255.255.252
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+exit
+
+ip route 0.0.0.0 0.0.0.0 192.168.100.9 # UpLink 방향으로 Default Routing 걸기
+```  
+방화벽에서 스태틱 라우팅으로 경로를 지정해주었기에 백본에서는 사용자(VLAN10,20,30,40) 대역으로 스태틱 라우팅을 걸어주지 않아도 된다.
+
+만약 사용자 대역에서 외부 통신이 되지 않는다면 방화벽의 스태틱 라우팅을 확인해보도록 하자.
+
+<br>
+
+**4. 백본1 - 백본2 인터페이스 설정**
+
+백본1 - 백본2 연결 구간은 LACP + 스태틱 라우팅으로 묶어 준다.
+
+
+먼저 백본1 - 백본2 간에 연결한 Connected IP를 VLAN으로 생성하자.
+```shell
+vlan 2
+name BB_LACP
+
+int vlan 2
+desc #### BB-02 LACP ####
+ip add 192.168.100.17 255.255.255.252
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+no shut
+```  
+VLAN 2번의 경우 사용자 IP가 아닌 Connected IP로 사용되기에 VRRP 설정을 하지 않는다.
+
+<br>
+
+**5. PortChannel 생성**
+```shell
+int port-channel 1
+des #### LACP ####
+switchport mode trunk
+switchport trunk allowed vlan 2,10,20,30,40
+
+int range g0/1-2 # BB1 - BB2 연결 포트번호
+channel-group 1 mode active 
+channel-protocol lacp
+exit
+```
+
 <br>
 
 ## ▸ 백본 #2
+
+**0. STP Root Bridge 설정**
+```shell
+# 빠른 연결을 위해 RSTP 모드로 변경
+spanningtree mode rapid-pvst
+
+# Bridge 선정을 위한 우선순위 낮추기
+spanningtree vlan 10,20,30,40 priority 8192
+```
+
+<br>
+
+**1. VLAN 데이터 생성**
+```shell
+vlan 10
+name Business
+vlan 20
+name Sales
+vlan 30
+name Development
+vlan 40
+name Server_FARM
+```
+
+<br>
+
+**2. VLAN 인터페이스 생성**
+```shell
+int vlan 10
+des ### Business ###
+ip add 192.168.100.34 255.255.255.224
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+vrrp 10 ip 192.168.100.62
+vrrp 10 timers learn
+
+int vlan 20
+des ### Sales ###
+ip add 192.168.100.66 255.255.255.224
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+vrrp 10 ip 192.168.100.94
+vrrp 10 timers learn
+
+int vlan 30
+des ### Development ###
+ip add 192.168.100.98 255.255.255.224
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+vrrp 10 ip 192.168.100.126
+vrrp 10 timers learn
+
+int vlan 40
+des ### Server FARM ###
+ip add 192.168.100.130 255.255.255.224
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+vrrp 10 ip 192.168.100.158
+vrrp 10 timers learn
+```
+
+<br>
+
+**3. 백본2 - 스위치 인터페이스 설정**
+```shell
+int g0/3 # 4F Switch
+no shut
+switchport mode trunk
+switchport trunk allowed vlan 10,20
+
+int g1/0 # 6F Switch
+no shut
+switchport mode trunk
+switchport trunk allowed vlan 30,40
+```
+
+<br>
+
+**4. 백본2 - 방화벽 인터페이스 설정**
+```shell
+int gi0/0
+desc #### Fortinet (Gi0/0) ####
+no switchport # L3 mode로 설정
+ip add 192.168.100.14 255.255.255.252
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+exit
+
+ip route 0.0.0.0 0.0.0.0 192.168.100.13 # UpLink 방향으로 Default Routing 걸기
+```  
+
+<br>
+
+**4. 백본2 - 백본1 인터페이스 설정**
+
+먼저 백본2 - 백본1 간에 연결한 Connected IP를 VLAN으로 생성하자.
+```shell
+vlan 2
+name BB_LACP
+
+int vlan 2
+desc #### BB-02 LACP ####
+ip add 192.168.100.18 255.255.255.252
+no ip proxy-arp
+no ip redirects
+no ip unreachables
+no shut
+```  
+VLAN 2번의 경우 사용자 IP가 아닌 Connected IP로 사용되기에 VRRP 설정을 하지 않는다.
+
+<br>
+
+**5. PortChannel 생성**
+```shell
+int port-channel 1
+des #### LACP ####
+switchport mode trunk
+switchport trunk allowed vlan 2,10,20,30,40
+
+int range g0/1-2 # BB1 - BB2 연결 포트번호
+channel-group 1 mode active 
+channel-protocol lacp
+exit
+```
