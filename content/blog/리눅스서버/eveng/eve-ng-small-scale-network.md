@@ -9,7 +9,6 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-
 # ▶ 목표
 
 - 10 ~ 20인 정도의 소규모 사무실에서의 네트워크 토폴로지를 직접 구상
@@ -44,6 +43,7 @@ thumbnailImg: "./thumbnail.webp"
 <br>
 
 위 LAB을 바탕으로 EVE-NG에서는 아래와 같이 LAB을 구성하였다.  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/4a95ea56-39a4-43b4-b00e-611d2d6c8b63)
 
 <br>
 
@@ -68,9 +68,9 @@ thumbnailImg: "./thumbnail.webp"
 ||요구사항|
 |-|---------|
 |1|웹 서버의 경우 파이썬 기반의 `FastAPI` 백엔드 프레임워크를 사용하여 구축<br>|
-|2|FTP 서버의 경우 `vsftpd`를 사용하여 구축|
-|3|사내 도메인 서버를 bind9으로 구축|
-|4|모니터링 시스템을 Zabbix 오픈소스 프로젝트로 구축|
+|2|FTP 서버의 경우 `sftp`를 사용하여 구축|
+|3|사내 도메인 서버를 `bind9`으로 구축|
+|4|모니터링 시스템을 도커 기반의 `Zabbix` 오픈소스 프로젝트로 구축|
 
 <br>
 
@@ -94,15 +94,14 @@ thumbnailImg: "./thumbnail.webp"
 |방화벽(FORTINET)|port3|192.168.100.193 255.255.255.224|
 |방화벽(FORTINET)|port4|192.168.100.9 255.255.255.252|
 |방화벽(FORTINET)|port5|192.168.100.13 255.255.255.252|
-|ADMIN PC|e0|192.168.100.226 255.255.255.248|
-|WEB SERVER|e0,e1 - BOND|192.168.100.200 255.255.255.224|
-|FTP SERVER|e0|192.168.100.201 255.255.255.224|
 |BACKBONE #1|Gi0/0|192.168.100.10 255.255.255.252|
+|BACKBONE #1|VLAN 2|192.168.100.17 255.255.255.252|
 |BACKBONE #1|VLAN 10|192.168.100.33 255.255.255.224|
 |BACKBONE #1|VLAN 20|192.168.100.65 255.255.255.224|
 |BACKBONE #1|VLAN 30|192.168.100.97 255.255.255.224|
 |BACKBONE #1|VLAN 40|192.168.100.129 255.255.255.224|
 |BACKBONE #2|Gi0/0|192.168.100.14 255.255.255.252|
+|BACKBONE #2|VLAN 2|192.168.100.18 255.255.255.252|
 |BACKBONE #2|VLAN 10|192.168.100.34 255.255.255.224|
 |BACKBONE #2|VLAN 20|192.168.100.66 255.255.255.224|
 |BACKBONE #2|VLAN 30|192.168.100.98 255.255.255.224|
@@ -111,6 +110,11 @@ thumbnailImg: "./thumbnail.webp"
 |BACKBONE #1,2|VLAN 20 VIP|192.168.100.94 255.255.255.224|
 |BACKBONE #1,2|VLAN 30 VIP|192.168.100.126 255.255.255.224|
 |BACKBONE #1,2|VLAN 40 VIP|192.168.100.158 255.255.255.224|
+|ADMIN PC|e0|192.168.100.226 255.255.255.248|
+|WEB SERVER|e0,e1 - BOND|192.168.100.200 255.255.255.224|
+|FTP SERVER|e0|192.168.100.201 255.255.255.224|
+|DNS SERVER|e0|192.168.100.140 255.255.255.224|
+|NMS SERVER|e0|192.168.100.141 255.255.255.224|
 
 <br>
 
@@ -122,6 +126,7 @@ thumbnailImg: "./thumbnail.webp"
 - LACP
 - VRRP
 - Spanning Tree
+- L2 Host Port security - BPDU Guard
 - Static Routing
 
 <br>
@@ -300,12 +305,19 @@ port3(DMZ) 영역에 있는 모든 장비들이 외부로 접근할 수 있도�
 
 <br>
 
-**4. 윈도우에서 DMZ로 접속 테스트**  
+**4. 어드민 PC에서 DMZ로 접속 테스트**  
 
 정책이 정상적으로 설정되었는지 테스트를 하기 위해 Management 영역에 있는 ADMIN PC에서 DMZ 영역에 있는 웹 서버로 원격 접속해보자.  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/91181652-c403-4a02-96dc-5146fe80ea5e)  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/91ef01ad-4ed5-425b-b5f7-6fb0af49436c)  
 정상적으로 접근이 되고있다.
+
+<br>
+
+**5. 어드민 PC에서 내부망 서버로 접속 테스트**  
+
+5-1. NMS로 접속 테스트  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/2a4604f8-4836-432f-94e5-91ddaa16dc04)
 
 <br>
 
@@ -331,6 +343,14 @@ port3(DMZ) 영역에 있는 모든 장비들이 외부로 접근할 수 있도�
 ## ▸ WEB 서버
 
 - WEB 서버 Bonding
+
+**0. 먼저 DMZ 영역에 있는 웹 서버에서 내부 서버(NMS)로 Ping 테스트 (통신이 되지 않아야 정상임.)**
+```shell
+ping 192.168.100.141
+```  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/90e6695b-28d2-4c91-b0f7-cd7c7547e4ac)
+
+<br>
 
 **1. 본딩 모듈 적재**
 ```shell
@@ -409,9 +429,79 @@ ip ad sh | grep 'bond0'
 
 ## ▸ FTP 서버
 
+**0. 먼저 DMZ 영역에 있는 FTP 서버에서 내부 서버(NMS)로 Ping 테스트 (통신이 되지 않아야 정상임.)**
+```shell
+ping 192.168.100.141
+```  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/aa83afc4-fb48-4477-899d-59a82ab316be)
+
+
+<br>
+
+**1. SFTP 구축 (구축 과정 생략)**  
+[구축 관련 정보](https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EC%84%9C%EB%B2%84%EA%B5%AC%EC%B6%95/ubuntu-sftp/)
+
+
+<br>
+
+**2. Internal 영역에 있는 NMS(`192.168.100.141`) 서버에서 SFTP(`192.168.100.201`)로 FTP 접속 테스트**
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/4bc3bb71-6cb5-4199-892f-d30e01bd4ccf)
+
+<br>
+
 ## ▸ DNS 서버
 
+**0. 내부망 영역에 있는 DNS 서버에서 DMZ 영역에 있는 SFTP 서버로 Ping 테스트 (통신이 되어야 정상임.)**
+```shell
+ping 192.168.100.201
+```  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/7e1a1d79-2366-4e61-9633-439694f72570)
+
+
+<br>
+
+**1. DNS 구축 (구축 과정 생략)**  
+[구축 관련 정보](https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EC%84%9C%EB%B2%84%EA%B5%AC%EC%B6%95/ubuntu-dns-bind9/)
+
+<br>
+
+**2. DNS 테스트**  
+
+2-1. Internal 영역에 있는 NMS 서버의 브라우저에서 `web.network-project.com`로 접근해서 웹 서버의 서비스가 정상적으로 노출되는지 확인해보자.  
+
+먼저 NMS 서버의 DNS 서버 주소를 아래와 같이 수정해주자.  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/d3b9ba8d-75b6-411b-94cf-db2f41d1dcf5)
+
+<br>
+
+그리고 `/etc/resolv.conf` 파일에 nameserver에 DNS 서버 IP를 기입해주자.
+```shell
+sudo sh -c 'echo "nameserver 192.168.100.140" >> /etc/resolv.conf'
+```
+
+<br>
+
+그리고 네트워크 데몬을 재시작하고 `nslookup`을 사용하여 도메인이 정상 작동하는지 테스트해보자.
+```shell
+nslookup web.network-project.com
+```  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/1bef0cfa-22c9-48cb-af2e-a584838597d7)
+
+<br>
+
+브라우저에서도 접속해보자.  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/aa0c4a13-a39c-418b-a0f5-7b9f6d133a97)  
+정상 작동한다.
+
+<br>
+
 ## ▸ NMS 서버
+
+**0. 내부망 영역에 있는 NMS 서버에서 DMZ 영역에 있는 SFTP 서버로 Ping 테스트 (통신이 되어야 정상임.)**
+```shell
+ping 192.168.100.201
+```  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/da44ed4f-a34a-4183-ad35-931b6c2a8641)
 
 <br>
 

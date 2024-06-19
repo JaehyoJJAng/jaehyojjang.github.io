@@ -77,6 +77,8 @@ nameserver 127.0.0.53
 
 `/etc/resolv.con`를 수정할 경우, 서버가 재부팅 되었을 때 값이 초기화되는 문제가 발생한다.
 
+<br>
+
 그 이유는 `/etc/resolv.conf`의 값은 재부팅 시 `/etc/resolvconf/resolv.conf.d/head`의 값을 참조하여 가져오기 때문이다.
 
 이를 해결하기 위해서는 `/etc/resolv.conf`가 아니라 `/etc/resolvconf/resolv.conf.d/head`의 값을 수정해줘야 한다.
@@ -118,7 +120,7 @@ sudo reboot
 
 `vim named.conf.default-zones` 명령어를 통해 파일을 열어보자.  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/21f760c8-bd57-444e-80b6-d9b12b13797b)  
-이 파일에는 추가된 zone에 대한 정보가 담겨있다. 여기서 **zone**이란 도메인의 정보를 의미한다.
+이 파일에는 추가된 zone에 대한 정보가 담겨있다. 여기서 **zone** 이란 도메인의 정보를 의미한다.
 
 - `type`: master / slave 중 어느 타입인지 설정.
   - 이번 실습에서는 단일 서버로만 테스트를 할 것 이기에 master로 설정하였음.
@@ -167,7 +169,9 @@ zone 파일에 들어가는 값에 대한 설명은 아래와 같다.
 
 이제 `jaehyo-test-domain.com` 이라는 도메인에 대한 zoen 파일을 생성해보도록 하자.
 
-{% include codeHeader.html name="/etc/bind/db.jaehyo-test-domain.com.zone" %}
+<br>
+
+/etc/bind/db.jaehyo-test-domain.com.zone
 ```shell
 $TTL  604800
 @ IN  SOA jaehyo-test-domain.com. root.jaehyo-test-domain.com. (
@@ -178,24 +182,51 @@ $TTL  604800
        604800 ) ; Negative Cache TTL
 ;
 @ IN  NS jaehyo-test-domain.com.
-@ IN A 127.0.0.1
-example IN A 192.168.219.144
+@ IN A 127.0.0.1 # 루프백 주소 또는 메인 도메인의 IP 주소
+ftp IN A 192.168.219.144
+smb IN A 192.168.219.143
 www IN CNAME jaehyo-test-domain.com.
 npm IN CNAME jaehyo-test-domain.com.
 ```  
 
-- `@ IN SOA jaehyo-test-domain.com. root.jaehyo-test-domain.com.`
-  - `jaehyo-test-domain.com`: 해당 zone의 마스터 네임 서버
-  - `root.jaehyo-test-domain.com`: zone 관리자 연락처
-    - 관리자 연락처의 경우 전자 메일 주소로, 첫 번째 .(온점)이 @로 대치된다.
-    - 예시의 경우에는 전자 메일 주소가 `root@jaehyo-test-domain.com`이 되는 셈인 것.
-- `CNAME Record`: 도메인 네임(alias name)을 다른 이름으로 매핑시키는 레코드
+**코드 설명**
 
-만약 자기 자신이 아닌 다른 IPv4 주소를 매핑하고 싶다면 `[도메인 이름] IN A [IP 주소]` 규칙으로 작성하면
+- `$TTL 604800`
+  - 이 설정은 모든 레코드의 기본 TTL(Time to Live)을 604800초(7일)로 설정합니다. TTL은 캐시 서버가 레코드를 보관할 시간을 지정합니다.
+- `@ IN SOA jaehyo-test-domain.com. root.jaehyo-test-domain.com. (`
+  - @는 현재 도메인(jaehyo-test-domain.com.)을 의미합니다.
+  - IN은 인터넷 클래스를 나타냅니다.
+  - SOA는 Start of Authority 레코드를 나타내며, 도메인에 대한 기본 정보를 제공합니다.
+  - jaehyo-test-domain.com.은 마스터 네임 서버입니다.
+  - root.jaehyo-test-domain.com.은 관리자 이메일 주소를 나타냅니다. 보통 @ 대신 .을 사용합니다.
+- `2 ; Serial`
+  - 이 숫자는 영역 파일의 버전을 나타냅니다. 파일이 변경될 때마다 이 번호를 증가시켜야 합니다.
+- `604800 ; Refresh`
+  - 네임 서버가 존 파일을 얼마나 자주 갱신해야 하는지를 지정합니다. 여기서는 7일마다 갱신하도록 설정되어 있습니다.
+- `86400 ; Retry`
+  - 갱신 실패 시 다시 시도하기까지의 시간을 지정합니다. 여기서는 1일입니다.
+- `2419200 ; Expire`
+  - 네임 서버가 갱신 시도를 포기하고 데이터가 만료되기까지의 시간을 지정합니다. 여기서는 28일입니다.
+- `604800 ) ; Negative Cache TTL`
+  - 존재하지 않는 도메인에 대한 부정적 응답을 캐시할 시간을 지정합니다. 여기서는 7일입니다.
+- `@ IN NS jaehyo-test-domain.com.`
+  - NS 레코드는 도메인의 네임 서버를 지정합니다. 여기서는 jaehyo-test-domain.com.이 네임 서버입니다.
+- `@ IN A 127.0.0.1`
+  - A 레코드는 도메인 이름을 IPv4 주소로 매핑합니다. 여기서는 루프백 주소인 127.0.0.1로 매핑됩니다.
+- `ftp IN A 192.168.219.144`
+  - 서브도메인 `ftp`을 IP 주소 192.168.219.144로 매핑합니다.
+  - 도메인은 `ftp.jaehyo-test-domain.com`로 접속 가능하다.
+- `smb IN A 192.168.219.143`
+  - 서브도메인 `smb`을 IP 주소 192.168.219.143로 매핑합니다.
+  - 도메인은 `smb.jaehyo-test-domain.com`로 접속 가능하다.
+- `www IN CNAME jaehyo-test-domain.com.`
+  - CNAME 레코드는 별칭을 지정합니다. 여기서는 `www` 서브도메인이 `jaehyo-test-domain.com.`의 별칭입니다.
+  - 도메인은 `www.jaehyo-test-domain.com`로 접속 가능하다.
+- `npm IN CNAME jaehyo-test-domain.com.`
+  - 마찬가지로, `npm` 서브도메인이 `jaehyo-test-domain.com.`의 별칭입니다.
+  - 도메인은 `npm.jaehyo-test-domain.com`로 접속 가능하다.
 
-다른 서버의 IP에 도메인을 등록할 수 있다.
-
-예를 들어, `example IN A 192.168.219.144`와 같이 입력할 경우, `192.168.219.144` IP는 `example.jaehyo-test-domain.com` 도메인을 가지게 된다.
+이 존 파일은 `jaehyo-test-domain.com.` 도메인과 관련된 다양한 DNS 레코드를 정의하며, 기본 네임 서버 설정과 몇 가지 서브도메인 설정을 포함하고 있습니다.
 
 <br>
 
@@ -205,17 +236,16 @@ npm IN CNAME jaehyo-test-domain.com.
 
 <br>
 
+`/etc/bind/named.conf.default-zones` 파일 맨 마지막에 해당 내용을 추가해주자.
+
 /etc/bind/named.conf.default-zones
 ```shell
-
-# .... 생략 ....
-
 zone "jaehyo-test-domain.com" {
   type master;
   file "/etc/bind/db.jaehyo-test-domain.com.zone";
 };
 ```  
-`named.conf.default-zones` 파일에 위 레코드를 추가하자. `file`에서 지정한 zone 파일을 읽어들인다.
+`file` 필드에서 지정한 `zone` 파일을 읽어들인다.
 
 <br>
 
