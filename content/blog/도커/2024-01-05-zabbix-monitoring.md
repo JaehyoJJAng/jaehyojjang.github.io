@@ -132,7 +132,7 @@ networks:
   zabbix-net:
     driver: bridge
     external: false
-
+  
 volumes:
   mysql-server: {}
 ```
@@ -159,7 +159,7 @@ services:
     command: --character-set-server=utf8 --collation-server=utf8_bin --default-authentication-plugin=mysql_native_password
     networks:
       - "zabbix-net"
-    container_name: "zabbix-server"
+    container_name: "mysql-server"
 ```
 
 <br>
@@ -234,7 +234,7 @@ services:
     restart: always
     environment:
       ZBX_SERVER_HOST: "zabbix-server-mysql"
-      DB_SERVER_HOST: "zabbix-server"
+      DB_SERVER_HOST: "mysql-server"
       MYSQL_DATABASE: "zabbix"
       MYSQL_USER: "zabbix"
       MYSQL_PASSWORD: "zabbix"
@@ -249,7 +249,6 @@ services:
 <br>
 
 **5. zabbix agent 생성**  
-
 
 ~/zabbix/composes/zabbix-agent.yaml
 ```yaml
@@ -371,7 +370,6 @@ sudo apt-get install -y zabbix-agent2
 <br>
 
 ## ‣ 설정 파일 수정
-
 
 /etc/zabbix/zabbix_agent2.conf  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/f1b02bbc-6aea-49b5-8d91-377f8a0e145f)

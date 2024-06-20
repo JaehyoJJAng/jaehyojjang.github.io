@@ -27,23 +27,19 @@ thumbnailImg: "./thumbnail.webp"
 
 필요한 네트워크 장비를 설정하고, 안정적인 네트워크 운영을 위한 네트워크 기술들을 도입하는 과정을 수행한 이후에,
 
-서비스를 배포하고 운영하는것 까지 구현해보려고 한다.
-
-서비스쪽 기술 스택은 `github actions`, `docker`, `docker swarm` 등이 있고,
-
-네트워크쪽 기술 스택은 `VRRP`, `STP`, `Link Aggregation`, `Fortinet(방화벽)` 등이 있다.
+서비스를 배포하는 시나리오로 실습을 수행하려고 한다.
 
 <br>
 
 # ▶ 실습 LAB
 
 이번 실습에 사용할 LAB은 아래와 같다.  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/18af86bd-2bbf-4236-a82e-78285b6837e0)
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/e68e832c-969a-4162-a77d-2a72144b11cb)
 
 <br>
 
 위 LAB을 바탕으로 EVE-NG에서는 아래와 같이 LAB을 구성하였다.  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/4a95ea56-39a4-43b4-b00e-611d2d6c8b63)
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/c7db543c-caf1-4cfd-9829-dcaf17e2c9ba)
 
 <br>
 
@@ -70,7 +66,6 @@ thumbnailImg: "./thumbnail.webp"
 |1|웹 서버의 경우 파이썬 기반의 `FastAPI` 백엔드 프레임워크를 사용하여 구축<br>|
 |2|FTP 서버의 경우 `sftp`를 사용하여 구축|
 |3|사내 도메인 서버를 `bind9`으로 구축|
-|4|모니터링 시스템을 도커 기반의 `Zabbix` 오픈소스 프로젝트로 구축|
 
 <br>
 
@@ -114,7 +109,6 @@ thumbnailImg: "./thumbnail.webp"
 |WEB SERVER|e0,e1 - BOND|192.168.100.200 255.255.255.224|
 |FTP SERVER|e0|192.168.100.201 255.255.255.224|
 |DNS SERVER|e0|192.168.100.140 255.255.255.224|
-|NMS SERVER|e0|192.168.100.141 255.255.255.224|
 
 <br>
 
@@ -316,8 +310,8 @@ port3(DMZ) 영역에 있는 모든 장비들이 외부로 접근할 수 있도�
 
 **5. 어드민 PC에서 내부망 서버로 접속 테스트**  
 
-5-1. NMS로 접속 테스트  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/2a4604f8-4836-432f-94e5-91ddaa16dc04)
+5-1. DNS 서버로 접속 테스트  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/83ab5cd9-1f1e-4b66-a4d8-26833a9e0efd)
 
 <br>
 
@@ -344,11 +338,10 @@ port3(DMZ) 영역에 있는 모든 장비들이 외부로 접근할 수 있도�
 
 - WEB 서버 Bonding
 
-**0. 먼저 DMZ 영역에 있는 웹 서버에서 내부 서버(NMS)로 Ping 테스트 (통신이 되지 않아야 정상임.)**
+**0. 먼저 DMZ 영역에 있는 웹 서버에서 내부 서버(DNS)로 Ping 테스트 (통신이 되지 않아야 정상임.)**
 ```shell
-ping 192.168.100.141
-```  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/90e6695b-28d2-4c91-b0f7-cd7c7547e4ac)
+ping 192.168.100.140
+```
 
 <br>
 
@@ -429,12 +422,10 @@ ip ad sh | grep 'bond0'
 
 ## ▸ FTP 서버
 
-**0. 먼저 DMZ 영역에 있는 FTP 서버에서 내부 서버(NMS)로 Ping 테스트 (통신이 되지 않아야 정상임.)**
+**0. 먼저 DMZ 영역에 있는 FTP 서버에서 내부 서버(DNS)로 Ping 테스트 (통신이 되지 않아야 정상임.)**
 ```shell
-ping 192.168.100.141
+ping 192.168.100.140
 ```  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/aa83afc4-fb48-4477-899d-59a82ab316be)
-
 
 <br>
 
@@ -444,8 +435,11 @@ ping 192.168.100.141
 
 <br>
 
-**2. Internal 영역에 있는 NMS(`192.168.100.141`) 서버에서 SFTP(`192.168.100.201`)로 FTP 접속 테스트**
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/4bc3bb71-6cb5-4199-892f-d30e01bd4ccf)
+**2. Internal 영역에 있는 DNS(`192.168.100.140`) 서버에서 SFTP(`192.168.100.201`)로 FTP 접속 테스트**
+```shell
+sftp
+```
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/ac5a863a-a7c3-4460-bce9-9e7e8ae03b67)
 
 <br>
 
@@ -467,41 +461,15 @@ ping 192.168.100.201
 
 **2. DNS 테스트**  
 
-2-1. Internal 영역에 있는 NMS 서버의 브라우저에서 `web.network-project.com`로 접근해서 웹 서버의 서비스가 정상적으로 노출되는지 확인해보자.  
+2-1. Management 영역에 있는 ADMIN PC의 브라우저에서 `web.network-project.com`로 접근해서 웹 서버의 서비스가 정상적으로 노출되는지 확인해보자.
 
-먼저 NMS 서버의 DNS 서버 주소를 아래와 같이 수정해주자.  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/d3b9ba8d-75b6-411b-94cf-db2f41d1dcf5)
-
-<br>
-
-그리고 `/etc/resolv.conf` 파일에 nameserver에 DNS 서버 IP를 기입해주자.
-```shell
-sudo sh -c 'echo "nameserver 192.168.100.140" >> /etc/resolv.conf'
-```
+먼저 ADMIN PC에 DNS 서버 주소를 추가해주자.  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/25d0d8f6-96b2-4eb4-aa34-dc173d501f5a)
 
 <br>
 
-그리고 네트워크 데몬을 재시작하고 `nslookup`을 사용하여 도메인이 정상 작동하는지 테스트해보자.
-```shell
-nslookup web.network-project.com
-```  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/1bef0cfa-22c9-48cb-af2e-a584838597d7)
-
-<br>
-
-브라우저에서도 접속해보자.  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/aa0c4a13-a39c-418b-a0f5-7b9f6d133a97)  
-정상 작동한다.
-
-<br>
-
-## ▸ NMS 서버
-
-**0. 내부망 영역에 있는 NMS 서버에서 DMZ 영역에 있는 SFTP 서버로 Ping 테스트 (통신이 되어야 정상임.)**
-```shell
-ping 192.168.100.201
-```  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/da44ed4f-a34a-4183-ad35-931b6c2a8641)
+브라우저에서 `web.network-project.com`를 치고 웹 서버로 정상 접속이 가능한지 테스트해보자.  
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/edf49d52-2b3e-472b-83a1-e82b4e8a0142)
 
 <br>
 
