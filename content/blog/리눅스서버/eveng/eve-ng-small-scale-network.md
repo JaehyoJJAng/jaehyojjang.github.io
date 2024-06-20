@@ -34,12 +34,12 @@ thumbnailImg: "./thumbnail.webp"
 # ▶ 실습 LAB
 
 이번 실습에 사용할 LAB은 아래와 같다.  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/e68e832c-969a-4162-a77d-2a72144b11cb)
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/8019c8e2-8162-4439-a3de-272225dd7ee3)
 
 <br>
 
 위 LAB을 바탕으로 EVE-NG에서는 아래와 같이 LAB을 구성하였다.  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/c7db543c-caf1-4cfd-9829-dcaf17e2c9ba)
+![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/13bf009b-69d3-41a6-9f1b-d4f634c8d082)
 
 <br>
 
@@ -56,6 +56,7 @@ thumbnailImg: "./thumbnail.webp"
 |5|IP NAT는 방화벽에서 처리하도록 함.|
 |6|사용자와 서버는 VLAN으로 연결|
 |7|L2 스위치의 경우 RSTP 모드로 변경|
+|8|DMZ 스위치 - WEB 인터페이스 본딩|
 
 <br>
 
@@ -109,6 +110,7 @@ thumbnailImg: "./thumbnail.webp"
 |WEB SERVER|e0,e1 - BOND|192.168.100.200 255.255.255.224|
 |FTP SERVER|e0|192.168.100.201 255.255.255.224|
 |DNS SERVER|e0|192.168.100.140 255.255.255.224|
+|Registry SERVER|e0|192.168.100.141 255.255.255.224|
 
 <br>
 
@@ -470,6 +472,11 @@ ping 192.168.100.201
 
 브라우저에서 `web.network-project.com`를 치고 웹 서버로 정상 접속이 가능한지 테스트해보자.  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/edf49d52-2b3e-472b-83a1-e82b4e8a0142)
+
+<br>
+
+## ▸ Registry 서버
+
 
 <br>
 
