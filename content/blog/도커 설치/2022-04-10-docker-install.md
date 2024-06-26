@@ -146,6 +146,44 @@ sudo usermod -aG docker ${USER}
 
 <br>
 
+## ▸ Arch
+
+**1. 시스템 패키지 최신 상태로 업데이트**
+```shell
+sudo pacman -Syu
+```
+
+<br>
+
+**2. 도커 설치**
+```shell
+sudo pacman -S docker
+```
+
+<br>
+
+**3. Docker 서비스 시작**
+```shell
+sudo systemctl enable --now docker
+```
+
+<br>
+
+**4. Docker 그룹에 사용자 추가**
+```shell
+sudo usermod -aG docker $USER
+newgrp docker
+```
+
+<br>
+
+**5. 도커 컴포즈 설치**
+```shell
+sudo pacman -S docker-compose
+```
+
+<br>
+
 # ▶︎ 도커 컴포즈 설치
 
 - 최신 버전은 [docker-compose 공식 깃허브](https://github.com/docker/compose/releases/)에서 확인하도록 하자
@@ -248,7 +286,21 @@ elif [[ "${OS_CHECK}" =~ "centos" ]]; then
     # 5. Added docker group
     sudo usermod -aG docker ${USER}
     echo -e "5. Added docker group\n"
-else 
+
+  elif [[ "${OS_CHECK}" =~ "arch" ]]; then
+    # 1. Update Package
+    sudo pacman -Syu
+
+    # 2. Install Docker CE
+    sudo pacman -S ocker
+
+    # 3. Start docker service
+    sudo systemctl enable --now docker
+
+    # 4. Install docker compose
+    sudo pacman -S docker-compose
+
+  else 
     echo "check OS version is ubuntu or centos"
 fi
 ```
