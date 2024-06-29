@@ -1,11 +1,12 @@
 ---
 title: "[EVE-NG] 소규모 네트워크 환경에서의 백본 구축하기"
 date: "2024-06-03"
-description: "EVE-NG"
+description: "소규모 네트워크 환경 구축해보기"
 section: "지식 공유"
-category: "eve-ng"
+category: "네트워크"
 tags:
   - eve-ng
+  - 네트워크 구축
 thumbnailImg: "./thumbnail.webp"
 ---
 
@@ -135,6 +136,7 @@ thumbnailImg: "./thumbnail.webp"
 ```shell
 config router static
 edit 1
+set ip 192.168.219.111/24
 set gateway 192.168.219.1 # ISP(인터넷 회선)쪽 게이트웨이 주소
 set device port1 # 인터페이스 이름
 config system interface
