@@ -46,15 +46,17 @@ Docker 컨테이너는 격리된 환경에서 실행 되므로 호스트 시스�
 FROM ubuntu:22.04
 
 ENV TZ=Asia/Seoul
+ENV container docker
 
 RUN sed -i 's/kr.archive.ubuntu.com/mirror.kakao.com/g' /etc/apt/sources.list
 RUN apt-get update && apt-get upgrade -y \
 && apt install -y init systemd \
 && apt install -y build-essential \
 && apt install -y net-tools iputils-ping \
-&& apt-get clean autoclean \
+&& apt-get autoremove -y \
 && rm -rf var/lib/{apt,dpkg,cache,log}
 
+VOLUME [ "/sys/fs/cgroup" ]
 CMD [ "/sbin/init" ]
 ```
 
