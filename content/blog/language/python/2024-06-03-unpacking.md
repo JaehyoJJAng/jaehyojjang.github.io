@@ -1,6 +1,6 @@
 ---
 title:  "[Python] Packing, Unpacking (*, ** 사용법)"
-date: "2023-06-04"
+date: "2024-06-04"
 description: "Python"
 section: "지식 공유"
 category: "Python"

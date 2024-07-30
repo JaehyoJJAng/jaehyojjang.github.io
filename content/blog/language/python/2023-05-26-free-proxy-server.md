@@ -9,31 +9,6 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-# ▶︎ proxy-requests
-
-- proxy-requests 라이브러리는 간편하게 프록시 서버를 무료로 이용할 수 있는 라이브러리이다.
-- [https://pypi.org/project/proxy-requests/](https://pypi.org/project/proxy-requests/)
-
-<br>
-
-**a. proxy-requests 라이브러리 설치**
-```python
-$ pip install proxy-requests
-```
-
-<br>
-
-**b. 간단하게 프록시 서버 사용하기**
-```python
-from proxy_requests import ProxyRequests
-
-url : str = 'https://api.ipify.org'
-r = ProxyRequests(url)
-r.get()
-```
-
-<br>
-
 # ▶︎ 무료 프록시 서버
 
 라이브러리를 사용하지 않고 무료 프록시 서버 리스트를 제공하는 사이트의 웹 구조를 분석해서 해당 서버 정보와 포트 정보를 저장하여 프록시로 활용하는 방법이 존재한다
@@ -54,7 +29,6 @@ $ pip install requests bs4
 <br>
 
 **b. 코드를 작성해보자.**  
-{% include codeHeader.html name="main.py" %}
 ```python
 from bs4 import BeautifulSoup as bs
 import requests as rq

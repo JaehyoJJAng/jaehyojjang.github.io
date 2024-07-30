@@ -1,6 +1,6 @@
 ---
 title:  "[Python] dataclass (데이터클래스)"
-date: "2023-06-02"
+date: "2024-06-02"
 description: "Python"
 section: "지식 공유"
 category: "Python"
