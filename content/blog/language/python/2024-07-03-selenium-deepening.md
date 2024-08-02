@@ -1,6 +1,6 @@
 ---
 title:  "[Python] 셀레니움(Selenium) 로그인 유지하기"
-date: "2024-06-18"
+date: "2024-07-03"
 description: "Selenium"
 section: "지식 공유"
 category: "Python"

@@ -1,5 +1,5 @@
 ---
-title:  "[Docker] 쾌적한 게임 서버 운영을 위한 DDOS 방어용 프록시 서버 구축하기"
+title:  "[Docker] 쾌적한 게임 서버 운영을 위한 DDOS 방어용 프록시(Proxy) 서버 구축하기"
 date: "2024-02-02"
 description: "DDOS 방어용 프록시 서버 구축"
 section: "지식 공유"
