@@ -10,7 +10,7 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-# 특정 인터페이스 패킷들을 파일로 저장하기
+# tcpdump로 패킷을 파일로 저장하기
 
 활용 방법
 
@@ -23,7 +23,9 @@ tcpdump -i ens18 -w ens18-packet.log
 
 <br>
 
-예제
+## 1. 특정 인터페이스 패킷 캡쳐
+
+- 예를 들어, `eth18` 인터페이스에서 트래픽을 캡쳐함
 
 - `eth18`
   - 인터페이스에 오고가는 패킷들을 `test.pcap`으로 저장하기
@@ -32,6 +34,96 @@ tcpdump -i ens18 -w ens18-packet.log
   
 ```shell
 sudo tcpdump -i ens18 -w test.pcap
+```
+
+<br>
+
+## 2. 모든 인터페이스 패킷 캡쳐
+
+- 모든 인터페이스에서 모든 패킷을 캡쳐하여 `test.pcap` 파일로 저장함
+
+```shell
+tcpdump -w test.pcap
+```
+
+<br>
+
+## 3. 특정 호스트 트래픽 캡쳐
+
+- 특정 IP 주소(예: 192.168.1.10)와 관련된 트래픽만 캡쳐
+
+```shell
+tcpdump host 192.168.1.10 -w test.pcap
+```
+
+<br>
+
+## 4. 특정 포트의 트래픽 캡쳐
+
+- 특정 포트(예: 80, HTTP 트래픽)의 트래픽만 캡쳐
+
+```shell
+tcpdump port 80 -w test.pcap
+```
+
+<br>
+
+## 5. 특정 프로토콜의 트래픽 캡쳐
+
+- TCP 트래픽만 캡쳐
+
+```shell
+tcpdump tcp -w test.pcap
+```
+
+<br>
+
+## 6. 캡쳐할 패킷의 크기 제한
+
+- 각 패킷의 최대 100 바이트만 캡쳐
+
+```shell
+tcpdump -s 100 -w test.pcap
+```
+
+<br>
+
+## 7. 캡쳐된 패킷을 표준 출력 없이 저장
+
+- 캡쳐된 패킷을 화면에 출력하지 않고 파일로만 저장
+
+```shell
+tcpdump -w test.pcap -q
+```
+
+<br>
+
+## 8. 특정 시간 동안만 캡쳐
+
+- 예를 들어, 10초 동안 패킷을 캡쳐한 후 자동으로 중지함
+
+```shell
+tcpdump -w test.pcap -G 10
+```
+
+<br>
+
+## 9. 파일 크기 제한 및 순환 저장
+
+- 각 파일의 크기를 5MB로 제한하고, 파일 이름에 순차적으로 번호를 붙여 10개의 파일을 생성.
+
+```shell
+tcpdump -w output-%03d.pcap -C 5 -W 10
+```
+
+<br>
+
+## 10. 특정 서브넷의 트래픽 캡처
+
+- 예를 들어, 192.168.1.0/24 서브넷과 관련된 트래픽만 캡처
+
+```shell
+tcpdump net 192.168.1.0/24 -w output.pcap
 ```
 
 <br>
