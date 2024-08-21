@@ -100,10 +100,15 @@ tcpdump -w test.pcap -q
 
 ## 8. 특정 시간 동안만 캡쳐
 
-- 예를 들어, 10초 동안 패킷을 캡쳐한 후 자동으로 중지함
+`tcpdump`는 지정된 시간 후에 종료하는 옵션이 존재하지 않는다.
 
+일정 시간 후에 `tcpdump`를 종료하도록 하려면 `timeout` 명령어를 같이 사용해야 한다.
+
+<br>
+
+예를 들어, 10초 동안 패킷을 캡쳐한 후 자동으로 중지하는 경우에는 아래와 같다.
 ```shell
-tcpdump -w test.pcap -G 10
+sudo timeout 10 tcpdump -w test.pcap
 ```
 
 <br>
