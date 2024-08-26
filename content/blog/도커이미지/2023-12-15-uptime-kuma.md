@@ -9,7 +9,7 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-# ◾️ Uptime Kuma
+# Uptime Kuma
 
 - [uptime-kuma](https://github.com/louislam/uptime-kuma)
 
@@ -23,7 +23,7 @@ HTTP, HTTPS, TCP 포트 모니터링이 가능하고, 여러 개의 알림 서�
 
 <br>
 
-## ▪️ 도커로 설치
+## 도커로 설치
 
 - 구축 환경: Ubuntu 22.04
 - 도커 설치 필요
@@ -33,7 +33,7 @@ HTTP, HTTPS, TCP 포트 모니터링이 가능하고, 여러 개의 알림 서�
 <br>
 
 
-### • docker run
+### docker run
 
 **`Docker run` 커맨드로 설치**
 ```shell
@@ -45,7 +45,7 @@ louislam/uptime-kuma:1
 
 <br>
 
-### • Docker Compose
+### Docker Compose
 
 <br>
 
@@ -99,7 +99,7 @@ app                 "/usr/bin/dumb-init …"   app                 running (heal
 
 <br>
 
-## ▪️ 세부 설정
+## 세부 설정
 
 컨테이너가 정상적으로 배포되었다면 다음 주소를 브라우저에 입력하여 서비스에 진입해보도록 하자.  
 👉 `http://<IP주소>:3001`  
@@ -122,3 +122,24 @@ app                 "/usr/bin/dumb-init …"   app                 running (heal
 
 만약 RCON이 모니터링 되지 않는다면 컨테이너가 죽은 것이 된다.  
 ![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/03787b58-111d-4245-8968-c500298bab13)
+
+
+<br>
+
+## 상태페이지 생성
+
+uptime kuma에서는 직관적으로 서버 상태를 확인할 수 있도록 "상태 페이지"를 따로 제공하고 있다.  
+![image](https://github.com/user-attachments/assets/a6b0f9b3-ed31-4588-ad1d-b278170db942)
+
+<br>
+
+생성하는 방법은 간단하다.
+
+상태 페이지 타이틀을 만들고 주소를 적절하게 명시해준 후  
+![image](https://github.com/user-attachments/assets/dfff9c6b-8f0c-4691-9b15-08a0ccff174e)
+
+<br>
+
+생성해놓은 모니터링을 연동해주면 된다.  
+![image](https://github.com/user-attachments/assets/6755f503-01a1-4542-afaa-686cde1651e1)  
+그 외에도 상태 페이지를 자세하게 설명해줄 수 있는 항목도 존재하니 알아서 커스텀 해보면 될 것 같다.
