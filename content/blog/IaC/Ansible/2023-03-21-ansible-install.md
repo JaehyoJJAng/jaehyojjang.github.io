@@ -1,7 +1,7 @@
 ---
-title:  "[Ansible] Docker로 Ansible 실행하기"
+title:  "[Ansible] 앤서블(Ansible) 이란? (+ 설치)"
 date: "2023-03-21"
-description: "[IaC] Ansible"
+description: "Ansible"
 section: "지식 공유"
 category: "Ansible"
 tags:
@@ -10,7 +10,6 @@ thumbnailImg: "./thumbnail.webp"
 ---
 
 # ▶ 개요
-
 
 **IaC(Infrastructure as Code)는 코드형 인프라** 라고 불리며, 
 
@@ -133,6 +132,39 @@ yay -S ansible
 sudo apt-get install -y software-properties-common
 sudo add-apt-repository --yes --update ppa:ansible/ansible
 sudo apt-get install ansible -y
+```
+
+<br>
+
+# Managed hosts 명시
+
+호스트명만으로 managed node 서버에 접근할 수 있도록`/etc/hosts` 파일에 managed node 별 호스트를 지정해주도록 하자.
+```shell
+for i in {1..5}; do echo "mnode$i 192.168.219.18$i" | sudo tee -a /etc/hosts ;done
+```
+
+<br>
+
+# Managed Node 접근을 위한 SSH 키 복사
+
+- Ansible Master Node에서 Managed Node에 원활한 접근을 위하여 SSH 키를 복사하도록 하자.
+
+<br>
+
+먼저 Master node에서 새로운 SSH Keypair를 생성해주자.
+```shell
+ssh-keygen -t rsa -N "" -f /root/.ssh/forAnsible_id_rsa
+```
+
+<br>
+
+다음으로 각 Managed node에 Public key를 복사해주자.
+```shell
+# 공개 키를 관리 노드에 복사
+for i in {1..5}; do ssh-copy-id root@mnode{i}; done
+
+# 복사 확인
+for i in {1..5}; do echo "HOST [$i]"; ssh mnode$i cat ~/.ssh/authorized_keys; echo; done
 ```
 
 <br>
