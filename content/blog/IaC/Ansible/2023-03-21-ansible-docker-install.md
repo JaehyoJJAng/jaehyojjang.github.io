@@ -26,7 +26,7 @@ thumbnailImg: "./thumbnail.webp"
 
 다른 소프트웨어 소스 코드와 마찬가지로 구성 파일 또한 소스 제어가 필요하다.
 
-코드로 인파라를 배포한다는 것은 인프라를 모듈식 구성 요소로 분할하고, 자동화를 통해 다양한 방식으로 결합이 가능하다는 뜻이기도 하다.
+코드로 인프라를 배포한다는 것은 인프라를 모듈식 구성 요소로 분할하고, 자동화를 통해 다양한 방식으로 결합이 가능하다는 뜻이기도 하다.
 
 <br>
 
@@ -65,6 +65,8 @@ IaC가 도입되기 이전에는 관리자가 단말기나, 콘솔을 통해 직
 <br>
 
 # ▶ 설치하기
+
+## Docker
 
 우선 아래와 같은 `Dockerfile`을 작성해주자.  
 ```dockerfile
@@ -115,6 +117,23 @@ ansible# ansible --version
 ssh-keygen -t rsa -f ~/.ssh/id_rsa
 ```  
 
+<br>
+
+## Linux
+
+**Arch**
+```shell
+yay -S ansible
+```
+
+<br>
+
+**Debian**
+```shell
+sudo apt-get install -y software-properties-common
+sudo add-apt-repository --yes --update ppa:ansible/ansible
+sudo apt-get install ansible -y
+```
 
 <br>
 
