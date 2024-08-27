@@ -93,15 +93,22 @@ mkdir -p ~/WireGuard/composes
 
 지정한 서버로 트래픽을 전달하기 위한 설정입니다.
 
-해당 부분은 선택사항이므로 설정하지 않고 아래 과정을 이행해도 문제는 없습니다.
+예시를 들면
+
+`wireguard.waytothem.store`로 접근 요청이 들어왔을 시, NPM에서 `192.168.219.114:51821`로 트래픽을 전송합니다.
+
+해당 부분은 선택사항이므로 꼭 설정할 필요는 없습니다.
+
+저의 경우 외부에서도 웹 UI 페이지에 접근할 수 있도록 하기 위해서 별도로 설정한 부분입니다.
 
 도메인의 경우 가비아에서 구매하여 아래와 같이 설정하였습니다.  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/402e6933-4051-406e-8e40-5a97d83be059)  
 
 <br>
+<br>
 
 NPM 설정은 아래와 같습니다.  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/74512ed1-c0cc-41d4-9363-a6a095b4b535)
+![image](https://github.com/user-attachments/assets/ba20c180-8a5c-411e-8894-e6841197bcb7)
 
 <br>
 
@@ -148,41 +155,51 @@ services:
   wg-easy:
     image: ghcr.io/wg-easy/wg-easy
     container_name: wg-easy
-    restart: always
     environment:
       - LANG=ko
-      # ⚠️ Required:
-      # Change this to your host's public address
-      - WG_HOST=raspberrypi.local
+      - WG_HOST=wireguard.waytothem.store
 
       # Optional:
-      - PASSWORD=[어드민 비밀번호]
-      - WG_MTU=1420
-      - WG_ALLOWED_IPS=192.168.15.0/24, 10.0.1.0/24 # 콤마로 구분
-      - WG_PERSISTENT_KEEPALIVE=25
-      - WG_DEFAULT_DNS=8.8.8.8
-      - WG_DEFAULT_ADDRESS=10.8.0.x
+      # - PASSWORD_HASH=$$2y$$10$$hBCoykrB95WSzuV4fafBzOHWKu9sbyVa34GJr8VV5R/pIelfEMYyG (needs double $$, hash of 'foobar123'; see "How_to_generate_an_bcrypt_hash.md" for generate the hash)
+      # - PASSWORD=
       # - PORT=51821
       # - WG_PORT=51820
+      # - WG_CONFIG_PORT=92820
+      # - WG_DEFAULT_ADDRESS=10.8.0.x
+      # - WG_DEFAULT_DNS=1.1.1.1
+      # - WG_MTU=1420
+      # - WG_ALLOWED_IPS=192.168.15.0/24, 10.0.1.0/24
+      # - WG_PERSISTENT_KEEPALIVE=25
       # - WG_PRE_UP=echo "Pre Up" > /etc/wireguard/pre-up.txt
       # - WG_POST_UP=echo "Post Up" > /etc/wireguard/post-up.txt
       # - WG_PRE_DOWN=echo "Pre Down" > /etc/wireguard/pre-down.txt
       # - WG_POST_DOWN=echo "Post Down" > /etc/wireguard/post-down.txt
       # - UI_TRAFFIC_STATS=true
       # - UI_CHART_TYPE=0 # (0 Charts disabled, 1 # Line chart, 2 # Area chart, 3 # Bar chart)
+      # - WG_ENABLE_ONE_TIME_LINKS=true
+      # - UI_ENABLE_SORT_CLIENTS=true
+      # - WG_ENABLE_EXPIRES_TIME=true
+      # - ENABLE_PROMETHEUS_METRICS=false
+      # - PROMETHEUS_METRICS_PASSWORD=$$2a$$12$$vkvKpeEAHD78gasyawIod.1leBMKg8sBwKW.pQyNsq78bXV3INf2G # (needs double $$, hash of 'prometheus_password'; see "How_to_generate_an_bcrypt_hash.md" for generate the hash)
     volumes:
       - type: volume
-        source: "etc_wireguard"
-        target: "/etc/wireguard"
+        source: etc_wireguard
+        target: /etc/wireguard
+      - etc_wireguard:/etc/wireguard
     ports:
       - "51820:51820/udp"
       - "51821:51821/tcp"
+    restart: unless-stopped
     cap_add:
       - NET_ADMIN
       - SYS_MODULE
+      # - NET_RAW # ⚠️ Uncomment if using Podman
     sysctls:
       - net.ipv4.ip_forward=1
       - net.ipv4.conf.all.src_valid_mark=1
+
+volumes:
+  etc_wireguard:
 ```  
 
 |속성|설명|
@@ -201,7 +218,7 @@ services:
 <br>
 
 아래 사진은 제가 설정한 `wireguard.yaml` 파일 내용입니다.  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/20e777a8-14d8-40ae-9949-13cf2cce8f16)
+![image](https://github.com/user-attachments/assets/721fc816-409d-4569-b62b-357c3e8f6ac6)
 
 <br>
 
