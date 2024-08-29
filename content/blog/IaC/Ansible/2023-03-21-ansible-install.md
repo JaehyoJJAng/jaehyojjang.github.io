@@ -231,7 +231,7 @@ sudo apt-get install ansible -y
 
 호스트명만으로 managed node 서버에 접근할 수 있도록`/etc/hosts` 파일에 managed node 별 호스트를 지정해주도록 하자.
 ```shell
-for i in {1..5}; do echo "mnode$i 192.168.219.18$i" | sudo tee -a /etc/hosts ;done
+for i in {1..5}; do echo "192.168.219.18$i mnode$i" | sudo tee -a /etc/hosts ;done
 ```
 
 <br>
@@ -252,7 +252,7 @@ ssh-keygen -t rsa -N "" -f /root/.ssh/forAnsible_id_rsa
 다음으로 각 Managed node에 Public key를 복사해주자.
 ```shell
 # 공개 키를 관리 노드에 복사
-for i in {1..5}; do ssh-copy-id root@mnode{i}; done
+for i in {1..5}; do ssh-copy-id root@mnode$i; done
 
 # 복사 확인
 for i in {1..5}; do echo "HOST [$i]"; ssh mnode$i cat ~/.ssh/authorized_keys; echo; done
