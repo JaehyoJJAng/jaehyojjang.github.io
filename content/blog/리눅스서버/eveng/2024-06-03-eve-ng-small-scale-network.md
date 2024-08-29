@@ -3,7 +3,7 @@ title: "[EVE-NG] 소규모 네트워크 환경에서의 백본 구축하기"
 date: "2024-06-03"
 description: "소규모 네트워크 환경 구축해보기"
 section: "지식 공유"
-category: "네트워크"
+category: "eve-ng"
 tags:
   - eve-ng
   - 네트워크 구축
