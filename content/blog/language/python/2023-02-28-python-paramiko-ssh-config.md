@@ -24,8 +24,9 @@ paramiko는 netmiko에 비해 사용법이 복잡하기 때문에, 네트워크 
 
 <br>
 
+# 사전 준비
 
-# netmiko 설치
+## netmiko 설치
 
 ```shell
 pip install netmiko
@@ -33,7 +34,7 @@ pip install netmiko
 
 <br>
 
-# netmiko 함수
+## netmiko 함수
 
 netmiko에서는 아래 세 가지 함수를 주로 사용한다.  
 
@@ -51,7 +52,7 @@ netmiko에서는 아래 세 가지 함수를 주로 사용한다.
 
 <br>
 
-# 스위치 사전 설정
+# 스위치 설정
 
 원활한 실습을 위해서는 자동화하려는 스위치 장비에 관리 IP 및 SSH 설정이 되어있어야 한다.
 
@@ -133,7 +134,13 @@ Switch(config-line)# exit
 
 <br>
 
-# 장비별 VLAN 출력
+# 자동화 스크립트 작성
+
+- 여러가지 자동화 스크립트를 작성해보자.
+
+<br>
+
+## 장비별 VLAN 출력
 
 반복문 `for`를 사용하여 스위치 3개를 반복하고, 스위치마다 설정되어 있는 vlan을 출력하도록 해보자.
 
@@ -143,7 +150,7 @@ Switch(config-line)# exit
 from netmiko import ConnectHandler
 
 def config_ssh(switches: list[tuple[str]]) -> None:        
-    for _, ip, username, password, enable, port, device_type in switches:
+    for ip, username, password, enable, port, device_type in switches:
         devices = {
             'ip': ip,
             'username': username,
@@ -171,13 +178,13 @@ if __name__ == "__main__":
 
 **L2-switch.txt** 의 파일 내용은 아래와 같다.
 ```shell
-<host> <ip> <username> <password> <secret(enable)> <port> <device_type>
-test-server 192.168.219.180 admin cisco123 cisco123 22 cisco_ios
+192.168.219.180 admin cisco123 cisco123 22 cisco_ios
 ```
 
 <br>
 
-**출력문**
+### 실행 결과
+
 ```shell
 $ python3 main.py
 
@@ -207,7 +214,7 @@ Primary Secondary Type              Ports
 
 <br>
 
-# 장비별 config 백업
+## 장비별 config 백업
 
 파이썬을 활용한 네트워크 자동화 중 가장 많이 사용되는 **config backup** 이다.
 
@@ -219,54 +226,52 @@ Primary Secondary Type              Ports
 from netmiko import ConnectHandler
 from datetime import datetime
 
-def config_ssh(switches: list[tuple[str]]) -> str:
-    for host, ip, username, password, enable, port, device_type in switches:
-        devices = {
+# 장비 정보 설정
+def read_switches_file(file_name: str) -> list[tuple[str]]:
+    with open(file_name, 'r', encoding='utf-8') as fp:
+        return [tuple(switch.strip('\n').split()) for switch in fp.readlines()]
+
+def backup_config(switches: list[tuple[str]]) -> None:
+    for ip, username, password, enable, port, device_type in switches:
+        device = {
+            'device_type': device_type,
             'ip': ip,
             'username': username,
             'password': password,
             'secret': enable,
             'port': port,
-            'device_type': device_type,
-            }
-        net_connect = ConnectHandler(**devices)
-        net_connect.enable()
+        }
+        
+        # 장비 연결
+        with ConnectHandler(**device) as net_connect:
+            hostname :str = net_connect.send_command('show run | include hostname').split()[-1]
+            config :str = net_connect.send_command('show run')
+            
+            with open(f'{hostname}_backup.txt', 'w', encoding='utf-8') as fp:
+                fp.write(config)
 
-        command = ('sh run')
-        running_config :str = net_connect.send_command(command)
-
-        # 파일로 저장
-        make_config_file(host=host, running_config=running_config)
-
-def make_config_file(host: str, running_config: str) -> None:
-    result_file_name: str = f"{maketime}-{host}-config.txt"
-    with open(result_file_name, 'w', encoding='utf-8') as fp:
-        fp.write(running_config)
-
-if __name__ == "__main__":
-    # 파일 생성 시 사용할 날짜 
-    maketime = datetime.now().strftime('%Y%m%d')
-
-    # 스위치 정보 파일 이름
-    fname = "L2-switch.txt"
-
-    # 파일 읽어오기
-    with open(file=fname, mode='r', encoding='utf-8') as fp:
-        switches = [tuple(switch.strip('\n').split()) for switch in fp.readlines()]
-
-    # 커맨드 실행
-    running_config: str = config_ssh(switches=switches)
+if __name__ == '__main__':
+    file_name :str = 'switches.txt'
+    switches = read_switches_file(file_name=file_name)
+    backup_config(switches=switches)
 ```
 
 <br>
 
-**출력문**
+**switches.txt** 의 파일 내용은 아래와 같다.
 ```shell
-$ python3 main.py
-$ ls -lh .
+192.168.219.50 test cisco123 cisco123 22 cisco_ios
+```
 
-total 12K
--rw-rw-r-- 1 user user 3.3K Aug 26 00:21 20240826-test-server-config.txt
-...
-```  
-`cat`으로 위 파일을 읽어보면 해당 장비의 설정이 잘 저장된 것을 볼 수 있을 것이다.
+<br>
+
+### 실행 결과
+
+```shell
+$ python main.py
+```
+
+```shell
+$ ls -lh .
+-rw-r--r-- 1 a-user a-user 3.4K  9월  2일  16:18 test-swtich1_backup.txt
+```

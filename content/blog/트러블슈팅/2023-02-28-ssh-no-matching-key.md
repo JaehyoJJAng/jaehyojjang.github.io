@@ -24,19 +24,16 @@ SSH6 까지는 제공해주었던 `key exchange method`가 SSH7부터 보안상 
 
 <br>
 
-# 해결 방법 1
+# 해결 방법
 
-**SSH 접속 시 key exchange method 옵션을 지정하여 접속**
+**1. `/etc/ssh/ssh_config` 파일에 key exchange method 옵션을 추가.**
 ```shell
-ssh -oKexAlgorithms=diffie-hellman-group-exchange-sha1 user@192.168.219.180
-```  
-매 접속마다 해당 옵션을 추가해야하기 때문에 매우 번거로움
+KexAlgorithms +diffie-hellman-group1-sha1,diffie-hellman-group-exchange-sha1
+```
 
 <br>
 
-# 해결 방법 2
-
-`/etc/ssh/ssh_config` 파일에 key exchange method 옵션을 추가.
+**2. SSH 접속 시 key exchange method 옵션을 지정하여 접속**
 ```shell
-KexAlgorithms +diffie-hellman-group1-sha1,diffie-hellman-group-exchange-sha1
+ssh -o HostKeyAlgorithms=+ssh-rsa -o PubkeyAcceptedAlgorithms=+ssh-rsa <사용자>@xx.xx.xx.xx
 ```
