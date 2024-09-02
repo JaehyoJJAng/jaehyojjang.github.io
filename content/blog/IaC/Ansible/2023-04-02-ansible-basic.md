@@ -882,6 +882,7 @@ ok: [ubuntu2] => {
 다음 표는 주로 사용되는 팩트를 정리한 표이다.
 
 |팩트|ansible_facts.* 표기법|
+|----|------------------|
 |호스트명|ansible_facts.hostname|
 |도메인 기반 호스트명|ansible_facts.fqdn|
 |기본 IPv4 주소|ansible_facts.default_ipv4.address|
@@ -891,7 +892,697 @@ ok: [ubuntu2] => {
 |현재 실행중인 커널명|ansible_facts.kernel|
 |운영체제 종류|ansible_facts.distribution|
 
+<br>
 
-# 반복문과 조건문으로 제어문 구현
+# 4. 반복문과 조건문으로 제어문 구현
 
-# 롤과 컨텐츠 컬렉션을 활용한 플레이북
+플레이북으로 자동화 프로세스 개발을 하다 보면 애플리케이션 설치와 같이 동일한 작업을 여러 번 해야 하거나, 운영체제에 따라 다른 모듈을 써야 할 경우가 종종 발생한다.
+
+이런 경우 앤서블에서 제공하는 `loop` 라는 반복문과, `when` 이라는 조건문을 사용할 수 있다.
+
+<br>
+
+## 4-1. 반복문
+
+반복문을 사용하면 동일한 모듈을 사용하는 작업을 여러 번 작성하지 않아도 된다.
+
+예를 들어, 서비스에 필요한 포트를 방화벽에 추가하는 작업이 있다고 가정해보자.
+
+이 때 포트를 추가하는 작업을 여러 개 작성하는 대신 loop 반복문을 사용해 작업 하나로 여러 개의 포트를 추가할 수 있다.
+
+<br>
+
+### 4-1-1. 단순 반복문
+
+단순 반복문은 특정 항목에 대한 작업을 반복한다. `loop` 키워드를 작업에 추가하면 작업을 반복해야 하는 항목의 목록을 값으로 사용한다.
+
+그리고 해당하는 값을 사용하려면 `item` 변수를 이용할 수 있다.
+
+예제를 통해 알아보자.
+
+<br>
+
+먼저 sshd 서비스와 rsyslog 서비스의 상태를 체크하는 플레이북을 `ansible.builtin.servic` 모듈을 사용하여 다음과 같이 작성한다.
+```yaml
+---
+- hosts: all
+  tasks:
+    - name: Check sshd state
+      ansible.builtin.service:
+        name: sshd
+        state: started
+    - name: Check rsyslog state
+      ansible.builtin.service:
+        name: rsyslog
+        state: started
+```  
+체크하려는 서비스를 각각의 작업 형태로 작성된 것을 볼 수 있다.
+
+<br>
+
+이번에는 하단에 `loop` 키워드를 추가하면 다시 작성해보자.
+```yaml
+- hosts: all
+  tasks:
+    - name: Check sshd and rsyslog state
+      ansible.builtin.service:
+        name: "{{ item }}"
+        state: started
+      loop:
+        - sshd
+        - rsyslog
+```  
+
+<br>
+
+위 플레이북을 실행해보면 다음과 같다.
+```shell
+$ ansible-playbook -i ./inventory check-services.yaml
+
+ok: [ubuntu1] => (item=sshd)
+ok: [ubuntu2] => (item=sshd)
+ok: [ubuntu1] => (item=rsyslog)
+ok: [ubuntu2] => (item=rsyslog)
+
+PLAY RECAP *****************************************************************************************************************************************************************************************************************************************************************
+ubuntu1                    : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+ubuntu2                    : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0  
+```  
+노드별, 서비스별로 서비스 상태가 체크되는 것을 볼 수 있을 것이다.
+
+<br>
+
+또한, loop 문에 사용하는 아이템을 변수에 저장하면 loop 키워드에 해당 변수명을 사용할 수 있다.
+```yaml
+---
+- hosts: all
+  vars:
+    services:
+      - sshd
+      - rsyslog
+  tasks:
+    - name: Check sshd and rsyslog state
+      ansible.builtin.service:
+        name: "{{ item }}"
+        state: started
+      loop: "{{ services }}"
+```
+
+<br>
+
+### 4-1-2. 사전 목록에 의한 반복문
+
+플레이북을 작성하다보면 단순하게 하나의 아이템만 사용할 때도 있을 것이다.
+
+하지만 여러 개의 아이템이 필요한 경우도 발생한다.
+
+예를 들어 여러 개의 사용자 계정을 생성하는 플레이북을 작성한다면 사용자 계정을 생성하기 위해 필요한 이름과 패스워드 등의
+
+여러 항목을 loop 문에서 사전 목록으로 사용할 수도 있다.
+
+파일을 생성하는 간단한 예제를 통해 알아보자.
+
+<br>
+
+```yaml
+---
+- hosts: all
+  tasks:
+    - name: Create files
+      ansible.builtin.file:
+        path: "{{ item['log-path'] }}"
+        mode: "{{ item['log-mode'] }}"
+        state: touch
+      loop:
+        - log-path: /var/log/test1.log
+          log-mode: '0644'
+        - log-path: /var/log/test2.log
+        - log-mode: '0600'
+```
+
+<br>
+
+위 파일을 [단순 반복문](#4-1-1-단순-반복문) 예제와 같이 vars 키워드를 사용할 수도 있다.
+```yaml
+- hosts: all
+  vars:
+    files:
+      - log-path: /var/log/test1.log
+        log-mode: '0644'
+      - log-path: /var/log/test2.log
+        log-mode: '0600'
+  tasks:
+    - name: Create files
+      ansible.builtin.file:
+        path: "{{ item['log-path'] }}"
+        mode: "{{ item['log-mode'] }}"
+        state: touch
+      loop: "{{ files }}"
+```
+
+
+<br>
+
+### 4-1-3. Register 변수
+
+Register 변수는 반복 실행되는 작업의 출력을 캡쳐할 수 있다.
+
+이를 통해 반복되는 작업들이 모두 잘 수행되었는지 디버깅 해볼 수 있다.
+```yaml
+---
+- hosts: all
+  tasks:
+    - name: loop echo test
+      ansible.builtin.shell: "echo 'I can speak {{ item}}"
+      loop:
+        - Korean
+        - English
+      register: result
+
+    - name: Show result
+      ansible.builtin.debug:
+        var: result
+```  
+
+<br>
+
+위 플레이북을 실행해보면 다음과 같은 결과가 나온다.
+```shell
+$ ansible-playbook -i ./inventory loop_register.yaml
+
+TASK [loop echo test] ******************************************************************************************************************************************************************************************************************************************************
+changed: [localhost] => (item=Korean)
+changed: [localhost] => (item=English)
+
+TASK [Show result] *********************************************************************************************************************************************************************************************************************************************************
+ok: [localhost] => {
+    "result": {
+        "changed": true,
+        "msg": "All items completed",
+        "results": [
+            {
+                "ansible_loop_var": "item",
+                "changed": true,
+                "cmd": "echo 'I can speak Korean'",
+                "delta": "0:00:00.002777",
+                "end": "2024-09-02 10:45:36.068628",
+                "failed": false,
+                "invocation": {
+                    "module_args": {
+                        "_raw_params": "echo 'I can speak Korean'",
+                        "_uses_shell": true,
+                        "argv": null,
+                        "chdir": null,
+                        "creates": null,
+                        "executable": null,
+                        "expand_argument_vars": true,
+                        "removes": null,
+                        "stdin": null,
+                        "stdin_add_newline": true,
+                        "strip_empty_ends": true
+                    }
+                },
+                "item": "Korean",
+                "msg": "",
+                "rc": 0,
+                "start": "2024-09-02 10:45:36.065851",
+                "stderr": "",
+                "stderr_lines": [],
+                "stdout": "I can speak Korean",
+                "stdout_lines": [
+                    "I can speak Korean"
+                ]
+            },
+                },
+                "item": "English",
+                "msg": "",
+                "rc": 0,
+                "start": "2024-09-02 10:45:36.202427",
+                "stderr": "",
+                "stderr_lines": [],
+                "stdout": "I can speak English",
+                "stdout_lines": [
+                    "I can speak English"
+                ]
+            }
+        ],
+        "skipped": false
+    }
+}
+```
+
+<br>
+
+## 4-2. 조건문
+
+조건문을 사용하여 특정 조건이 충족될 때 작업 또는 플레이를 실행할 수 있다.
+
+<br>
+
+## 4-2-1. 조건 작업 구문
+
+`when` 문은 조건부로 작업을 실행할 때 테스트할 조건을 값으로 사용한다.
+
+조건이 충족되면 작업이 실행되고, 조건이 충족되지 않으면 작업을 건너뛴다.
+
+`when`문을 테스트하는 가장 간단한 조건 중 하나는 `Boolean` 변수가 true 인지 false 인지의 여부이다.
+
+<br>
+
+아래 플레이북은 `run_my_task` 라는 변수에 true 라는 값을 저장하였다.
+
+when 문에서 `run_my_task`를 사용하면 `run_my_task`가 true인 경우에만 작업이 실행될 것이다.
+```yaml
+---
+- hosts: localhost
+  vars:
+    run_my_task: true
+  tasks:
+    - name: echo message
+      ansible.builtin.shell: "echo message"
+      when: run_my_task 
+```
+
+<br>
+
+위 플레이북을 실행하면 `run_my_task`가 true 이므로 echo message 태스크가 정상 수행될 것이다.
+```shell
+$ ansible-playbook -i ./inventory when_task.yaml
+
+TASK [echo message] ********************************************************************************************************************************************************************************************************************************************************
+changed: [localhost]
+
+PLAY RECAP *****************************************************************************************************************************************************************************************************************************************************************
+localhost                  : ok=2    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0  
+```
+
+<br>
+
+### 4-2-2. 조건 연산자
+
+when 문을 사용할때는 true 또는 false 값을 갖는 `Bool` 변수 외에도 조건 연산자를 사용할 수 있다.
+
+다음 표는 앤서블 when 문에서 사용할 수 있는 조건 연산자 예시이다.
+
+|연산 예시|설명|
+|-------|-----------|
+|`ansible_facts['machine'] == 'x86_64'`|ansible_facts['machine']의 값이 'x86_64'와 같으면 true|
+|max_memory == 512|max_memory 값이 512와 같으면 true|
+|min_memory < 128|min_memory 값이 128보다 작으면 true|
+|min_memory > 256|min_memory 값이 256보다 크면 true|
+|max_memory >= 256|max_memory 값이 256보다 크거나 같으면 true|
+|min_memory != 512|min_memory 값이 512와 같지 않으면 true|
+|min_memory is defined|min_memory 라는 변수가 존재하면 true|
+|min_memory is not defined|min_memory 라는 변수가 존재하지 않으면 true|
+|memory_available|memory 값이 true 이면 true, 해당 값이 1이거나 True 또는 yes면 true| 
+|not memory_available|memory 값이 false면 true, 이 때 해당 값이 0이거나 false 또는 no이면 true|
+|ansible_facts['machine'] in supported_distros|ansible_facts['machine']의 값이 supported_distory 라는 변수에 있으면 true|
+
+<br>
+
+그럼 간단한 예제로 OS 종류에 따라 태스크를 수행하는 플레이북을 작성해보도록 하자.
+```yaml
+---
+- hosts: all
+  vars:
+    supported_distros:
+      - Ubuntu
+  tasks:
+    - name: Print supported os
+      ansible.builtin.debug:
+        msg: "This {{ ansible_facts['distribution'] }} need to use apt"
+      when: ansible_facts['distribution'] in supported_distros
+```
+
+<br>
+
+위 플레이북을 실행하면 결과는 다음과 같다.
+```shell
+TASK [Print supported os] **************************************************************************************************************************************************************************************************************************************************
+ok: [ubuntu1] => {
+    "msg": "This Ubuntu need to use apt"
+}
+ok: [ubuntu2] => {
+    "msg": "This Ubuntu need to use apt"
+}
+
+PLAY RECAP *****************************************************************************************************************************************************************************************************************************************************************
+ubuntu1                    : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+ubuntu2                    : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+```  
+관리 노드 모두 Ubuntu 이므로 플레이북의 `Print supported os` 작업이 정상 수행된 것을 볼 수 있을 것이다.
+
+<br>
+
+#### 4-2-2-1. AND / OR
+
+when 문에서는 and 연산자와 or 연산자를 함께 사용할 수 있다.
+
+다음 플레이북은 두 연산자를 함께 사용하는 예제로, `ansible_facts['distribution']`의 값이 `Ubuntu` 이면서 `ansible_facts['distribution_version']`의 값이 '22.04'인 경우를 표현한다.
+```yaml
+- hosts: all
+  vars:
+    supported_distros:
+      - Ubuntu
+  tasks:
+    - name: Print supported os
+      ansible.builtin.debug:
+        msg: >
+          OS Type: {{ ansible_facts['distribution'] }}
+          OS Version: {{ ansible_facts['distribution_version'] }}
+      when: >
+        ( ansible_facts['distribution'] == 'CentOS' and
+          ansible_facts['distribution_version'] == '8' )
+          or
+          ( ansible_facts['distribution'] == 'Ubuntu' and
+            ansible_facts['distribution_version'] == '22.04' )
+```
+
+<br>
+
+위 플레이북을 실행해보면 다음과 같다.
+```shell
+$ ansible-playbook -i ./inventory check-os.yaml
+
+TASK [Print supported os] **************************************************************************************************************************************************************************************************************************************************
+ok: [ubuntu1] => {
+    "msg": "OS Type: Ubuntu OS Version: 22.04\n"
+}
+ok: [ubuntu2] => {
+    "msg": "OS Type: Ubuntu OS Version: 22.04\n"
+}
+
+PLAY RECAP *****************************************************************************************************************************************************************************************************************************************************************
+ubuntu1                    : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+ubuntu2                    : ok=2    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0  
+```
+
+<br>
+
+### 4-2-3. 반복문과 조건문 함께 사용
+
+반복문과 조건문을 함께 사용해보자.
+
+<br>
+
+아래 플레이북에서 사용된 `when` 문의 `item['mount']`은 loop 문에서 ansible_facts의 mounts 중 mount 라는 값과 size_available 이라는 값을 사용해 구현한 것이다.
+```yaml
+---
+- hosts: web
+  tasks:
+    - name: Print Root directory size
+      ansible.builtin.debug:
+        msg: >
+          "Directory {{ item.mount }} size is {{ item.size_available }}"
+      loop: "{{ ansible_facts['mounts'] }}"
+      when: item['mount'] == '/' and item['size_available'] > 300000000
+```
+
+<br>
+
+
+플레이북을 실행해보면 앤서블 팩트에서 `mounts` 라는 여러 개의 사전 타입의 변수값을 반복하면서 `mount`가 `/(Root Directory)`이고 `size_available` 값이 `300000000` 보다 큰 경우에만 메시지를 출력이 된다.
+```shell
+$ ansible-playbook -i ./inventory check-mount.yaml
+
+ok: [ubuntu1]
+
+TASK [Print Root directory size] *******************************************************************************************************************************************************************************************************************************************
+ok: [ubuntu1] => (item={'mount': '/', 'device': '/dev/mapper/ubuntu--vg-ubuntu--lv', 'fstype': 'ext4', 'options': 'rw,relatime', 'dump': 0, 'passno': 0, 'size_total': 25180848128, 'size_available': 16377282560, 'block_size': 4096, 'block_total': 6147668, 'block_available': 3998360, 'block_used': 2149308, 'inode_total': 1572864, 'inode_available': 1490433, 'inode_used': 82431, 'uuid': 'efab5bcf-8a63-4463-a220-1ed261707ab1'}) => {
+    "msg": "\"Directory / size is 16377282560\"\n"
+}
+skipping: [ubuntu1] => (item={'mount': '/snap/snapd/21759', 'device': '/dev/loop1', 'fstype': 'squashfs', 'options': 'ro,nodev,relatime,errors=continue', 'dump': 0, 'passno': 0, 'size_total': 40763392, 'size_available': 0, 'block_size': 131072, 'block_total': 311, 'block_available': 0, 'block_used': 311, 'inode_total': 651, 'inode_available': 0, 'inode_used': 651, 'uuid': 'N/A'}) 
+```
+
+<br>
+
+## 4-3. 핸들러 및 작업 실패 처리
+
+앤서블 모듈은 멱등이 가능하도록 설계되어 있다.
+
+즉, 플레이북을 여러 번 실행해도 결과는 항상 동일하다.
+
+또한 플레이 및 해당 작업은 여러 번 실행할 수 있지만, 해당 호스트는 원하는 상태로 만드는 데 필요한 경우에만 변경된다.
+
+하지만 한 작업에서 시스템 변경을 하는 경우 추가 작업이 필요한 경우가 있을 수 있다.
+
+예를 들어 서비스의 구성 파일을 변경하려면 변경 내용이 적용되도록 서비스를 다시 로드해야 한다.
+
+이 때 핸들러는 다른 작업에서 트리거한 알림에 응답하는 작업이며, 해당 호스트에서 작업이 변경될 때만 핸들러에 통지한다.
+
+<br>
+
+### 4-3-1. 앤서블 핸들러
+
+앤서블에서 핸들러를 사용하려면 `notify` 문을 사용하여 명시적으로 호출된 경우에만 사용할 수 있다.
+
+또한 핸들러를 정의할 때는 같은 이름으로 여러 개의 핸들러를 정의하기 보다는 각각 고유한 이름으로 정의하는 것을 권장한다.
+
+<br>
+
+다음 플레이북에 선언된 태스크는 rsyslog 서비스를 재시작하는 태스크이다. 
+
+해당 태스크가 실행되면 `notify` 키워드를 통해 `print msg`라는 핸들러를 호출한다.
+
+핸들러는 `handlers` 라는 키워드로 시작하며, 태스크와 동일하게 작성한다.
+```yaml
+---
+- hosts: ubuntu1
+  tasks:
+    - name: restart rsyslog
+      ansible.builtin.service:
+        name: "rsyslog"
+        state: restarted
+      notify:
+        - print msg
+  handlers:
+    - name: print msg
+      ansible.builtin.debug:
+        msg: "rsyslog is restarted"
+```
+
+<br>
+
+플레이북을 실행하면 ubuntu1 노드의 rsyslog 서비스를 재시작하고, `print msg` 라는 핸들러를 호출해 `rsyslog is restarted` 라는 메시지를 출력한다.
+```shell
+$ ansible-playbook -i ./inventory handler-sample.yaml
+
+TASK [restart rsyslog] *****************************************************************************************************************************************************************************************************************************************************
+changed: [ubuntu1]
+
+RUNNING HANDLER [print msg] ************************************************************************************************************************************************************************************************************************************************
+ok: [ubuntu1] => {
+    "msg": "rsyslog is restarted"
+}
+
+PLAY RECAP *****************************************************************************************************************************************************************************************************************************************************************
+ubuntu1                    : ok=3    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+```
+
+<br>
+
+### 4-3-2. 작업 실패 무시
+
+앤서블은 플레이 시 각 작업의 반환 코드를 평가하여 작업의 성공 여부를 판단한다.
+
+일반적으로 작업이 실패하면 이후의 모든 작업을 건너뛴다. 하지만 작업해도 플레이를 계속 실행하도록 하려면 `ignore_erros` 라는 키워드를 추가하면 된다.
+
+아래 플레이북은 에러를 발생시키기 위해 없는 패키지인 `apache2`를 설치하는 작업을 추가하고, 해당 작업 하단에 `ignore_erros: yes` 라는 구문을 입력하였다.
+```yaml
+---
+- hosts: ubuntu2
+  tasks:
+    - name: Install apache4
+      ansible.builtin.apt:
+        name: apache4
+        state: latest
+      ignore_errors: yes
+
+    - name: print msg
+      ansible.builtin.debug:
+        msg: "before task is ignored"
+```
+
+<br>
+
+플레이북 실행 시 `Install apache2` 태스크에서 에러가 발생하지만 `ignoring` 이라는 메시지와 함께 메시지가 무시되고 다음 태스크 수행으로 넘어간 것을 볼 수 있을 것이다.
+```shell
+$ ansible-playbook -i ./inventory ignore-example.yaml
+
+TASK [Install apache4] *****************************************************************************************************************************************************************************************************************************************************
+fatal: [ubuntu2]: FAILED! => {"changed": false, "msg": "No package matching 'apache4' is available"}
+...ignoring
+
+TASK [print msg] ***********************************************************************************************************************************************************************************************************************************************************
+ok: [ubuntu2] => {
+    "msg": "before task is ignored"
+}
+
+PLAY RECAP *****************************************************************************************************************************************************************************************************************************************************************
+ubuntu2                    : ok=3    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=1   
+```
+
+<br>
+
+### 4-3-3. 작업 실패 조건 지정
+
+앤서블에서 셸 스크립트 실행 뒤결과로 실패 또는 에러 메시지를 출력해도 앤서블에서는 작업이 성공했다고 간주한다.
+
+이런 경우에는 `failed_when` 키워드를 사용하여 작업이 실패했음을 나타내는 조건을 지정할 수 있다.
+
+<br>
+
+먼저 아래와 같은 셸 스크립트를 작성해 ubuntu1 노드의 `/root/scripts` 경로에 `adduser-script.sh` 파일로 생성해주자.
+```shell
+#!/usr/bin/bash
+
+# 사용자 계정 및 패스워드가 입력 되었는지 확인
+if [[ -n ${1} ]] && [[ -n ${2} ]]
+then	
+	# 배열 선언
+	declare -a UserList
+	declare -a Password
+
+	UserList=(${1})
+	Password=(${2})
+	
+	# for문을 이용하여 사용자 계정 생성
+	## i = 0 : 변수 'i' 에 초기값 선언
+	## i < ${#UserList[@]} : UserList 배열의 인수 갯수가 i 보다 작을때까지
+	## i++ : i 증감
+	for (( i=0; i < ${#UserList[@]}; i++ ))
+	do
+		# if문을 사용하여 사용자 계정이 있는지 확인
+		if [[ $(cat /etc/passwd | grep "${UserList[${i}]}" | wc -l ) == 0 ]]
+		then
+			# 사용자 생성 및 패스워드 설정
+			/usr/sbin/useradd ${UserList[${i}]}
+			echo "${Password[${i}]}" | passwd ${UserList[${i}]} --stdin
+		else
+			# 사용자가 있다고 메시지를 출력
+			echo "This User ${UserList[${i}]} is existing"
+		fi
+	done
+
+	# 사용자 계정이 입력 되지 않은 경우
+else
+	echo -e "Please Input user_id and password.\nUsage : adduser-script.sh "user01 user02" "pw01 pw02""
+fi
+```  
+간단히 설명하자면 인수로 생성할 계정명과 패스워드를 받아 사용자를 생성하는 스크립트이다.
+
+<br>
+
+그리고 플레이북에는 위 스크립트(`add-user.sh`)를 실행하기 위한 `ansible.builtin.shell` 모듈 사용 태스크를 추가하고,
+
+해당 태스크 하단에 `failed_when` 구문을 추가한다.
+
+`failed_when` 구문에는 조건식이 들어가는데 `command_result.stdout` 변수에 `Please input user id and password` 라는 문자열이 있으면 작업을 실패(fail)로 처리하겠다는 의미이다.
+```yaml
+---
+- hosts: ubuntu1
+  tasks:
+    - name: Run user add script
+      ansible.builtin.shell: /root/scripts/adduser-script.sh
+      register: command_result
+      ignore_errors: yes
+    
+    - name: Report script failure
+      ansible.builtin.fail:
+        msg: "{{ command_result.stdout }}"
+      when: "'Please input user id and password' in command_result.stdout"
+```
+
+<br>
+
+플레이북을 실행해보면 `Run user add script` 태스크는 정상 수행되지만 `Report script failure` 태스크에서 실패로 감지되어 플레이 수행이 중단된 것을 볼 수 있을 것이다.
+```shell
+$ ansible-playbook -i ./inventory failed-when2.yaml
+
+TASK [Run user add script] *************************************************************************************************************************************************************************************************************************************************
+changed: [ubuntu1]
+
+TASK [Report script failure] ***********************************************************************************************************************************************************************************************************************************************
+skipping: [ubuntu1]
+
+PLAY RECAP *****************************************************************************************************************************************************************************************************************************************************************
+ubuntu1                    : ok=2    changed=1    unreachable=0    failed=0    skipped=1    rescued=0    ignored=0 
+```
+
+<br>
+
+### 4-3-4. 블록 및 오류 처리
+
+앤서블은 블록(Block) 이라는 오류 제어 문법을 제공한다.
+
+블록은 작업을 논리적으로 그룹화하는 절이며, 작업 실행 방법을 제어하는데 사용할 수 있다.
+
+또한 블록을 통해 `rescue`, `always` 문을 함께 사용함으로써 오류 처리가 가능하다.
+
+- `block`: 실행할 기본 작업 정의
+- `rescue`: block 절에 정의된 작업이 실패하는 경우 실행할 작업 정의
+- `always`: block 및 rescue  절에 정의된 작업의 성공 또는 실패 여부와 관계 없이 항상 실행되는 작업을 정의
+
+<br>
+
+아래 플레이북은 block 구문에서 `ansible.builtin.find` 모듈을 사용하여 `/var/log/daily_log` 라는 디렉토리를 찾는다.
+
+이때 해당 디렉토리가 없는 경우 `Warning`을 발생시킨 후 다음 태스크로 넘어가지만, `failed_wehen` 구문을 사용하여
+
+`result.msg` 변수에 `Not all paths` 라는 메시지가 발견되면 실패 처리하도록 하였다.
+
+`rescue` 구문에는 디렉토리가 없는 경우 해당 디렉토리를 생성하며, always 구문에는 로그 파일을 생성한다.
+```yaml
+---
+- hosts: ubuntu1
+  vars:
+    logdir: /var/log/daily_log
+    logfile: todays.log
+
+  tasks:
+    - name: Configure Log Env
+      block:
+        - name: Find Directory
+          ansible.builtin.find:
+            paths: "{{ logdir }}"
+          register: result
+          failed_when: "'Not all paths' in result.msg"
+
+      rescue:
+        - name: Make Directory when Not found Directory
+          ansible.builtin.file:
+            path: "{{ logdir }}"
+            state: directory
+            mode: '0755'
+
+      always:
+        - name: Create File
+          ansible.builtin.file:
+            path: "{{ logdir }}/{{ logfile }}"
+            state: touch
+            mode: '0644'
+```
+
+<br>
+
+플레이북 실행 시 `Find Directory` 태스크에서 디렉토리를 찾지 못해 오류가 발생하고,
+
+`Make Directory when Not found Directory` 태스크에서 디렉토리를 생성한다.
+
+그리고 `Create File` 태스크가 실행됨을 볼 수 있다.
+```shell
+$ ansible-playbook -i ./inventory block-example.yaml
+
+TASK [Find Directory] ******************************************************************************************************************************************************************************************************************************************************
+[WARNING]: Skipped '/var/log/daily_log' path due to this access issue: '/var/log/daily_log' is not a directory
+fatal: [ubuntu1]: FAILED! => {"changed": false, "examined": 0, "failed_when_result": true, "files": [], "matched": 0, "msg": "Not all paths examined, check warnings for details", "skipped_paths": {"/var/log/daily_log": "'/var/log/daily_log' is not a directory"}}
+
+TASK [Make Directory when Not found Directory] *****************************************************************************************************************************************************************************************************************************
+changed: [ubuntu1]
+
+TASK [Create File] *********************************************************************************************************************************************************************************************************************************************************
+changed: [ubuntu1]
+
+PLAY RECAP *****************************************************************************************************************************************************************************************************************************************************************
+ubuntu1                    : ok=3    changed=2    unreachable=0    failed=0    skipped=0    rescued=1    ignored=0  
+```
