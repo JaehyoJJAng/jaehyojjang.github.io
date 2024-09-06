@@ -1,6 +1,6 @@
 ---
-title:  "[Github Actions] Github Container Registry 사용하기"
-date: "2023-04-21"
+title:  "[Github Actions] Github Actions + 클라우드 타입(Cloud Type)으로 애플리케이션 배포하기"
+date: "2023-05-11"
 description: "Github Actions #12"
 section: "지식 공유"
 category: "Github Actions"

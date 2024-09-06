@@ -9,9 +9,10 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-# ▶︎ 개요
+# 개요
 
-도커를 사용해봤다면 서비스 개발 시 
+![Honeycam 2024-09-06 15-56-49](https://github.com/user-attachments/assets/3c20d9c4-04dd-4810-8647-e1922f5b0c05)  
+도커를 사용해봤다면 서비스 개발 시
 
 로컬에서 테스트를 하기 위해 `docker-compose up`, `docker-compose down`등의 명령어를 사용하여 
 
@@ -25,13 +26,21 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
-# ▶︎ 사전 준비
+# 무중단 배포 ?
 
-- 원활한 실습을 위해 `include` 속성이 추가된 도커 컴포즈 [v2.20.0](https://docs.docker.com/compose/compose-file/14-include/) 버전 이상 필요
+무중단 배포란 서비스를 업데이트할 때 기존 서비스에 영향을 주지 않고 업데이트 하는 것을 의미한다.
+
+기존에는 서비스를 업데이트할 때 운영 중인 서비스를 중단하고 업데이트를 진행했어야 했다.
+
+그렇게 되면 중단된 시간 동안 유저들은 서비스에 접속을 하지 못하게되고, 그로 인해 트래픽이 대거 이탈 될 수 있는 큰 단점이 존재한다.
+
+이렇게 서비스가 내려가 있는 시간을 '다운 타임' 이라고도 하는데
+
+무중단 배포를 도입하면 이러한 다운 타임을 최소화 할 수 있다.
 
 <br>
 
-# ▶︎ 무중단 배포 종류
+# 무중단 배포 종류
 
 무중단 배포는 크게 두 가지로 나뉜다.
 
@@ -46,7 +55,7 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
-# ▶︎ Blue, Green 배포 과정
+# Blue, Green 배포 과정
 
 - 오늘 실습할 Blue, Green 배포 과정을 정리해보자면 아래 순서와 같다.
 
@@ -82,94 +91,116 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
-# ▶︎ 무중단 배포 구현
+# 사전 준비
 
-- Nginx는 서버에서 별도로 설치되어 운영 된다. (컨테이너 X)
+- 원활한 실습을 위해 `include` 속성이 추가된 도커 컴포즈 [v2.20.0](https://docs.docker.com/compose/compose-file/14-include/) 버전 이상 필요
+
+<br>
+
+# 무중단 배포 구현
 
 이제 `docker-compose.yaml`을 작성해보면서 위처럼 무중단 배포를 구현해보자.
 
 <br>
 
-## ‣ nginx.conf 작성
-
-Nginx가 `green` 컨테이너를 사용할 때에는 `8000`번 포트로, 
-
-`blue` 컨테이너를 사용할 때에는 `8001` 포트로 연결이 되어야 한다.
-
-먼저 `/etc/nginx` 하위에 `nginx.blue.conf`와 `nginx.green.conf` 설정파일 두 개를 아래와 같이 생성해주자.
-
-blue 컨테이너를 사용할 때에는 `nginx.blue.conf`를, green 컨테이너를 사용할 때에는 `nginx.green.conf`를 사용할 것이다.
-```shell
-cat << EOF | tee etc/nginx/{nginx.green.conf,nginx.blue.conf}
-events {
-    worker_connections  1024;
-    }
-
-http {
-  upstream jh-svc {
-    server http://127.0.0.1:8000;
-  }
-
-  server {
-    listen 80;
-
-    location / {
-      proxy_pass http://jh-svc;
-    }
-  }
-}
-EOF
-```  
-
-<br>
-
-`nginx.blue.conf` 파일도 위와 동일하나 `8001` 포트로 연결하는 부분만 다르다.
-```shell
-  upstream jh-svc {
-    server http://127.0.0.1:8001;
-  }
-```
-
-<br>
-
-## ‣ docker-compose 작성
+## docker-compose 작성
 
 - 실습에서 배포할 앱의 경우 앱의 버전을 리턴하는 아주 간단한 앱이다.
-- 앱 이름에 각각 `blue`, `green`을 추가
 
 <br>
 
 docker-compose.yaml
 ```yaml
-services:
-  app-green:
-    image: "yshrim12/deploy-test:1.0"
-    restart: always
-    ports:
-      - "8000:8000"
-    container_name: deploytest-green
+x-app: &app
+  restart: always
+  expose:
+    - 8000
+  environment:
+    - APP_VER=1.0
 
+services:
   app-blue:
-    image: "yshrim12/deploy-test:2.0"
-    restart: always
-    ports:
-      - "8001:8001"
-    container_name: deploytest-blue
+    build: ./app
+    <<: *app
+    container_name: app-blue
+
+  app-green:
+    build: ./app
+    <<: *app
+    container_name: app-green
 
   nginx:
-    image: "yshrim12/deploy-nginx:latest"
+    build: ./nginx
     restart: always
     ports:
       - "80:80"
+    volumes:
+      - "./nginx/conf.d/:/etc/nginx/conf.d/"
     container_name: nginx
-```  
-`Dockerhub`에서 `yshrim12` 레포지토리의 `deploy-test` 라는 이름으로 배포된 이미지를 내려받는 방식으로 진행하였다.
+```    
+`x-app`은 [docker compose 3.4](https://docs.docker.com/reference/compose-file/extension/)부터 추가된 새로운 포맷이다.
 
-그리고 blue, green 구분을 위해 `container_name` 속성에서 `앱 이름-blue` 형식으로 구분 지어주도록 하자.
+간단하게 설명하자면 `blue`, `green` 컨테이너의 공통된 환경 변수를 각각의 컨테이너에 작성하지 않고도 동일하게 사용할 수 있다.
+
+그리고 두 컨테이너는 동일한 이미지를 사용한다.
 
 <br>
 
-## ‣ deploy 스크립트 작성
+`nginx`는 nginx 컨테이너이며, `volumes`의 conf.d에는 blue와 green 컨테이너로 요청을 보내는 설정 파일이 존재한다.
+
+<br>
+
+## nginx.conf 작성
+
+`nginx.blue.conf`와 `nginx.green.conf` 파일을 작성할 것이다.
+
+여기서 핵심은 두 가지이다.
+
+- `upstream`을 사용하여 blue와 green 컨테이너를 가리키고 `server` 내부의 값은 동일하게 작성한다. 
+- 현재 실행 중이지 않은 컨테이너의 파일은 `.tmp`로 끝나도록 만든다.
+  - 이렇게 할 경우 `nginx.conf` 파일에서 `include /etc/nginx/conf.d/*.conf;`가 실행될 때 `.tmp`로 끝나는 파일은 실행되지 않는다.
+
+<br>
+
+conf.d/blue.conf
+```conf
+upstream app-blue {
+    server app-blue:8000;
+}
+
+server {
+    listen 80;
+
+    location / {
+        proxy_pass http://app-blue;
+    }
+}
+```
+
+<br>
+
+conf.d/green.conf.tmp
+```conf
+upstream app-green {
+    server app-green:8000;
+}
+
+server {
+    listen 80;
+
+    location / {
+        proxy_pass http://app-green;
+    }
+}
+```
+
+`nginx.conf` 파일에서는 `upstream`과 `proxy_pass`를 확인해주면 된다.
+
+`upstream`에서는 컨테이너 이름과 포트를 명시하고 `proxy_pass`에서는 `upstream`을 그대로 사용한다.
+
+<br>
+
+## 배포 스크립트 작성
 
 - 위 두 개의 `docker-compose.yaml`을 번갈아가며 띄울 수 있는 `deploy.sh` 스크립트를 작성해보자.
 
@@ -179,70 +210,169 @@ deploy.sh
 ```shell
 #!/usr/bin/bash
 
-# 프로젝트 폴더로 이동
-PROJECT_PATH="/home/dev/blue-green"
-cd "$PROJECT_PATH"
+# require variables
+COMPOSE_PATH="/home/$USER/github/blue-green/docker-compose.yaml"
+NGINX_CONF_DIR="/home/$USER/github/blue-green/nginx/conf.d"
+DELAY=5
+NGINX_CONTAINER="nginx"
+HEALTH_DELAY=15
+HC_ENDPOINT="http://localhost:8000"
 
-# Blue를 기준으로 현재 떠있는 컨테이너 추출
-BLUE_CT="$(docker ps --filter "name=blue" --filter "status=running")"
+# Blue를 기준으로 현재 떠있는 컨테이너 추출 (무조건 한 개의 컨테이너는 실행이 되어있어야 함.)
+BLUE_CT="$(docker ps --filter "name=app-blue" --filter "status=running" | grep -v "CONTAINER ID")"
 
 # 컨테이너 스위칭
-if [[ -z "$BLUE_CT" ]]; then
+if [[ -n "$BLUE_CT" ]]; then
     echo "=== BLUE => GREEN ==="
-    echo "1. green 앱의 새로운 이미지를 pulling .."
-    docker-compose pull app-green
 
-    echo "2. green 컨테이너 실행 ..."
-    docker-compose up -d app-green
-
-    echo "3. green 컨테이너 헬스체크 중 ..." 
-    count=0
-    while true; do
-        sleep 2
-        RQ=$(curl localhost:8000) # 서비스 테스트
-        if [[ -n "$RQ" ]]; then
-            echo "헬스체크 성공!!!"
-            break
-        fi
-        (( count ++ ))
-        echo "헬스체크 시도 중 ... ($count)"
-    done    
-
-    echo "4. reload nginx"
-    sudo cp /etc/nginx/nginx.green.conf /etc/nginx/nginx.conf
-    sudo nginx -s rel
-    
-    echo "5. blue 컨테이너 종료"
-    docker-compose stop app-blue
+    CURRENT_ENV='app-blue'
+    NEW_ENV='app-green'
+    CURRENT_NGINX_CONF='blue.conf'
+    NEW_NGINX_CONF='green.conf.tmp'
 else
     echo "=== GREEN => BLUE ==="
-    echo "1. blue 앱의 새로운 이미지를 pulling .."
-    docker-compose pull app-blue
 
-    echo "2. blue 컨테이너 실행 ..."
-    docker-compose up -d app-blue
-
-    echo "3. blue 컨테이너 헬스체크 중 ..." 
-    count=0
-    while true; do
-        sleep 2
-        RQ=$(curl localhost:8001) # 서비스 테스트
-        if [[ -n "$RQ" ]]; then
-            echo "헬스체크 성공!!!"
-            break
-        fi
-        (( count ++ ))
-        echo "헬스체크 시도 중 ... ($count)"
-    done    
-
-    echo "4. reload nginx"
-    sudo cp /etc/nginx/nginx.blue.conf /etc/nginx/nginx.conf
-    sudo nginx -s rel
-    
-    echo "5. green 컨테이너 종료"
-    docker-compose stop app-green
+    CURRENT_ENV='app-green'
+    NEW_ENV='app-blue'
+    CURRENT_NGINX_CONF='green.conf'
+    NEW_NGINX_CONF='blue.conf.tmp'
 fi
+
+# 새로운 이미지 pull
+echo
+echo "======================="
+echo "Pulling the new env image: $NEW_ENV"
+docker-compose -f "$COMPOSE_PATH" pull $NEW_ENV
+echo "======================="
+echo
+
+# 새로운 이미지 빌드 (캐시 무시)
+echo
+echo "======================="
+echo "Building the new env image: $NEW_ENV with no cache"
+docker-compose -f "$COMPOSE_PATH" build --no-cache $NEW_ENV
+echo "======================="
+echo
+
+# 새로운 컨테이너 시작
+echo
+echo "======================="
+echo "Starting new env: $NEW_ENV"
+docker-compose -f "$COMPOSE_PATH" up -d --no-deps $NEW_ENV
+echo "======================="
+echo
+
+# 컨테이너 시작 대기
+sleep $DELAY
+
+# 헬스 체크
+echo
+echo "======================="
+echo "Wating for the new env to be healthy"
+for i in $(seq 1 $HEALTH_DELAY); do
+    HTTP_STATUS=$(docker-compose -f "$COMPOSE_PATH" exec -T $NEW_ENV curl -s -o /dev/null -w "%{http_code}" $HC_ENDPOINT)
+done
+echo "======================="
+echo
+
+if [[ "$HTTP_STATUS" -ne 200 ]]; then
+    echo
+    echo "======================="
+    echo "New environment did not become healthy in time."
+    echo "======================="
+    echo
+    exit 1
+fi
+
+# Nginx conf 업데이트
+echo
+echo "======================="
+echo "Updating nginx configuration"
+echo "$NGINX_CONF_DIR/$CURRENT_NGINX_CONF" "$NGINX_CONF_DIR/$CURRENT_NGINX_CONF.tmp"
+echo "$NGINX_CONF_DIR/$NEW_NGINX_CONF" "$NGINX_CONF_DIR/${NEW_NGINX_CONF%.tmp}"
+echo "======================="
+echo
+
+# Nginx 리로드
+echo
+echo "======================="
+echo "Reloading nginx .."
+docker-compose -f "$COMPOSE_PATH" exec "$NGINX_CONTAINER" nginx -s reload
+echo "======================="
+echo
+
+# 이전 환경 중지 및 제거
+echo
+echo "======================="
+echo "Stopping and removing the old environment: $CURRENT_ENV"
+docker-compose -f "$COMPOSE_PATH" stop "$CURRENT_ENV"
+docker-compose -f "$COMPOSE_PATH" rm -f "$CURRENT_ENV"
+echo "======================="
+echo
+
+echo
+echo "======================="
+echo "======================="
+echo "배포 완료!"
+echo "======================="
+echo "======================="
+echo
 ```
+
+<br>
+
+위 스크립트를 간단하게 설명하면 다음과 같다.
+
+- 현재 실행 중인 컨테이너가 `blue`인지 `green` 인지 검사
+- 새로운 이미지 pulling - build
+- 새로운 컨테이너 생성
+- 컨테이너가 기동될 때까지 잠시 대기
+- 명시한 헬스 체크 endpoint가 정상 응답할 때까지 대기
+- `.tmp`로 끝나는 파일을 `.conf`로 변경하고 `.conf`로 끝나는 파일을 `.conf.tmp`로 변경
+- nginx 컨테이너 reload
+- 이전 환경 중지 및 제거
+
+<br>
+
+## 작동 확인
+
+작성한 스크립트에 실행 권한을 부여하고 스크립트를 실행
+```shell
+$ chmod u+x deploy.sh
+$ bash deploy.sh  
+```  
+![image](https://github.com/user-attachments/assets/9da12773-0028-4a12-9559-3635cdfc5e85)
+
+<br>
+
+배포된 애플리케이션은 앱 버전을 출력하는 간단한 서비스이다.
+
+`curl` 명령을 계속 실행하며 버전이 정상적으로 업데이트되는지 확인해보자.
+
+먼저 `docker-compos.yaml` 파일에서 `APP_VER` 속성 값을 2.0으로 변경해주자.
+```yaml
+x-app: &app
+  restart: always
+  expose:
+    - 8000
+  environment:
+    - APP_VER=1.0
+
+...
+```  
+
+<br>
+
+새로운 터미널 탭을 열고 아래와 같은 코드를 한 줄 작성하자.  
+while문을 돌며 1초의 대기 시간을 두고 curl 요청을 하는 코드이다.
+```shell
+$ while true; do curl http://localhost; echo ""; sleep 2; done
+```
+
+<br>
+
+스크립트가 실행되니 정상적으로 버전이 업데이트 된 것을 볼 수 있다.  
+![Honeycam 2024-09-06 15-56-49](https://github.com/user-attachments/assets/3c20d9c4-04dd-4810-8647-e1922f5b0c05)
 
 <br>
 
