@@ -18,7 +18,7 @@ const Layout = ({
 }) => {
   const isBrowser = typeof window !== "undefined"
   const rootPath = `${__PATH_PREFIX__}/`
-  const isRootPath = location.pathname === rootPath
+  const isRootPath = location?.pathname === rootPath // location이 존재하면 pathname을 사용하고, 그렇지 않으면 undefined를 반환합니다.
   const theme = "hydrangea"
   const darkMode = true
   const [openCategory, setOpenCategory] = useState(
