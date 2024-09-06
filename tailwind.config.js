@@ -1,13 +1,11 @@
 /** @type {import('tailwindcss').Config} */
 const colors = require("tailwindcss/colors")
 module.exports = {
-  content: [
-    "./src/**/*.{html,js,jsx,ts,tsx}"
-  ],
+  purge: ["./src/**/*.{html,js,jsx,ts,tsx}"],
   theme: {
     fontFamily: {
       title: ["MaplestoryOTFBold"],
-      content: ["GowunBatang-Regular"],
+      content: ["GowunBatang-Regular"],      
       logo: ["PyeongChangPeace-Bold"],
     },
     extend: {
