@@ -1,12 +1,12 @@
 ---
-title: "[Ubuntu] 자체 DNS 서버 구축하기 (bind9)"
+title: "[Ubuntu] DNS 서버 구축하기 (bind9)"
 date: "2023-06-11"
 description: "bind9"
 section: "지식 공유"
 category: "서버구축"
 tags:
   - dns
-  - centos7
+  - bind9
 thumbnailImg: "./thumbnail.webp"
 ---
 
