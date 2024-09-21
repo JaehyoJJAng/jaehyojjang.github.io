@@ -510,3 +510,41 @@ pre[class*="language-"] code {
 .copy-button:hover {
   transform: translateY(-2px); /* 마우스 호버시 위로 이동 */
 }
+
+/* 복사 방지 알림 스타일 */
+.copy-alert {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 1rem 2rem;
+  background-color: rgba(0, 0, 0, 0.8); /* 반투명한 검정 배경 */
+  color: #fff;
+  font-size: 1.2rem;
+  border-radius: 0.5rem;
+  z-index: 9999;
+  opacity: 0; /* 기본적으로 숨김 처리 */
+  transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+  text-align: center;
+}
+
+.copy-alert.show {
+  opacity: 1; /* 나타날 때 */
+  transform: translate(-50%, -50%) scale(1.05); /* 나타날 때 살짝 확대 */
+}
+
+.copy-alert button {
+  margin-top: 1rem;
+  padding: 0.5rem 1rem;
+  background-color: #ff7675;
+  border: none;
+  border-radius: 0.25rem;
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 0.3s ease;
+}
+
+.copy-alert button:hover {
+  background-color: #e74c3c; /* 버튼 호버 시 색 변경 */
+}
