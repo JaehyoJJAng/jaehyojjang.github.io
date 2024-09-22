@@ -1,6 +1,6 @@
 ---
 title: "[Python] netmiko 라이브러리를 활용한 시스코 장비 백업 자동화"
-date: "2023-02-28"
+date: "2024-02-28"
 description: "Cisco 장비 백업 자동화"
 section: "지식 공유"
 category: "Python"

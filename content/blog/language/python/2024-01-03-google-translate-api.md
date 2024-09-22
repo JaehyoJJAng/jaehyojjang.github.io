@@ -1,5 +1,5 @@
 ---
-title:  "[Python] Googletrans로 번역 봇 만들어보기"
+title:  "[Python] Googletrans로 번역 프로그램 만들어보기"
 date: "2024-01-03"
 description: "Python"
 section: "지식 공유"

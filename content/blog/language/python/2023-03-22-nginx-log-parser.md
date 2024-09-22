@@ -1,5 +1,5 @@
 ---
-title: "[Python] Nginx-Log parser 만들기"
+title: "[Python] Nginx log parser 만들기"
 date: "2023-03-22"
 description: "Python"
 section: "지식 공유"

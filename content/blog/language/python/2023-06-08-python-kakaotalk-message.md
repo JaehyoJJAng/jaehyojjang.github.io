@@ -107,7 +107,7 @@ import json
 
 URL : str = 'https://kauth.kakao.com/oauth/token'
 REDIRECT_URI : str = 'https://www.example.com/oauth'
-CODE : str = '4m60TXARd7Y9hT8YJODSYRf0oRShkmt8_mbZSqbl6vomrCc9XZSvJgBd4fUKKclgAAABi39AlxoBl6J2VXah6g'
+CODE : str = ''
 CLIENT_ID : str = get_secrets()('CLIENT_ID')
 
 def create_token() -> None:
