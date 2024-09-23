@@ -1,5 +1,5 @@
 ---
-title:  "[Python] 셀레니움(Selenium) 로그인 유지하기"
+title:  "[Python] 셀레니움(Selenium) 쿠키를 requests로 넘기는 효율적인 방법"
 date: "2024-07-04"
 description: ""
 section: "지식 공유"
