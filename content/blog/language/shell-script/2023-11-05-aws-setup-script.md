@@ -108,7 +108,84 @@ $ tree -L 2 .
 
 ### 1-2. 스크립트 작성
 
-- [aws_setup(github).sh 스크립트 주소](https://github.com/JaehyoJJAng/aws-dev/blob/main/01_aws_setup/aws_setup.sh)
+aws-setup.sh
+```shell
+# 실행된 쉘 스크립트의 절대 경로를 가져옵니다.
+SOURCE="$0"
+while [ -h "$SOURCE" ]; do
+  TARGET="$(readlink "$SOURCE")"
+  if [[ $SOURCE == /* ]]; then
+    SOURCE="$TARGET"
+  else
+    DIR="$( dirname "$SOURCE" )"
+    SOURCE="$DIR/$TARGET"
+  fi
+done
+DIR="$( cd -P "$( dirname "$SOURCE" )" && pwd )"
+
+BASEDIR=$DIR
+
+IFS="/"
+BASEDIR_SPLIT=($BASEDIR)
+IFS=""
+
+# Root 디렉토리 구하기
+PJ_HOME=""
+
+for i in "${!BASEDIR_SPLIT[@]}"; do
+    key="${BASEDIR_SPLIT[$i]}"
+    if [[ $i -gt 0 && $i -lt $(( ${#BASEDIR_SPLIT[@]} - 1 )) ]]; then
+        PJ_HOME="$PJ_HOME/$key"
+    fi
+done
+
+# bash_profile에 PATH를 추가.
+echo "export PJ_HOME=$PJ_HOME" >> ~/.bash_profile
+echo "export PATH=$PATH:$PJ_HOME" >> ~/.bash_profile
+
+echo "Root directory is $PJ_HOME"
+
+# AWS CLI를 설치하기 위해 pip를 설치.
+echo "Installing pip ..."
+sudo curl https://bootstrap.pypa.io/get-pip.py -o $PJ_HOME/utilities/tmp/get-pip.py
+echo "Running get-pip.py ..."
+sudo python $PJ_HOME/utilities/tmp/get-pip.py
+
+# AWS CLI를 설치.
+echo "Instailling awscli ..."
+sudo pip install --ignore-installed awscli
+
+# AWS ElasticBeanstalk CLI를 설치.
+echo "Instailling awsebcli ..."
+sudo pip install --ignore-installed awsebcli
+
+# AWS Credential 생성
+echo "Input AWS Access Key : "
+read AWS_ACCESS_KEY
+echo "Input AWS Secret Access Key : "
+read AWS_SECRET_ACCESS_KEY
+
+sudo mkdir ~/.aws
+sudo chmod -R 777 ~/.aws
+sudo touch ~/.aws/credentials
+sudo cat > ~/.aws/credentials << EOF
+[default]
+aws_access_key=$AWS_ACCESS_KEY
+aws_secret_access_key=$AWS_SECRET_ACCESS_KEY
+EOF
+sudo touch ~/.aws/config
+sudo cat > ~/.aws/config << EOF
+[profile eb-cli]
+aws_access_key_id=$AWS_ACCESS_KEY
+aws_secret_access_key=$AWS_SECRET_ACCESS_KEY
+EOF
+
+# PATH를 터미널에 적용하기 위해 source 실행
+source ~/.bash_profile
+
+# 끝!
+echo "Done!"
+```
 
 <br>
 
