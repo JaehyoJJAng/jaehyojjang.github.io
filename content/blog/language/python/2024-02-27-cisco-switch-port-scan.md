@@ -1,6 +1,6 @@
 ---
 title: "[Python] Cisco switch Port scan (Netmiko)"
-date: "2023-12-02"
+date: "2024-02-27"
 description: "Python"
 section: "지식 공유"
 category: "Python"

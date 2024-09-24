@@ -134,6 +134,17 @@ Switch(config-line)# exit
 
 <br>
 
+# 스위치 접속
+
+스위치에 SSH 접속이 정상적으로 수행되는지 테스트해보자.
+```shell
+$ ssh <사용자계정>@<스위치IP>
+$ ssh admin@192.168.219.50
+```  
+![image](https://github.com/user-attachments/assets/2d1979ac-0c74-4b1c-8400-6e513eff2a96)
+
+<br>
+
 # 자동화 스크립트 작성
 
 - 여러가지 자동화 스크립트를 작성해보자.
