@@ -61,23 +61,23 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
-**1. 8000번 포트로 연결된 앱 컨테이너**  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/51fa2dbd-fd58-48db-b79d-7def072a5cba)
+**1. nginx -> 애플리케이션 컨테이너**  
+![image](https://github.com/user-attachments/assets/3c9f87dc-f0b7-4fc9-808c-461001e987cd)
 
 <br>
 
-**2. 새로운 버전의 컨테이너를 8001번 포트로 띄우기**  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/14abf7b7-ceb3-4a40-bafe-b9bbad664aad)
+**2. 새로운 버전의 컨테이너를 생성**  
+![image](https://github.com/user-attachments/assets/1c48dc49-cfa1-48d0-89c5-b183a3b60aac)
 
 <br>
 
-**3. nginx.conf 파일 수정 후 reload (upstream 8001로 변경)**  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/9595f56a-e962-4117-a2c2-0673df9daccb)
+**3. nginx.conf 파일 수정 후 reload (blue 컨테이너로 트래픽 이동)**  
+![image](https://github.com/user-attachments/assets/d6a5d112-27eb-470a-b68a-634fa3054cd0)
 
 <br>
 
-**4. 기존 8000번 포트의 컨테이너는 삭제**  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/d860defa-f293-48e5-a5c1-f8faddfde33f)
+**4. 기존 green 컨테이너는 삭제**  
+![image](https://github.com/user-attachments/assets/6d7baa98-f6b0-4560-b961-b065b56dfe51)
 
 <br>
 
