@@ -524,6 +524,7 @@ pre[class*="language-"] code {
   border-radius: 0.5rem;
   z-index: 9999;
   opacity: 0; /* 기본적으로 숨김 처리 */
+  pointer-events: none; /* 경고창이 보이지 않을 때는 클릭 차단 */
   transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
   box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
   text-align: center;
@@ -532,19 +533,5 @@ pre[class*="language-"] code {
 .copy-alert.show {
   opacity: 1; /* 나타날 때 */
   transform: translate(-50%, -50%) scale(1.05); /* 나타날 때 살짝 확대 */
-}
-
-.copy-alert button {
-  margin-top: 1rem;
-  padding: 0.5rem 1rem;
-  background-color: #ff7675;
-  border: none;
-  border-radius: 0.25rem;
-  color: #fff;
-  cursor: pointer;
-  transition: background-color 0.3s ease;
-}
-
-.copy-alert button:hover {
-  background-color: #e74c3c; /* 버튼 호버 시 색 변경 */
+  pointer-events: auto; /* 경고창이 보일 때만 클릭 가능 */
 }

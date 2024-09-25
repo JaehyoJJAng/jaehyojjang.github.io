@@ -84,6 +84,7 @@ export const onClientEntry = () => {
     alertDiv.classList.add('copy-alert');
     alertDiv.innerHTML = `
       <p>이 페이지의 콘텐츠는 복사할 수 없습니다.</p>
+      </br>
       <button>확인</button>
     `;
     document.body.appendChild(alertDiv);
