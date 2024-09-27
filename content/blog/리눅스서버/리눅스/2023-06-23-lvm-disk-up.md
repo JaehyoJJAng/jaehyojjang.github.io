@@ -1,6 +1,6 @@
 ---
-title: "[Linux] 볼륨 추가하여 root 파티션 용량 늘리기 - LVM"
-date: "2023-06-19"
+title: "[Linux] 볼륨 추가하여 lvm root 파티션 용량 늘리기"
+date: "2023-06-23"
 description: "LVM 용량 추가하기"
 section: "지식 공유"
 category: "리눅스"

@@ -1,6 +1,6 @@
 ---
 title: "[Linux] 클라우드 디스크 추가 (2TB) - parted"
-date: "2023-06-20"
+date: "2023-06-24"
 description: "parted"
 section: "지식 공유"
 category: "리눅스"

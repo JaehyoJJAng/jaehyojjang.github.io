@@ -1,6 +1,6 @@
 ---
 title: "[Linux] 클라우드 디스크 추가 (2TB) - fdisk"
-date: "2023-06-20"
+date: "2023-06-24"
 description: "클라우드 디스크 추가"
 section: "지식 공유"
 category: "리눅스"
