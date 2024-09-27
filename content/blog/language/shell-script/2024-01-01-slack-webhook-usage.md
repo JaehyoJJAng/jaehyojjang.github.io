@@ -100,7 +100,6 @@ thumbnailImg: "./thumbnail.webp"
 # ▶︎ Bash 스크립트 작성
 
 이제 webhook도 생성했으니 메시지를 보내는 간단한 배쉬 스크립트를 작성해보자.
-{% include codeHeader.html name="sendSlackWebhook.sh" %}
 ```shell
 #!/usr/bin/bash
 
