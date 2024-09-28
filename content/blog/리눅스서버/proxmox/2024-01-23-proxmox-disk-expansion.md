@@ -1,7 +1,7 @@
 ---
-title: "[Proxmox] HDD(하드) 추가 증설하기"
-date: "2024-01-10"
-description: "Proxmox HDD 추가 증설"
+title: "[Proxmox] Proxmox HDD(하드) 증설/삭제"
+date: "2024-01-23"
+description: ""
 section: "지식 공유"
 category: "Proxmox"
 tags:
@@ -9,7 +9,24 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-# ▶︎ 디스크 확인
+# 개요
+
+운영 중인 Proxmox에 신규 디스크(HDD)를 증설 또는 삭제하는 방법에 대해 기록해보려고 한다.
+
+<br>
+
+# 1. 디스크 증설
+
+## 1-1. 신규 디스크 포맷
+
+작업 진행 전에 먼저 신규 디스크를 포맷 해주고 시작하자.  
+![image](https://github.com/user-attachments/assets/5b2ac4b6-25c0-42c5-8606-b92b4d8b7451)  
+만약 하위에 `sda1`, `sda2` .. 등의 파티션이 이미 존재하는 경우 해당 파티션들을 먼저 `초기화` 해주고나서 `sda`를 초기화 해주자.
+
+
+<br>
+
+## 1-2. 디스크 확인
 
 먼저 `lsblk` 명령어로 추가할 디스크의 위치를 확인합니다.
 
@@ -23,7 +40,7 @@ lsblk
 
 <br>
 
-# ▶︎ parted 패키지 설치 확인
+## 1-3. parted 패키지 설치 확인
 
 먼저 apt 목록에 `parted`가 존재하는지 확인해봅니다.
 
@@ -42,7 +59,7 @@ apt install -y parted
 
 <br>
 
-# ▶︎ 파티션 생성
+## 1-4. 파티션 생성
 
 설치가 완료되면 `sda` 디스크를 gpt 파티션 레이블로 만들어줍시다.
 ```shell
@@ -60,7 +77,7 @@ parted -a opt /dev/sda mkpart primary ext4 0% 100%
 
 <br>
 
-# ▶︎ 파일 시스템 생성
+## 1-5. 파일 시스템 생성
 
 새로 생성된 파티션 `sda1`에 원하는 볼륨 레이블로 ext4 파일 시스템을 생성해줍니다.
 
@@ -73,7 +90,7 @@ mkfs.ext4 -L storageprox /dev/sda1
 
 <br>
 
-# ▶︎ 드라이브 마운트
+## 1-6. 드라이브 마운트
 
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/c93d70fe-2dc4-431d-b19b-b510c494dc20)  
 ```shell
@@ -92,7 +109,7 @@ mkdir -p /mnt/data
 
 <br>
 
-# ▶︎ /etc/fstab에 마운트 옵션 추가
+## 1-7. /etc/fstab에 마운트 옵션 추가
 
 디스크 설정 파일인 `/etc/fstab` 파일을 편집하여 마운트 옵션을 추가하도록 합시다.
 
@@ -104,7 +121,7 @@ fstab 가장 하단에 위처럼 아까 이름을 지정해둔 storageprox 디�
 
 <br>
 
-# ▶︎ 마운트 정보 적용
+## 1-8. 마운트 정보 적용
 
 업데이트된 마운트 정보를 바로 적용하도록 마운트 ALL 해줍시다.
 ```shell
@@ -123,7 +140,7 @@ mount -a
 
 <br>
 
-# ▶︎ 새로 추가한 디스크를 Proxmox Web에서도 사용하기
+## 1-9. 새로 추가한 디스크를 Proxmox Web에서도 사용하기
 
 먼저 디스크를 연동하기 위해서는 Proxmox web에서의 연결을 위해 마운트용 폴더를 만들어주어야 합니다.
 
@@ -162,3 +179,30 @@ ID의 경우 [/etc/fstab에 마운트 옵션 추가](#▶︎-etcfstab에-마운�
 
 요약된 내용은 아래와 같습니다.  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/2cfd0fae-7719-44f2-b884-1baad295ef79)
+
+
+<br>
+
+# 2. 디스크 삭제
+
+이미 사용되고 있는 디스크를 언마운트와 초기화하려면 [디스크 증설](#1-디스크-증설)의 역순으로 진행해주면 된다.
+
+<br>
+
+데이터 센터 -> 스토리지에서 스토리지를 제거하고  
+![image](https://github.com/user-attachments/assets/cac7cd41-93b1-41d1-ab6e-0a53e2febc6a)
+
+<br>
+
+Proxmox 서버의 쉘로 가서 `umount` 명령어로 언마운트 시켜주면 된다.  
+![image](https://github.com/user-attachments/assets/39d4dce1-5e4d-4803-a9b2-8d8f1aa37c49)
+
+<br>
+
+그리고 [/etc/fstab](#1-7-etcfstab에-마운트-옵션-추가)에서 등록했었던 디스크 LABEL 정보를 삭제하고  
+![image](https://github.com/user-attachments/assets/69d0fee7-64da-42fa-b86e-812ea591ed8b)
+
+<br>
+
+그 후, 다시 해당 디스크를 초기화 해주면 끝이다.  
+![image](https://github.com/user-attachments/assets/293612fc-b4f2-4ec9-82bb-3b75bec2dd1b)

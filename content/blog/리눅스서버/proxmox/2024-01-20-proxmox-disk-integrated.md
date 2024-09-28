@@ -1,6 +1,6 @@
 ---
 title: "[Proxmox] local-lvm 디스크 통합하기"
-date: "2024-01-10"
+date: "2024-01-20"
 description: "local-lvm 디스크 통합"
 section: "지식 공유"
 category: "Proxmox"
