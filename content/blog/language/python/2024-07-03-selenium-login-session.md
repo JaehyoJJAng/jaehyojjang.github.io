@@ -1,5 +1,5 @@
 ---
-title:  "[Python] 셀레니움(Selenium) 로그인 유지하기"
+title:  "[Python] 구글과 네이버에서 셀레니움(Selenium) 로그인 유지하는 방법"
 date: "2024-07-03"
 description: "Selenium"
 section: "지식 공유"
