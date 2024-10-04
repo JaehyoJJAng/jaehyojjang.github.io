@@ -1,6 +1,6 @@
 ---
 title:  "[Docker] Github Container Registry 사용하기"
-date: "2023-04-12"
+date: "2023-07-10"
 description: "이미지 레지스트리 서버 구축"
 section: "지식 공유"
 category: "도커"

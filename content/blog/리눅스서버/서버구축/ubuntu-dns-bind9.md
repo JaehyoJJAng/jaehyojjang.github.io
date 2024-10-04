@@ -130,23 +130,11 @@ sudo reboot
 
 먼저, 기본적으로 제공되는 zone 파일인 `db.local` 파일을 자세하게 살펴보도록 하자.  
 
-/etc/bind/db.local
-```shell
-;
-; BIND data file for local loopback interface
-;
-$TTL	604800
-@	IN	SOA	localhost. root.localhost. (
-			      2		; Serial
-			 604800		; Refresh
-			  86400		; Retry
-			2419200		; Expire
-			 604800 )	; Negative Cache TTL
-;
-@	IN	NS	localhost.
-@	IN	A	127.0.0.1
-@	IN	AAAA	::1
-```  
+/etc/bind/db.local  
+![image](https://github.com/user-attachments/assets/e766920b-0b31-4c41-9b4d-3c92afc722fd)
+
+<br>
+
 zone 파일에 들어가는 값에 대한 설명은 아래와 같다.
 
 - `TTL`: DNS 서버 정보가 캐시될 수 있는 시간, DNS 서버 정보의 데이터 유효 기간을 결정
@@ -171,62 +159,91 @@ zone 파일에 들어가는 값에 대한 설명은 아래와 같다.
 
 <br>
 
-/etc/bind/db.jaehyo-test-domain.com.zone
-```shell
-$TTL  604800
-@ IN  SOA jaehyo-test-domain.com. root.jaehyo-test-domain.com. (
-            2   ; Serial
-       604800   ; Refresh
-        86400   ; Retry
-      2419200   ; Expire
-       604800 ) ; Negative Cache TTL
-;
-@ IN  NS jaehyo-test-domain.com.
-@ IN A 127.0.0.1 # 루프백 주소 또는 메인 도메인의 IP 주소
-ftp IN A 192.168.219.144
-smb IN A 192.168.219.143
-www IN CNAME jaehyo-test-domain.com.
-npm IN CNAME jaehyo-test-domain.com.
-```  
+/etc/bind/db.jaehyo-test-domain.com.zone  
+![image](https://github.com/user-attachments/assets/b46704dd-738c-48eb-901e-58695faf6664)
+
+<br>
 
 **코드 설명**
 
-- `$TTL 604800`
-  - 이 설정은 모든 레코드의 기본 TTL(Time to Live)을 604800초(7일)로 설정합니다. TTL은 캐시 서버가 레코드를 보관할 시간을 지정합니다.
-- `@ IN SOA jaehyo-test-domain.com. root.jaehyo-test-domain.com. (`
-  - @는 현재 도메인(jaehyo-test-domain.com.)을 의미합니다.
-  - IN은 인터넷 클래스를 나타냅니다.
-  - SOA는 Start of Authority 레코드를 나타내며, 도메인에 대한 기본 정보를 제공합니다.
-  - jaehyo-test-domain.com.은 마스터 네임 서버입니다.
-  - root.jaehyo-test-domain.com.은 관리자 이메일 주소를 나타냅니다. 보통 @ 대신 .을 사용합니다.
-- `2 ; Serial`
+```shell
+$TTL 1D
+```
+
+- 이 설정은 모든 레코드의 기본 TTL(Time to Live)을 1일(1D)로 설정합니다.
+  - TTL은 캐시 서버가 레코드를 보관할 시간을 지정합니다.
+
+<br>
+
+```shell
+@ IN SOA jaehyo-test-domain.com. root.jaehyo-test-domain.com. ( ...
+```
+- @는 현재 도메인(jaehyo-test-domain.com.)을 의미합니다.
+- IN은 인터넷 클래스를 나타냅니다.
+- SOA는 Start of Authority 레코드를 나타내며, 도메인에 대한 기본 정보를 제공합니다.
+- jaehyo-test-domain.com.은 마스터 네임 서버입니다.
+
+<br>
+
+```shell
+0       ; Serial
+1D      ; Refresh
+1H      ; Retry
+1W      ; Expire
+3H      ; Negative Cache TTL
+```
+- `0 ; Serial`
   - 이 숫자는 영역 파일의 버전을 나타냅니다. 파일이 변경될 때마다 이 번호를 증가시켜야 합니다.
-- `604800 ; Refresh`
-  - 네임 서버가 존 파일을 얼마나 자주 갱신해야 하는지를 지정합니다. 여기서는 7일마다 갱신하도록 설정되어 있습니다.
-- `86400 ; Retry`
-  - 갱신 실패 시 다시 시도하기까지의 시간을 지정합니다. 여기서는 1일입니다.
-- `2419200 ; Expire`
-  - 네임 서버가 갱신 시도를 포기하고 데이터가 만료되기까지의 시간을 지정합니다. 여기서는 28일입니다.
-- `604800 ) ; Negative Cache TTL`
-  - 존재하지 않는 도메인에 대한 부정적 응답을 캐시할 시간을 지정합니다. 여기서는 7일입니다.
-- `@ IN NS jaehyo-test-domain.com.`
-  - NS 레코드는 도메인의 네임 서버를 지정합니다. 여기서는 jaehyo-test-domain.com.이 네임 서버입니다.
-- `@ IN A 127.0.0.1`
-  - A 레코드는 도메인 이름을 IPv4 주소로 매핑합니다. 여기서는 루프백 주소인 127.0.0.1로 매핑됩니다.
-- `ftp IN A 192.168.219.144`
-  - 서브도메인 `ftp`을 IP 주소 192.168.219.144로 매핑합니다.
-  - 도메인은 `ftp.jaehyo-test-domain.com`로 접속 가능하다.
-- `smb IN A 192.168.219.143`
-  - 서브도메인 `smb`을 IP 주소 192.168.219.143로 매핑합니다.
-  - 도메인은 `smb.jaehyo-test-domain.com`로 접속 가능하다.
-- `www IN CNAME jaehyo-test-domain.com.`
-  - CNAME 레코드는 별칭을 지정합니다. 여기서는 `www` 서브도메인이 `jaehyo-test-domain.com.`의 별칭입니다.
+- `1D ; Refresh`
+  - 네임 서버가 존 파일을 얼마나 자주 갱신해야 하는지를 지정합니다. 여기서는 1일마다 갱신하도록 설정되어 있습니다.
+- `1H ; Retry`
+  - 갱신 실패 시 다시 시도하기까지의 시간을 지정합니다. 여기서는 1시간 입니다.
+- `1W ; Expire`
+  - 네임 서버가 갱신 시도를 포기하고 데이터가 만료되기까지의 시간을 지정합니다. 여기서는 1주일 입니다.
+- `3H ; Negative Cache TTL`
+  - 존재하지 않는 도메인에 대한 부정적 응답을 캐시할 시간을 지정합니다. 여기서는 3시간 입니다.
+
+<br>
+
+```shell
+@ IN NS jaehyo-test-domain.com.
+```
+
+- NS 레코드는 도메인의 네임 서버를 지정합니다. 여기서는 `jaehyo-test-domain.com.`이 네임 서버입니다.
+
+<br>
+
+```shell
+@ IN A 127.0.0.1
+```
+
+- A 레코드는 도메인 이름을 IPv4 주소로 매핑합니다. 여기서는 루프백 주소인 127.0.0.1로 매핑됩니다.
+
+<br>
+
+```shell
+ftp IN A 192.168.219.144
+smb IN A 192.168.219.143
+```
+
+- 서브도메인 `ftp`을 IP 주소 192.168.219.144로 매핑합니다.
+  - 도메인은 `ftp.jaehyo-test-domain.com`로 접속 가능합니다.
+- 서브도메인 `smb`을 IP 주소 192.168.219.143로 매핑합니다.
+  - 도메인은 `smb.jaehyo-test-domain.com`로 접속 가능합니다.
+
+<br>
+
+```shell
+www IN CNAME jaehyo-test-domain.com.
+npm IN CNAME jaehyo-test-domain.com.
+```
+
+- CNAME 레코드는 별칭을 지정합니다. 여기서는 `www` 서브도메인이 `jaehyo-test-domain.com.`의 별칭입니다.
   - 도메인은 `www.jaehyo-test-domain.com`로 접속 가능하다.
-- `npm IN CNAME jaehyo-test-domain.com.`
-  - 마찬가지로, `npm` 서브도메인이 `jaehyo-test-domain.com.`의 별칭입니다.
+- 마찬가지로, `npm` 서브도메인이 `jaehyo-test-domain.com.`의 별칭입니다.
   - 도메인은 `npm.jaehyo-test-domain.com`로 접속 가능하다.
 
-이 존 파일은 `jaehyo-test-domain.com.` 도메인과 관련된 다양한 DNS 레코드를 정의하며, 기본 네임 서버 설정과 몇 가지 서브도메인 설정을 포함하고 있습니다.
+이 존 파일은 `jaehyo-test-domain.com.` 도메인과 관련된 다양한 **DNS 레코드를 정의하며** , **기본 네임 서버 설정과 몇 가지 서브도메인 설정을 포함하고 있습니다.**
 
 <br>
 

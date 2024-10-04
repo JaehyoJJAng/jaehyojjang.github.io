@@ -1,6 +1,6 @@
 ---
 title:  "[Docker] 도커 프라이빗 레지스트리(Docker Private Registry) 서버 구축"
-date: "2023-04-11"
+date: "2023-07-10"
 description: "이미지 레지스트리 서버 구축"
 section: "지식 공유"
 category: "도커"
