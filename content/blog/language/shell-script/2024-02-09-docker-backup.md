@@ -1,6 +1,6 @@
 ---
-title: "[Shell Script] 도커 백업"
-date: "2023-11-15"
+title: "[Shell Script] 도커 컨테이너 백업하기"
+date: "2024-02-09"
 description: "Shell Script"
 section: "지식 공유"
 category: "Shell Script"
@@ -17,7 +17,6 @@ thumbnailImg: "./thumbnail.webp"
 
 ## ‣ 셸 스크립트
 
-{% include codeHeader.html name="containerBackup.sh" %}
 ```shell
 #!/usr/bin/bash
 
@@ -127,6 +126,7 @@ rm -rf "$logFile"
 
 ## ‣ 코드 설명
 
+로그 디렉토리가 존재하는지 검사
 ```shell
 if [[ ! -d "$logDir" ]]; then
     echo "[$now] $logDir 디렉토리를 생성합니다." >&3
@@ -141,20 +141,20 @@ else
     echo "[$now] $logDir 디렉토리가 이미 존재합니다." >&3
 fi
 ```  
-로그 디렉토리가 존재하는지 검사
 
 <br>
 
+백업 컨테이너를 사용자에게 입력 받도록함.
 ```shell
 # 백업할 도커 이미지 이름
 echo "[$now] 3. 백업용 도커 이미지 명시 .." >&3
 read -p "백업할 컨테이너명 입력 :" targetContainerName
 dockerImageName="yshrim12/$targetContainerName"
 ```  
-백업 컨테이너를 사용자에게 입력 받도록 함.
 
 <br>
 
+백업 디렉토리가 존재하는지 검사
 ```shell
 if [[ ! -d "$backupDir" ]]; then
     # 디렉토리 생성
@@ -178,10 +178,10 @@ else
     echo "[$now] 저장용 디렉토리 $backupDir는 이미 존재합니다" >&3
 fi
 ```  
-백업 디렉토리가 존재하는지 검사
 
 <br>
 
+구동중인 컨테이너 중지
 ```shell
 echo "[$now] 백업을 위해 구동중인 Container($targetContainerName)를 중지 합니다." >&3
 docker stop "$targetContainerName"
@@ -191,7 +191,6 @@ else
     echo "[$now] 구동 중인 Container($targetContainerName)를 중지하는데 성공하였습니다. ($?)" >&3
 fi
 ```  
-구동중인 컨테이너 중지
 
 `$?`는 **명령어 종료 상태(Exit Status)**를 나타내는 특수 변수임.
 
@@ -201,6 +200,7 @@ fi
 
 <br>
 
+입력된 컨테이너의 데이터와 상태를 도커 이미지화
 ```shell
 echo "[$now] Container의 현재 상태와 데이터를 Docker Image로 저장합니다." >&3
 docker commit "$targetContainerName" "$dockerImageName"
@@ -210,10 +210,10 @@ else
     echo "[$now] $targetContainerName 컨테이너 이미지화 성공!" >&3
 fi
 ```  
-입력된 컨테이너의 데이터와 상태를 도커 이미지화
 
 <br>
 
+저장된 도커 이미지를 기반으로 tar File로 생성
 ```shell
 echo "[$now] Container의 현재 상태와 데이터를 tar File로 생성합니다." >&3
 docker save -o "$backupDir/$DATE_$targetContainerName.tar" "$dockerImageName"
@@ -223,10 +223,10 @@ else
     echo "[$now] $targetContainerName 컨테이너를 tar File로 생성하는데 성공!"  >&3
 fi
 ```  
-저장된 도커 이미지를 기반으로 tar File로 생성
 
 <br>
 
+컨테이너를 재기동하며 마무리.
 ```shell
 echo "[$now] 기존 컨테이너 재기동" >&3
 docker restart "$targetContainerName"
@@ -236,7 +236,6 @@ else
     echo "[$now] $targetContainerName 컨테이너 재기동 성공!" >&3
 fi
 ```  
-컨테이너를 재기동하며 마무리.
 
 <br>
 

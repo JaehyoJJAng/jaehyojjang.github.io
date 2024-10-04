@@ -1,6 +1,6 @@
 ---
-title: "[Shell Script] 초간단 백업 스크립트 작성"
-date: "2024-02-05"
+title: "[Shell Script] 가독성 좋은 디렉토리 백업 스크립트 만들기"
+date: "2024-02-10"
 description: "백업 스크립트"
 section: "지식 공유"
 category: "Shell Script"
