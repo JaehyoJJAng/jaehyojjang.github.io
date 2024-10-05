@@ -1,6 +1,6 @@
 ---
 title: "[Linux] 시스템 리소스 모니터링 도구 (sar,glances)"
-date: "2023-08-22"
+date: "2024-01-27"
 description: "시스템 리소스 모니터링"
 section: "지식 공유"
 category: "리눅스"

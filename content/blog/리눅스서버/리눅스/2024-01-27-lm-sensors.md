@@ -1,6 +1,6 @@
 ---
 title: "[Linux] CPU 온도 모니터링 도구 - lm-sensors"
-date: "2023-08-03"
+date: "2024-01-27"
 description: "CPU 온도 모니터링"
 section: "지식 공유"
 category: "리눅스"
@@ -9,7 +9,7 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-# ◾️ sensors
+# sensors
 
 - [https://github.com/lm-sensors/lm-sensors](https://github.com/lm-sensors/lm-sensors)
 
@@ -38,7 +38,24 @@ sensors
 
 <br>
 
-`watch` 명령을 이용하여 주기적인 확인도 가능하다.
+각 항목이 의미하는 바는 다음과 같다.
+
+- **amdgpu (AMD GPU)**
+  - edge: 25.0°C
+- **nvme (NVMe SSD)**
+  - Composite: 26.9°C (최대 허용 온도 = 76.8°C, 임계치 = 79.8°C)
+- **CPU (k10temp, AMD CPU)**
+  - Tctl: 27.8°C
+
+<br>
+
+온도를 봤을 때 정상 온도 범위 내에 있는 것을 확인할 수 있었다.
+
+비정상적인 온도는 70°C ~ 80°C 라고 하니 온도가 높다면 서버에서 동작 중인 애플리케이션이나 시스템의 하드웨어를 점검해보자.
+
+<br>
+
+또한, `watch` 명령을 이용하여 주기적인 확인도 가능하다.
 ```shell
 watch sensors
 ```

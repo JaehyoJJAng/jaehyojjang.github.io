@@ -1,6 +1,6 @@
 ---
 title: "[Linux] 리눅스 서버를 운영하면서 꾸준히 수행해야하는 몇 가지 작업"
-date: "2023-08-23"
+date: "2024-01-28"
 description: "리눅스 서버 운영 TIP"
 section: "지식 공유"
 category: "리눅스"

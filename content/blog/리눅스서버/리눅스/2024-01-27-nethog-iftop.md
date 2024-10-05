@@ -1,6 +1,6 @@
 ---
 title: "[Linux] 네트워크 트래픽 모니터링 도구 (nethog,iftop)"
-date: "2023-08-10"
+date: "2024-01-27"
 description: "네트워크 트래픽 모니터링"
 section: "지식 공유"
 category: "리눅스"

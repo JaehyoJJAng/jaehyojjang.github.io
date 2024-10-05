@@ -1,6 +1,6 @@
 ---
 title: "[Linux] 우분투(Ubuntu)에 Oh My Zsh 설치하기"
-date: "2023-09-01"
+date: "2024-02-01"
 description: "Oh My Zsh 설치하기"
 section: "지식 공유"
 category: "리눅스"

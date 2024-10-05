@@ -1,6 +1,6 @@
 ---
 title: "[Linux] Ubuntu 22.04에서 Visual Studio Code 설치하기"
-date: "2023-12-01"
+date: "2024-02-01"
 description: "ubuntu VSC 설치"
 section: "지식 공유"
 category: "리눅스"
