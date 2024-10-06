@@ -1,7 +1,7 @@
 ---
 title: "[Linux] 클라우드 디스크 추가 (2TB) - fdisk"
-date: "2023-06-24"
-description: "클라우드 디스크 추가"
+date: "2023-06-21"
+description: ""
 section: "지식 공유"
 category: "리눅스"
 tags:
@@ -9,21 +9,14 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-# 사전 준비
-
-> 💡 Infos
->
-> 클라우드에서 스토리지를 추가적으로 구매할 경우 해당 디스크의 마운트 작업은 셀프인 경우가 많다.  
-> 실습을 위해 VMware를 이용하여 테스트를 진행하겠다.
-
-<br>
+# 디스크 추가
 
 기존에 설치된 CentOS 7 머신에 10GB의 디스크를 추가해보자.  
 ![image](https://user-images.githubusercontent.com/91415701/282345607-bff19a2d-f63f-4eed-84c6-2c1498424ec3.png)
 
 <br>
 
-## 1. 디스크 확인
+# 1. 디스크 확인
 
 ```shell
 $ lsblk
@@ -42,7 +35,7 @@ sdb라는 이름으로 10G짜리 디스크가 추가된 것을 알 수 있다.
 
 <br>
 
-## 2. 디바이스 찾기
+# 2. 디바이스 찾기
 
 ```shell
 $ find / -name "sdb" -type b 2>/dev/null
@@ -52,7 +45,7 @@ $ find / -name "sdb" -type b 2>/dev/null
 
 <br>
 
-## 3. 파티션 나누기
+# 3. 파티션 나누기
 
 ```shell
 $ fdisk /dev/sdb
@@ -117,7 +110,7 @@ The partition table has been altered!
 
 <br>
 
-## 4. 파티션 확인
+# 4. 파티션 확인
 
 ```shell
 $ fdisk -l /dev/sdb
@@ -137,7 +130,7 @@ Disk identifier: 0x3e6d4917
 
 <br>
 
-## 5. 파일 시스템 포맷
+# 5. 파일 시스템 포맷
 
 > 파일 시스템은 다음과 같이 권장함. (실제 현업에서도 이렇게 사용)  
 > • 2TB 이상일 경우 **ext4 (추가적으로 2TB 이상일 경우 `fdisk` 말고 `parted` 명령어를 이용하여 설정할 것은 권장)**  
@@ -156,10 +149,9 @@ log      =internal log           bsize=4096   blocks=2560, version=2
 realtime =none                   extsz=4096   blocks=0, rtextents=0
 ```
 
-
 <br>
 
-## 6. 마운트
+# 6. 마운트
 
 **1. 디렉토리 생성**  
 마운트 할 디렉토리 생성
@@ -196,7 +188,7 @@ $ mount -a
 
 <br>
 
-## 7. 마운트 확인
+# 7. 마운트 확인
 
 ```shell
 $ df -h | grep "/dev/sd.*"

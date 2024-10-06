@@ -1,6 +1,6 @@
 ---
 title: "[Linux] 실시간으로 로그 모니터링하는 4가지 방법 - (tail,multitail,lnav,less)"
-date: "2023-06-011"
+date: "2023-06-10"
 description: "실시간 로그 모니터링 방법"
 section: "지식 공유"
 category: "리눅스"

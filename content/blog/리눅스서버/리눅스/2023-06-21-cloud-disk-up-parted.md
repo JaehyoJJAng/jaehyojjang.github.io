@@ -1,7 +1,7 @@
 ---
 title: "[Linux] 클라우드 디스크 추가 (2TB) - parted"
-date: "2023-06-24"
-description: "parted"
+date: "2023-06-21"
+description: ""
 section: "지식 공유"
 category: "리눅스"
 tags:
@@ -9,9 +9,9 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-# ▶︎ 디스크 확인
+# 1. 디스크 확인
 
-이번에는 `parted` 명령어를 사용하여 GPT 파티셔닝을하고 마운트를 해보도록 하자.
+`parted` 명령어를 사용하여 GPT 파티셔닝을하고 마운트를 해보도록 하자.
 
 <br>
 
@@ -35,7 +35,7 @@ $ lsblk
 
 <br>
 
-# ▶︎ parted 패키지 설치 확인
+# 2. parted 패키지 설치 확인
 
 먼저 apt 목록에 `parted`가 존재하는지 확인해봅니다.
 
@@ -54,7 +54,7 @@ apt install -y parted
 
 <br>
 
-# ▶︎ 파티션 생성
+# 3. 파티션 생성
 
 `parted` 설치가 완료되었다면 `sda` 디스크를 gpt 파티션 레이블로 만들어줍시다.
 ```shell
@@ -76,7 +76,7 @@ parted -a opt /dev/sda mkpart primary ext4 0% 100%
 
 <br>
 
-# ▶︎ 파일 시스템 생성
+# 4. 파일 시스템 생성
 
 새로 생성된 파티션 `sda1`에 원하는 볼륨 레이블로 ext4 파일 시스템을 생성해줍니다.
 
@@ -94,7 +94,7 @@ mkfs.ext4 -L storageprox /dev/sda1
 
 <br>
 
-# ▶︎ 파티션 확인
+# 5. 파티션 확인
 
 ```shell
 parted -l
@@ -102,7 +102,7 @@ parted -l
 
 <br>
 
-# ▶︎ 드라이브 마운트
+# 6. 드라이브 마운트
 
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/c93d70fe-2dc4-431d-b19b-b510c494dc20)  
 ```shell
@@ -121,7 +121,7 @@ mkdir -p /mnt/data
 
 <br>
 
-# ▶︎ /etc/fstab에 마운트 옵션 추가
+# 7. /etc/fstab에 마운트 옵션 추가
 
 디스크 설정 파일인 `/etc/fstab` 파일을 편집하여 마운트 옵션을 추가하도록 합시다.
 
@@ -133,7 +133,7 @@ fstab 가장 하단에 [파일시스템 생성](#▶︎-파일-시스템-생성)
 
 <br>
 
-# ▶︎ 마운트 정보 적용
+# 8. 마운트 정보 적용
 
 업데이트된 마운트 정보를 바로 적용하도록 마운트 ALL 해줍시다.
 ```shell
@@ -142,7 +142,7 @@ mount -a
 
 <br.
 
-# ▶︎ 마운트 확인
+# 9. 마운트 확인
 
 ```shell
 root@pve:~# df -h | grep '/mnt/data'

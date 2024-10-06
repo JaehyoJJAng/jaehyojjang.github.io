@@ -1,6 +1,6 @@
 ---
 title:  "[Linux] SELinux 비활성화"
-date: "2023-06-10"
+date: "2023-06-12"
 description: "SELinux 비활성화"
 section: "지식 공유"
 category: "리눅스"

@@ -1,6 +1,6 @@
 ---
 title:  "[Linux] 리눅스 로그 파일 정리하기"
-date: "2023-06-010"
+date: "2023-06-10"
 description: "로그 파일 정리"
 section: "지식 공유"
 category: "리눅스"

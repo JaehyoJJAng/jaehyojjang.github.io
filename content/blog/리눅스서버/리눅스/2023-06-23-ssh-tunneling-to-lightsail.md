@@ -1,6 +1,6 @@
 ---
 title:  "[Linux] SSH 터널링으로 Lightsail VM 접속하기"
-date: "2023-06-16"
+date: "2023-06-23"
 description: "가상머신 SSH 터널링"
 section: "지식 공유"
 category: "리눅스"
