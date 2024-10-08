@@ -1,6 +1,6 @@
 ---
-title: "[Shell Script] Load 모니터링 스크립트 작성"
-date: "2023-04-15"
+title: "[Shell Script] CPU 로드(Load) 임계치 모니터링 스크립트"
+date: "2023-05-25"
 description: "Shell Script"
 section: "지식 공유"
 category: "Shell Script"

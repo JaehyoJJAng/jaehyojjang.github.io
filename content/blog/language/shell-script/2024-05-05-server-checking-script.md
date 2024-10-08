@@ -1,6 +1,6 @@
 ---
 title: "[Shell Script] 서버 관리 스크립트 (메모리 모니터링 / 리부팅 횟수 점검)"
-date: "2024-01-21"
+date: "2024-05-05"
 description: "Shell Script"
 section: "지식 공유"
 category: "Shell Script"

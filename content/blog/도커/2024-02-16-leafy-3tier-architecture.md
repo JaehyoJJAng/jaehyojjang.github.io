@@ -1,6 +1,6 @@
 ---
 title:  "[Docker] (Leafy) 3Tier 아키텍처 구성"
-date: "2023-05-22"
+date: "2024-02-16"
 description: "3 Tier 아키텍처 구성"
 section: "지식 공유"
 category: "도커"
@@ -469,8 +469,8 @@ jobs:
       - name: "3. Login to dockerhub"
         uses: docker/login-action@v1
         with:
-          username: {% raw %} ${{ secrets.DOCKERHUB_USERNAME }} {% endraw %}
-          password: {% raw %} ${{ secrets.DOCKERHUB_PASSWORD }} {% endraw %}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
       - name: "4. Build and push"
         uses: docker/build-push-action@v2
@@ -479,7 +479,7 @@ jobs:
           file: ./leafy-frontend/Dockerfile # Dockerfile 지정
           # 이미지를 레지스트리에 배포
           push: true
-          tags: {% raw %} ${{ secrets.DOCKERHUB_USERNAME }}/leafy-frontend:${{ github.sha }} {% endraw %}
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/leafy-frontend:${{ github.sha }}
           platform: linux/amd64,linux/arm64,windows/amd64
 ```
 
@@ -519,8 +519,8 @@ jobs:
       - name: "3. Login to dockerhub"
         uses: docker/login-action@v1
         with:
-          username: {% raw %} ${{ secrets.DOCKERHUB_USERNAME }} {% endraw %}
-          password: {% raw %} ${{ secrets.DOCKERHUB_PASSWORD }} {% endraw %}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
       - name: "4. Build and push"
         uses: docker/build-push-action@v2
@@ -529,7 +529,7 @@ jobs:
           file: ./leafy-backend/Dockerfile # Dockerfile 지정
           # 이미지를 레지스트리에 배포
           push: true
-          tags: {% raw %} ${{ secrets.DOCKERHUB_USERNAME }}/leafy-backend:${{ github.sha }} {% endraw %}
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/leafy-backend:${{ github.sha }}
           platform: linux/amd64,linux/arm64,windows/amd64
 ```
 
@@ -568,8 +568,8 @@ jobs:
       - name: "3. Login to dockerhub"
         uses: docker/login-action@v1
         with:
-          username: {% raw %} ${{ secrets.DOCKERHUB_USERNAME }} {% endraw %}
-          password: {% raw %} ${{ secrets.DOCKERHUB_PASSWORD }} {% endraw %}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
 
       - name: "4. Build and push"
         uses: docker/build-push-action@v2
@@ -578,7 +578,7 @@ jobs:
           file: ./leafy-postgresql/Dockerfile # Dockerfile 지정
           # 이미지를 레지스트리에 배포
           push: true
-          tags: {% raw %} ${{ secrets.DOCKERHUB_USERNAME }}/leafy-postgresql:${{ github.sha }} {% endraw %}
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/leafy-postgresql:${{ github.sha }}
           platform: linux/amd64,linux/arm64,windows/amd64
 ```
 

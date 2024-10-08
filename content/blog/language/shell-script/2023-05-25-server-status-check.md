@@ -1,6 +1,6 @@
 ---
-title: "[Shell Script] 서버 상태 확인 스크립트 작성"
-date: "2023-04-16"
+title: "[Shell Script] cpu / memory / disk 모니터링 스크립트"
+date: "2023-05-25"
 description: "Shell Script"
 section: "지식 공유"
 category: "Shell Script"

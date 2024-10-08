@@ -1,6 +1,6 @@
 ---
-title: "[Shell Script] 리눅스 서버 자동화 스크립트"
-date: "2024-03-25"
+title: "[Shell Script] 리눅스 로그 백업, 패치 관리, 사용자 관리 스크립트"
+date: "2024-05-10"
 description: "Shell Script"
 section: "지식 공유"
 category: "Shell Script"

@@ -1,5 +1,5 @@
 ---
-title:  "[Shell Script] Java 프로젝트 배포 스크립트 - AWS Linux 2023 기반"
+title:  "[Shell Script] 스프링 부트(Spring Boot) 배포 자동화 스크립트"
 date: "2023-04-26"
 description: "Shell Script"
 section: "지식 공유"
@@ -11,7 +11,9 @@ thumbnailImg: "./thumbnail.webp"
 
 # 개요
 
-AWS의 EC2 환경에서 자바 환경설정 및 .jar 빌드 및 배포까지 한 번에 아우르는 셸 스크립트를 작성해볼 것이다.
+AWS의 EC2 환경에서 자바 환경설정 및 jar 빌드 및 배포까지 
+
+한 번에 아우르는 쉘 스크립트를 작성해보자.
 
 <br>
 

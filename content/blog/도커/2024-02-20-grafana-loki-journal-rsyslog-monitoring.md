@@ -1,6 +1,6 @@
 ---
-title:  "[Docker] rsyslog, journal 로그 연동하기"
-date: "2023-05-20"
+title:  "[Docker] rsyslog, journal 로그 Grafana로 연동하기"
+date: "2024-02-20"
 description: "모니터링 인프라 구축"
 section: "지식 공유"
 category: "도커"
