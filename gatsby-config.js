@@ -10,7 +10,7 @@
 const siteUrl = `https://jaehyojjang.dev`
 module.exports = {
   siteMetadata: {
-    title: `Way To Them`,
+    title: `Hyo Labs`,
     author: {
       name: `JaehyoJJAng`,
       summary: `인프라 공부`,
