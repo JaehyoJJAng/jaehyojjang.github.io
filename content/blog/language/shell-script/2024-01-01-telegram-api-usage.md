@@ -27,7 +27,7 @@ MESSAGE="Hello, from your Telegram bot!"
 TELEGRAM_API_URL="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage"
 
 # cURL을 사용하여 텔레그램 API에 POST 요청을 보냄
-curl -s -X POST ${TELEGRAM_API_URL} -d chat_id=${TELEGRAM_CHAT_ID} -d text="${MESSAGE}"
+curl -s -X POST ${TELEGRAM_API_URL} -F "chat_id=$TELEGRAM_CHAT_ID" -F "text=$MESSAGE"
 ```
 
 <br>
@@ -56,19 +56,22 @@ VIDEO_PATH="/path/to/video.mp4"
 FILE_PATH="/path/to/file.txt"
 
 # 텔레그램 API 엔드포인트
-TELEGRAM_API_URL="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage"
+TELEGRAM_TEXT_API_URL="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage"
+TELEGRAM_PHOTO_API_URL="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendPhoto"
+TELEGRAM_VIDEO_API_URL="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendVideo"
+TELEGRAM_DOCUMENT_API_URL="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument"
 
 # cURL을 사용하여 텔레그램 API에 POST 요청을 보냄 (텍스트 메시지)
-curl -s -X POST ${TELEGRAM_API_URL} -d chat_id=${TELEGRAM_CHAT_ID} -d text="${MESSAGE}" -d parse_mode=Markdown
+curl -s -X POST ${TELEGRAM_TEXT_API_URL} -F "chat_id=$TELEGRAM_CHAT_ID" -F "text=$MESSAGE" -F "parse_mode=Markdown"
 
 # cURL을 사용하여 텔레그램 API에 POST 요청을 보냄 (이미지)
-curl -s -X POST ${TELEGRAM_API_URL} -d chat_id=${TELEGRAM_CHAT_ID} -F photo=@${IMAGE_PATH}
+curl -s -X POST ${TELEGRAM_PHOTO_API_URL} -F "chat_id=$TELEGRAM_CHAT_ID" -F "photo=@$IMAGE_PATH"
 
 # cURL을 사용하여 텔레그램 API에 POST 요청을 보냄 (동영상)
-curl -s -X POST ${TELEGRAM_API_URL} -d chat_id=${TELEGRAM_CHAT_ID} -F video=@${VIDEO_PATH}
+curl -s -X POST ${TELEGRAM_VIDEO_API_URL} -F "chat_id=$TELEGRAM_CHAT_ID" -F "video=@$VIDEO_PATH"
 
 # cURL을 사용하여 텔레그램 API에 POST 요청을 보냄 (파일)
-curl -s -X POST ${TELEGRAM_API_URL} -d chat_id=${TELEGRAM_CHAT_ID} -F document=@${FILE_PATH}
+curl -s -X POST ${TELEGRAM_DOCUMENT_API_URL} -F "chat_id=$TELEGRAM_CHAT_ID" -F "document=@$FILE_PATH"
 ```
 
 <br>
@@ -92,7 +95,7 @@ send_telegram_message() {
     TELEGRAM_API_URL="https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage"
 
     # cURL을 사용하여 텔레그램 API에 POST 요청을 보냄
-    curl -s -X POST ${TELEGRAM_API_URL} -d chat_id=${TELEGRAM_CHATID} -d text="${MESSAGE}"
+    curl -s -X POST ${TELEGRAM_API_URL} -F "chat_id=$TELEGRAM_CHATID" -F "text=$MESSAGE"
 }
 ```
 
