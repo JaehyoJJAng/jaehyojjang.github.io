@@ -64,7 +64,7 @@ thumbnailImg: "./thumbnail.webp"
 
 각 배포 방식에 대해 자세하게 이해해보자.
 
-<br.
+<br>
 
 ## Rolling Update
 
@@ -74,13 +74,7 @@ thumbnailImg: "./thumbnail.webp"
 예를 들어, `A1` 버전의 애플리케이션을 서버 3대가 배포하고 있다고 가정할 때,
 
 배포되어 있는 서버를 순차적으로 `A2` 버전으로 교체하는 방식이라고 생각하면 될 것 같다.  
-
-![image](https://github.com/user-attachments/assets/0f8d656e-cc21-4870-b091-807f28f0214b)
-
-<br>
-
-![image](https://github.com/user-attachments/assets/c45c83f1-f527-4edc-b684-18624f4d72a6)
-
+![image](https://github.com/user-attachments/assets/89086fba-70fc-4829-9396-63511fc1b844)  
 연결되어있는 서버를 하나씩 멈추고 새로운 버전으로 교체하고 있다.
 
 이 방식의 특징은, 부가적인 서버 자원을 사용하지 않고 배포할 수 있다는 장점이 있지만
