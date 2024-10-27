@@ -1,5 +1,5 @@
 ---
-title:  "[네트워크] 이더채널(Etherchannel) 구성해보기"
+title:  "[네트워크] 이더채널(Etherchannel) 이해하기"
 date: "2023-05-25"
 description: "Etherchannel"
 section: "지식 공유"

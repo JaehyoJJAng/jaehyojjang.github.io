@@ -1,5 +1,5 @@
 ---
-title:  "[네트워크] 스패닝 트리(Spanning-Tree) 정리 및 실습"
+title:  "[네트워크] 스패닝 트리(Spanning-Tree) 이해하기"
 date: "2023-05-25"
 description: "Spanning Tree"
 section: "지식 공유"

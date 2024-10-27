@@ -1,5 +1,5 @@
 ---
-title:  "[네트워크] Trunk 구조 실습"
+title:  "[네트워크] Trunk 구조 이해하기"
 date: "2023-05-15"
 description: "Trunk 실습"
 section: "지식 공유"
