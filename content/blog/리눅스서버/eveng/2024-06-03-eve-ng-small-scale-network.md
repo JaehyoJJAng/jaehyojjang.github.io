@@ -780,6 +780,14 @@ exit
 
 <br>
 
+**6. 디폴트 라우트 설정**
+
+```shell
+ip route 0.0.0.0 0.0.0.0 <방화벽의 내부 인터페이스 IP>
+```
+
+<br>
+
 ## ▸ 백본 #2
 
 **0. STP Root Bridge 설정**
@@ -909,4 +917,12 @@ int range g0/1-2 # BB1 - BB2 연결 포트번호
 channel-group 1 mode active 
 channel-protocol lacp
 exit
+```
+
+<br>
+
+**6. 디폴트 라우트 설정**
+
+```shell
+ip route 0.0.0.0 0.0.0.0 <방화벽의 내부 인터페이스 IP>
 ```
