@@ -48,13 +48,19 @@ Failback(페일백)을 최소화하는 방법에 대해서 기록해보려고 �
 
 ```shell
 # PORT 1 Static으로 변경
-config router static
-edit 1
-set ip <IP 지정>
-set gateway <게이트웨이 지정>
-set device port1
 config system interface
-next
+  set mode static
+  set ip <IP 지정>
+  set allowaccess ssh ping http https
+  next
+end
+
+config router static
+  edit 1
+  set dst 0.0.0.0/0
+  set gateway <게이트웨이 지정>
+  set device port1
+  next
 end
 ```
 

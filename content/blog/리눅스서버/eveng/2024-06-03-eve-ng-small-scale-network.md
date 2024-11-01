@@ -1,5 +1,5 @@
 ---
-title: "[EVE-NG] 소규모 네트워크 환경에서의 백본 구축하기"
+title: "[EVE-NG] 소규모 네트워크에서의 백본 구축하기"
 date: "2024-06-03"
 description: "소규모 네트워크 환경 구축해보기"
 section: "지식 공유"
@@ -134,13 +134,20 @@ thumbnailImg: "./thumbnail.webp"
 (Port1 인터페이스의 경우 기본 DHCP이지만 장비 On/Off 때마다 IP가 변동되어 웹 접속이 번거로워지므로 STATIC으로 설정하겠음.)  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/cbbd3742-e00f-487d-975a-db88184fb753)  
 ```shell
-config router static
-edit 1
-set ip 192.168.219.111/24
-set gateway 192.168.219.1 # ISP(인터넷 회선)쪽 게이트웨이 주소
-set device port1 # 인터페이스 이름
 config system interface
-next
+  edit port1
+  set mode static
+  set ip 192.168.219.111/24
+  set allowaccess ssh http https ping
+  next
+end
+
+config router static
+  edit 1
+  set dst 0.0.0.0/0
+  set gateway 192.168.219.1 # ISP(인터넷 회선)쪽 게이트웨이 주소
+  set device port1 # 인터페이스 이름
+  next
 end
 ```
 
@@ -926,3 +933,9 @@ exit
 ```shell
 ip route 0.0.0.0 0.0.0.0 <방화벽의 내부 인터페이스 IP>
 ```
+
+<br>
+
+# 출처
+
+- [The 쉬운 네트워크 실습](https://josaboo.tistory.com)
