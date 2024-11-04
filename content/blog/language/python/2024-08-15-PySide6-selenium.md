@@ -1,5 +1,5 @@
 ---
-title:  "[Python] PySide6 + Selenium: 앱 종료 시 브라우저도 안전하게 닫기"
+title:  "[Python / GUI] PySide6 + Selenium: 앱 종료 시 브라우저도 안전하게 닫기"
 date: "2024-08-15"
 description: ""
 section: "지식 공유"

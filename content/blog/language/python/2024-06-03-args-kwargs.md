@@ -1,6 +1,6 @@
 ---
 title:  "[Python] 매개변수 - *args / **kwargs"
-date: "2023-06-05"
+date: "2024-06-03"
 description: "Python"
 section: "지식 공유"
 category: "Python"
@@ -90,8 +90,7 @@ SyntaxError: positional argument follows keyword argument
 
 ```python
 def func_var_args(*args) -> None:
-    for item in args:
-        print(item)
+    print(args)
 
 func_var_args("hello","Itsme","Bye")
 ```
@@ -99,9 +98,7 @@ func_var_args("hello","Itsme","Bye")
 ```shell
 # 출력결과
 
-hello
-Itsme
-Bye
+("hello","Itsme","Bye")
 ```
 
 <br>
