@@ -49,7 +49,7 @@ thumbnailImg: "./thumbnail.webp"
 
 ```python
 from PySide6.QtWidgets import QApplication, QMainWindow, QDateEdit
-from PySide6.QtCore import QDate, Qt
+from PySide6.QtCore import QDate
 from main_ui import Ui_Form
 import sys
 
