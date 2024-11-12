@@ -1,7 +1,7 @@
 ---
-title: "[Linux] Here Document, Here Strings"
+title: "[Linux] Here Document, Here Strings, EOF"
 date: "2023-04-17"
-description: "here document, here strings"
+description: ""
 section: "지식 공유"
 category: "리눅스"
 tags:
