@@ -1,6 +1,6 @@
 ---
 title:  "[Docker] 멀티 아키텍처 플랫폼 - Buildx (Docker Multi-Archtecture image)"
-date: "2023-04-12"
+date: "2023-06-15"
 description: "멀티 아키텍처 플랫폼"
 section: "지식 공유"
 category: "도커"
