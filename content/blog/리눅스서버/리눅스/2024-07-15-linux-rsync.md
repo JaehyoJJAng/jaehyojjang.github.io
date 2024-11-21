@@ -1,6 +1,6 @@
 ---
 title:  "[Linux] rsync - 데이터 백업"
-date: "2023-04-16"
+date: "2024-07-15"
 description: "rsync"
 section: "지식 공유"
 category: "리눅스"

@@ -1,6 +1,6 @@
 ---
 title: "[Linux] 리눅스 512GB HDD -> 2TB HDD 마이그레이션 (GParted, rsync)"
-date: "2024-07-20"
+date: "2024-07-15"
 description: "디스크 마이그레이션"
 section: "지식 공유"
 category: "리눅스"
