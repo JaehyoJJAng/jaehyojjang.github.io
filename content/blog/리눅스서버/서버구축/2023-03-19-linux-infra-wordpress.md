@@ -1,5 +1,5 @@
 ---
-title: "[Ubuntu] 리눅스 환경에서 웹 서비스 배포하기"
+title: "리눅스 환경에서 웹 서비스 배포하기"
 date: "2023-03-19"
 description: 리눅스 인프라 구축
 section: "지식 공유"
