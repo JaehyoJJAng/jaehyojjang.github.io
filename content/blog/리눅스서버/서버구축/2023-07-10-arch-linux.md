@@ -1,5 +1,5 @@
 ---
-title: "[Arch Linux] Arch Linux(아치 리눅스) 설치하기"
+title: "Arch Linux(아치 리눅스) 설치하기"
 date: "2023-07-10"
 description: "Arch Linux"
 section: "지식 공유"
