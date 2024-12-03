@@ -1,6 +1,6 @@
 ---
 title:  "[네트워크] 스위치(Switch)와 허브(Hub) 각각의 동작 방식 이해하기"
-date: "2023-03-15"
+date: "2023-04-20"
 description: ""
 section: "지식 공유"
 category: "네트워크"
