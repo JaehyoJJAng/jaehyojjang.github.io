@@ -1,7 +1,7 @@
 ---
-title: "[Linux] Rsync로 대용량 데이터 마이그레이션하기"
+title: "[Linux] Rsync로 대용량 데이터 옮기기"
 date: "2024-07-15"
-description: "대용량 데이터 마이그레이션"
+description: ""
 section: "지식 공유"
 category: "리눅스"
 tags:
