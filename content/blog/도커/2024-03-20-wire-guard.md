@@ -1,11 +1,10 @@
 ---
-title:  "[Docker] WireGuard VPN 구축하기"
-date: "2024-02-04"
+title:  "[Docker] WireGuard VPN 도커로 구축하기"
+date: "2024-03-20"
 description: "WireGuard"
 section: "지식 공유"
-category: "도커 이미지"
+category: "도커"
 tags:
-  - 도커 이미지
 thumbnailImg: "./thumbnail.webp"
 ---
 
