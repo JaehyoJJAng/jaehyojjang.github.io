@@ -1,5 +1,5 @@
 ---
-title: "[Linux] root 계정 패스워드 분실 시 해결 방법"
+title: "[Linux] root 계정(유저) 패스워드 분실 시 해결 방법"
 date: "2023-01-05"
 description: ""
 section: "지식 공유"

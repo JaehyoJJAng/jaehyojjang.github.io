@@ -1,6 +1,6 @@
 ---
 title:  "[Docker Swarm] 도커스웜으로 배포해보기"
-date: "2024-04-02"
+date: "2024-04-03"
 description: "스웜으로 애플리케이션 배포"
 section: "지식 공유"
 category: "도커 스웜"

@@ -1,7 +1,7 @@
 ---
-title: "[Linux] Ubuntu에서 계정 생성하기"
+title: "[Linux] Ubuntu에서 계정(유저) 생성하기"
 date: "2023-03-12"
-description: "zip"
+description: ""
 section: "지식 공유"
 category: "리눅스"
 tags:
