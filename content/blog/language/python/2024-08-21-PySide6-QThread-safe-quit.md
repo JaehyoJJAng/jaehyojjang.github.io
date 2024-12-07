@@ -9,8 +9,6 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-
-
 # 개요
 
 오늘은 GUI 애플리케이션을 개발할 때 자주 겪는 **스레드 종료 문제** 에 대해 알아보려고 한다.
@@ -113,28 +111,18 @@ import requests
 class ScrapingThread(QThread):
     new_post_signal = Signal(str)
     error_signal = Signal(str)
-    
-    def __init__(self, login_info, comment_text):
+
+    def __init__(self):
         super().__init__()
         self.pause_event = Event()
         self.pause_event.set()
-        self.login_info = login_info
-        self.comment_text = comment_text
-        self.session = requests.Session()
-        self.logged_in = False
     
     def run(self):
         try:
-            if not self.logged_in:
-                self.perform_login()
             while not self.isInterruptionRequested():
                 self.pause_event.wait()  # 일시정지 상태에서는 대기
                 if self.isInterruptionRequested():
                     break  # 인터럽트 요청 시 루프 종료
-                
-                new_post = self.check_new_post()
-                if new_post:
-                    self.add_comment(new_post)
                 
                 # 60초 동안 1초 간격으로 대기하여 종료 요청을 신속히 반영
                 for _ in range(60):
@@ -143,44 +131,6 @@ class ScrapingThread(QThread):
                     time.sleep(1)
         except Exception as e:
             self.error_signal.emit(str(e))
-    
-    def perform_login(self):
-        # 로그인 로직 구현
-        login_url = "https://example.com/login"
-        payload = {
-            'username': self.login_info['username'],
-            'password': self.login_info['password']
-        }
-        response = self.session.post(login_url, data=payload, timeout=10)
-        if response.status_code == 200:
-            self.logged_in = True
-            self.new_post_signal.emit("로그인 성공")
-        else:
-            raise Exception("로그인 실패")
-    
-    def check_new_post(self):
-        # 게시글 확인 로직 구현
-        check_url = "https://example.com/api/posts"
-        response = self.session.get(check_url, timeout=10)
-        if response.status_code == 200:
-            posts = response.json()
-            # 새로운 게시글인지 판단하는 로직 구현
-            # 여기서는 예시로 항상 새로운 게시글이 있다고 가정
-            return posts[0]['id']
-        else:
-            raise Exception("게시글 확인 실패")
-    
-    def add_comment(self, post_id):
-        # 댓글 작성 로직 구현
-        comment_url = f"https://example.com/api/posts/{post_id}/comments"
-        payload = {
-            'comment': self.comment_text
-        }
-        response = self.session.post(comment_url, data=payload, timeout=10)
-        if response.status_code == 201:
-            self.new_post_signal.emit(f"게시글 {post_id}에 댓글 작성 완료")
-        else:
-            raise Exception("댓글 작성 실패")
     
     def pause(self):
         self.pause_event.clear()
@@ -212,20 +162,8 @@ class CommentAutomationApp(QWidget):
         super().__init__()
         self.init_ui()
         self.scraping_thread = None  # 스레드 초기화
-        self.login_info = {'username': 'your_username', 'password': 'your_password'}
-        self.comment_text = "자동 댓글입니다."
     
-    def init_ui(self):
-        self.setWindowTitle("댓글 자동화 프로그램")
-        self.setGeometry(100, 100, 300, 250)
-        
-        # 상태 표시 레이블
-        self.status_label = QLabel("상태: 로그인 필요", self)
-        
-        # 댓글 내용 입력 필드
-        self.comment_input = QLineEdit(self)
-        self.comment_input.setPlaceholderText("댓글 내용을 입력하세요")
-        
+    def init_ui(self):        
         # 버튼 생성
         self.login_button = QPushButton("로그인", self)
         self.start_button = QPushButton("시작", self)
@@ -242,30 +180,6 @@ class CommentAutomationApp(QWidget):
         self.start_button.clicked.connect(self.start_scraping)
         self.pause_button.clicked.connect(self.pause_scraping)
         self.resume_button.clicked.connect(self.resume_scraping)
-        
-        # 레이아웃 설정
-        layout = QVBoxLayout()
-        layout.addWidget(self.status_label)
-        layout.addWidget(self.comment_input)
-        layout.addWidget(self.login_button)
-        layout.addWidget(self.start_button)
-        layout.addWidget(self.pause_button)
-        layout.addWidget(self.resume_button)
-        
-        self.setLayout(layout)
-    
-    def login(self):
-        # 로그인 로직 구현
-        self.comment_text = self.comment_input.text() or "자동 댓글입니다."
-        self.scraping_thread = ScrapingThread(self.login_info, self.comment_text)
-        self.scraping_thread.new_post_signal.connect(self.update_status)
-        self.scraping_thread.error_signal.connect(self.handle_error)
-        try:
-            self.scraping_thread.perform_login()
-            self.status_label.setText("상태: 로그인 성공")
-            self.start_button.setEnabled(True)
-        except Exception as e:
-            self.status_label.setText(f"상태: 로그인 실패 - {e}")
     
     def start_scraping(self):
         if self.scraping_thread and not self.scraping_thread.isRunning():
@@ -289,9 +203,6 @@ class CommentAutomationApp(QWidget):
             self.pause_button.setEnabled(True)
             self.resume_button.setEnabled(False)
     
-    def update_status(self, message):
-        self.status_label.setText(f"상태: {message}")
-    
     def handle_error(self, error_message):
         self.status_label.setText(f"오류: {error_message}")
         self.start_button.setEnabled(False)
@@ -311,3 +222,109 @@ class CommentAutomationApp(QWidget):
 
 - `closeEvent` 메소드: 애플리케이션 종료 시 `requestInterruption()`을 호출하여 스레드에 인터럽트 요청을 보낸다. 그 후 `wait()`을 호출하여 스레드가 종료될 때까지 기다린다
 - **스레드 상태 관리**: 스레드의 시작, 일시정지, 재개 버튼의 상태를 적절히 관리하여 사용자가 원하는 대로 스레드를 제어할 수 있도록 하였다.
+
+
+<br>
+
+# for 문이 여러 겹인 경우
+
+
+for 문이 여러 겹인 상황에서는 어떻게 처리하는지 알아보자.
+
+<br>
+
+**1. 제어 플래그 추가**
+
+- `_is_running`: 작업 실행 여부를 제어.
+- `_is_paused`: 작업 일시 정지 여부를 제어.
+
+```python
+from PyQt5.QtCore import QThread, pyqtSignal
+import requests as rq
+from bs4 import BeautifulSoup as bs
+import time
+
+class WorkerThread(QThread):
+    stop_signal = pyqtSignal()
+    progress_signal = pyqtSignal(str)
+
+    def __init__(self):
+        super().__init__()
+        self._is_running = True  # 실행 상태
+        self._is_paused = False  # 일시 정지 상태
+
+    def run(self):
+        for searchIndex, page in self.searchIndexes:
+            for p in range(1, page + 1):
+                if not self._is_running:  # 실행 중단 확인
+                    self.progress_signal.emit("작업 중지")
+                    return
+
+                while self._is_paused:  # 일시 정지 상태 대기
+                    self.progress_signal.emit("작업 일시 중지 중...")
+                    time.sleep(0.1)
+                
+                # 로직 코드 ...                
+                for search in search_list:
+                    if not self._is_running:  # 실행 중단 확인
+                        self.progress_signal.emit("작업 중지")
+                        return
+
+        self.progress_signal.emit("작업 완료")
+        self.stop_signal.emit()
+
+
+    def stop(self):
+        self._is_running = False  # 실행 중단
+
+    def pause(self):
+        self._is_paused = True  # 작업 일시 정지
+
+    def resume(self):
+        self._is_paused = False  # 작업 재개
+```
+
+<br>
+
+**2. 중지 및 재개 버튼 구현**
+
+```python
+from PyQt5.QtWidgets import QApplication, QMainWindow, QPushButton, QVBoxLayout, QWidget, QLabel
+
+class MainWindow(QMainWindow):
+    def __init__(self):
+        super().__init__()
+        self.initUI()
+
+    def initUI(self):
+        # 버튼 클릭 연결
+        self.start_button.clicked.connect(self.start_thread)
+        self.pause_button.clicked.connect(self.pause_thread)
+        self.resume_button.clicked.connect(self.resume_thread)
+        self.stop_button.clicked.connect(self.stop_thread)
+
+        # 초기 값
+        self.worker_thread = None
+
+    def pause_thread(self):
+        if self.worker_thread and self.worker_thread.isRunning():
+            self.worker_thread.pause()
+            self.update_status("작업 일시 정지 요청됨")
+
+    def resume_thread(self):
+        if self.worker_thread and self.worker_thread.isRunning():
+            self.worker_thread.resume()
+            self.update_status("작업 재개 요청됨")
+
+    def stop_thread(self):
+        if self.worker_thread and self.worker_thread.isRunning():
+            self.worker_thread.stop()
+            self.worker_thread.wait()
+            self.update_status("작업 중지 요청됨")
+
+if __name__ == "__main__":
+    app = QApplication([])
+    window = MainWindow()
+    window.show()
+    app.exec()
+```
