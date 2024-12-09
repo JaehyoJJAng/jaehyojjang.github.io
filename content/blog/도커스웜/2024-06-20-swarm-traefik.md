@@ -108,7 +108,7 @@ Traefik을 실습하기 위해서는 도메인 구입이 필수적이다.
 
 - 마스터에서 진행
 
-각 노드들에 레이블을 다음과 같이 업데이트 해주겠다.
+마스터 노드의 레이블을 다음과 같이 업데이트 해주겠다.
 ```shell
 docker node update --label-add traefik-public.traefik-certificates=true $(docker info -f '{{.Swarm.NodeID }}')
 ```
@@ -122,6 +122,8 @@ docker node update --label-add traefik-public.traefik-certificates=true $(docker
 <br>
 
 **sample**
+
+- 서비스 종류에 따라 적
 
 ```yaml
 services:
@@ -161,7 +163,7 @@ services:
         - traefik.http.routers.<도커네트워크>-https.service=api@internal
         - traefik.http.routers.<도커네트워크>-https.tls.certresolver=le
         - traefik.http.routers.<도커네트워크>-https.middlewares=admin-auth
-        - traefik.http.services.<도커네트워크>.loadbalancer.server.port=7080
+        - traefik.http.services.<도커네트워크>.loadbalancer.server.port=8080
         - "traefik.http.middlewares.non-www-to-www.redirectregex.regex=^https?://(?:www\\.)?(.+)"
         - "traefik.http.middlewares.non-www-to-www.redirectregex.permanent=true"
         - "traefik.http.middlewares.non-www-to-www.redirectregex.replacement=https://www.$${1}"
@@ -281,10 +283,47 @@ networks:
 
 ## 앱과 연동하기 
 
-docker-compose-app.yaml
+**docker-compose-app.yaml**
+
+- 서비스 이름에 맞게 `traefik.http.routers.<서비스이름>`을 채워넣어주면 된다.
+
+<br>
+
+**sample**
+
 ```yaml
 services:
-  flask:
+  <서비스이름>:
+    image: <배포할이미지명>
+    networks:
+      - <traefik이배포된overlay네트워크>
+    deploy:
+      labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.<서비스명>.rule=Host(`도메인명`)"
+      - "traefik.http.routers.<서비스명>.entrypoints=http"
+      - "traefik.http.routers.<서비스명>.middlewares=https-redirect"
+      - "traefik.http.routers.<서비스명>-https.rule=Host(`도메인명`)"
+      - "traefik.http.routers.<서비스명>-https.entrypoints=https"
+      - "traefik.http.routers.<서비스명>-https.tls=true"
+      - "traefik.http.routers.<서비스명>-https.tls.certresolver=le"
+      - "traefik.docker.network=traefik-public"
+      - "traefik.constraint-label=traefik-public"
+      - "traefik.http.services.flask-https.loadbalancer.server.port=<컨테이너포트>"
+
+networks:
+  traefik-public:
+    name: traefik-public
+    external: true
+```
+
+<br>
+
+**본인이 작성한 코드**
+
+```yaml
+services:
+  flask: # 서비스 이름
     image: 192.168.219.114:5000/fastapi-helloworld
     networks:
       - traefik-public
@@ -301,13 +340,14 @@ services:
       - "traefik.docker.network=traefik-public"
       - "traefik.constraint-label=traefik-public"
       - "traefik.http.services.flask-https.loadbalancer.server.port=8080"
-
+    expose:
+      - 8080
 networks:
   traefik-public:
     name: traefik-public
     external: true
 ```  
-`domain rule`을 부여하여 `palworldgall.shop`로 요청이 들어온다면 라우팅이 될 것이다.
+`domain rule`을 부여하여 `test.shop`로 요청이 들어온다면 라우팅이 될 것이다.
 
 또한 port 정보는 `8080`이라는 것을 traefik에게 알려주게된다.
 
@@ -321,6 +361,69 @@ RUN pip install fastapi uvicorn
 COPY . .
 EXPOSE 8080
 CMD ["uvicorn", "main:app", "--reload", "--port", "8080", "--host", "0.0.0.0"]
+```
+
+<br>
+
+## 여러 서비스 연결 방법
+
+현재 도메인(`test.shop`) 접근 시 하나의 서비스(`flask:8080`)로만 연결된다.
+
+이때 만약, 다른 서비스도 노출하고 싶다면 어떻게 구분을 시켜야하는걸까?
+
+<br>
+
+방법은 간단하다. 앱 서비스를 배포할 때 포트를 다르게하여 배포하는 것이다.
+
+<br>
+
+하지만 포트로 구분하는 방법보다는 구매한 도메인에서 서브도메인을 새로 추가하여 운영하는 것이 제일 바람직하다.
+
+<br>
+
+방법은 다음과 같다.
+
+- **1. CNAME 추가**
+- **2. 서비스명 키워드 전부 변경**
+
+<br>
+
+먼저 구입한 도메인 플랫폼에서 CNAME을 추가해주도록 하자.  
+![image](https://github.com/user-attachments/assets/3bfcbda2-0601-47e9-8870-03d9796f5f08)
+
+
+<br>
+
+그리고 [앱과 연동하기](#앱과-연동하기)에서 만들었던 `docker-compose-app.yaml`을 복사하고 다음과 같이 수정해주자.
+```shell
+cp -R docker-compose-app.yaml docker-compose-nginx.yaml
+```
+
+```yaml
+services:
+  nginx:
+    image: nginx:latest
+    networks:
+      - traefik-public
+    deploy:
+      labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.nginx.rule=Host(`nginx.test.shop`)" # 서브 도메인명으로 변경
+      - "traefik.http.routers.nginx.entrypoints=http"
+      - "traefik.http.routers.nginx.middlewares=https-redirect"
+      - "traefik.http.routers.nginx-https.rule=Host(`nginx.test.shop`)" # 서브 도메인명으로 변경
+      - "traefik.http.routers.nginx-https.entrypoints=https"
+      - "traefik.http.routers.nginx-https.tls=true"
+      - "traefik.http.routers.nginx-https.tls.certresolver=le"
+      - "traefik.docker.network=traefik-public"
+      - "traefik.constraint-label=traefik-public"
+      - "traefik.http.services.flask-https.loadbalancer.server.port=80" # 컨테이너 포트 변경
+    expose:
+      - 80
+networks:
+  traefik-public:
+    name: traefik-public
+    external: true
 ```
 
 <br>
