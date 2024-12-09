@@ -1,5 +1,5 @@
 ---
-title:  "[Docker] Technitum DNS Server"
+title:  "[Docker] Technitium DNS Server"
 date: "2024-06-10"
 description: "Docker DNS"
 section: "지식 공유"
