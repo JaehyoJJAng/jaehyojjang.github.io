@@ -186,7 +186,7 @@ services:
       - --providers.swarm.endpoint=unix:///var/run/docker.sock
       - --entrypoints.http.address=:80
       - --entrypoints.https.address=:443
-      - --certificatesresolvers.le.acme.email=yshrim12@naver.com
+      - --certificatesresolvers.le.acme.email=<이메일주소입력>
       - --certificatesresolvers.le.acme.storage=/certificates/acme.json
       - --certificatesresolvers.le.acme.tlschallenge=true
       - --accesslog.bufferingsize=100
