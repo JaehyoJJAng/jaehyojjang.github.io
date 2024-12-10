@@ -246,6 +246,9 @@ services:
         - traefik.http.routers.traefik-public-https.service=api@internal
         - traefik.http.routers.traefik-public-https.tls.certresolver=le
         - traefik.http.services.traefik-public.loadbalancer.server.port=8080
+        - "traefik.http.middlewares.non-www-to-www.redirectregex.regex=^https?://(?:www\\.)?(.+)"
+        - "traefik.http.middlewares.non-www-to-www.redirectregex.permanent=true"
+        - "traefik.http.middlewares.non-www-to-www.redirectregex.replacement=https://www.$${1}"
     command:
       - --providers.swarm.network=traefik-public
       # - --providers.swarm.constraints=Label(`traefik.constraint-label`, 'traefik-public')
@@ -399,6 +402,41 @@ CMD ["uvicorn", "main:app", "--reload", "--port", "8080", "--host", "0.0.0.0"]
 cp -R docker-compose-app.yaml docker-compose-nginx.yaml
 ```
 
+<br>
+
+**sample**
+
+```yaml
+services:
+  앱이름:
+    image: 앱이미지
+    networks:
+      - traefik-public
+    deploy:
+      labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.<앱이름>.rule=Host(`도메인명`)"
+      - "traefik.http.routers.<앱이름>.entrypoints=http"
+      - "traefik.http.routers.<앱이름>.middlewares=https-redirect"
+      - "traefik.http.routers.<앱이름>-https.rule=Host(`도메인명`)"
+      - "traefik.http.routers.<앱이름>-https.entrypoints=https"
+      - "traefik.http.routers.<앱이름>-https.tls=true"
+      - "traefik.http.routers.<앱이름>-https.tls.certresolver=le"
+      - "traefik.docker.network=traefik-public"
+      - "traefik.constraint-label=traefik-public"
+      - "traefik.http.services.<앱이름>-https.loadbalancer.server.port=<컨테이너포트번호>" # 컨테이너 포트 변경
+    expose:
+      - 80
+networks:
+  traefik-public:
+    name: traefik-public
+    external: true
+```
+
+<br>
+
+**본인이 작성한 코드**
+
 ```yaml
 services:
   nginx:
@@ -417,7 +455,7 @@ services:
       - "traefik.http.routers.nginx-https.tls.certresolver=le"
       - "traefik.docker.network=traefik-public"
       - "traefik.constraint-label=traefik-public"
-      - "traefik.http.services.flask-https.loadbalancer.server.port=80" # 컨테이너 포트 변경
+      - "traefik.http.services.nginx-https.loadbalancer.server.port=80" # 컨테이너 포트 변경
     expose:
       - 80
 networks:
