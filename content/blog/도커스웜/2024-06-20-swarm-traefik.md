@@ -113,6 +113,13 @@ Traefik을 실습하기 위해서는 도메인 구입이 필수적이다.
 docker node update --label-add traefik-public.traefik-certificates=true $(docker info -f '{{.Swarm.NodeID }}')
 ```
 
+<div style="border: 2px solid black; padding: 10px; border-radius: 5px;">
+<b>[여기서 잠깐!] 마스터 노드에 레이블을 위처럼 업데이트 한 이유는?</b>
+
+traefik을 매니저 노드에서만 배포하고 나머지 노드에서는 배포되지 않도록 하기 위해 고유한 레이블을 매니저 노드에 부여하였다.
+</div>
+
+
 <br>
 
 ## traefik 도커 컴포즈 작성

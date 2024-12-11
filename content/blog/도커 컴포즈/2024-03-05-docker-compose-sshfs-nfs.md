@@ -120,16 +120,16 @@ volumes:
 
 NFS 서버 준비가 끝났다면, 그 다음으로는 공유 폴더를 생성해야한다.
 
-예를 들어, 서버 주소는 `192.168.219.100/24`, 공유 폴더 경로는 `/nfs/share` 라고 가정하겠다.
+예를 들어, 서버 주소는 `192.168.219.100/24`, 공유 폴더 경로는 `/nfs/share/db`, `/nfs/share/web` 라고 가정하겠다.
 
 <br>
 
 NFS가 설치되었다고 가정하고, `/etc/exports` 파일에 다음과 같이 공유 디렉토리를 명시해주자.
 ```shell
-/nfs/share 192.168.219.0/24(rw,sync,no_root_squash)
+/nfs/share/db *(rw,sync,no_subtree_check,no_root_squash)
+/nfs/share/web *(rw,sync,no_subtree_check,no_root_squash)
 ```
 
-- `192.168.219.0/24`: NFS를 허용할 네트워크 대역을 지정.
 - `rw`: 읽기-쓰기 권한 부여
 - `sync`: 디스크에 데이터를 즉시 동기화
 - `no_root_squash`: 클라이언트의 루트 사용자가 서버에서도 루트 권한을 가지도록 설정
@@ -139,6 +139,7 @@ NFS가 설치되었다고 가정하고, `/etc/exports` 파일에 다음과 같�
 설정 후 변경사항 적용하자.
 ```shell
 sudo exportfs -r
+sudo systemctl restart nfs-server
 ```
 
 <br>
@@ -147,32 +148,30 @@ sudo exportfs -r
 
 NFS 공유 디렉토리를 도커 컴포즈의 볼륨으로 연결하기 위해 아래와 같이 도커 컴포즈를 작성해보자.
 ```yaml
-version: "3.9"
-
 services:
-  app:
-    image: your-app-image
-    container_name: app-container
+  db:
+    image: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
     volumes:
-      - nfs-volume:/path/in/container  # NFS 볼륨을 컨테이너의 /path/in/container으로 연결
-
+      - "db-data:/var/lib/mysql"
 volumes:
-  nfs-volume:
+  db-data:
     driver: local
     driver_opts:
-      type: nfs
-      o: addr=nfs.example.com,rw,nfsvers=4
-      device: ":/nfs/share"
+      type: "nfs"
+      o: "addr=192.168.219.179,rw,vers=4"
+      device: ":/nfs/share/db
 ```
 
 - `type: nfs`
   - NFS 타입의 파일 시스템임을 지정.
-- `o: addr=nfs.example.com`
+- `o: addr=<NFS_IP>`
   - NFS 서버의 주소를 지정.
 - `nfsvers=4`
   - 사용 중인 NFS 버전을 명시. (NFS 서버에 맞게 조정)
-- `device: ":/nfs/share"`
-  - 공유 폴더의 경로를 지정.
+- `device: ":/nfs/share/db"`
+  - 공유 폴더의 경로를 지정
 
 <br>
 <br>

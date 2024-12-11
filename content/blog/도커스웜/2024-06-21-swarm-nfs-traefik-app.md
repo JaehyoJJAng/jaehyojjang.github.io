@@ -1,5 +1,5 @@
 ---
-title:  "[Docker Swarm] 실전 연습: 블로그 앱 배포하기 - Feat. Traefik, SSHFS"
+title:  "[Docker Swarm] 실전 연습: 블로그 앱 배포하기 - Feat. Traefik, NFS"
 date: "2024-06-21"
 description: ""
 section: "지식 공유"
@@ -56,7 +56,7 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
-그 중에서 나는 `sshfs` 라는 도커 플러그인을 사용하여 분산 볼륨의 대상이 되는 서버를 한 대 생성하고
+여기서는 NFS가 설치된 분산 볼륨의 대상이 되는 서버를 한 대 설치하고,
 
 노드들과 해당 볼륨 서버간 데이터를 연동하는 작업을 최종적으로 해볼 것이다.
 
@@ -66,64 +66,47 @@ thumbnailImg: "./thumbnail.webp"
 
 이제 본격적으로 커뮤니티 서비스를 도커 스웜으로 배포해보려고 한다.
 
-컨테이너 간 데이터 공유는 `sshfs`를 사용할 거고
+컨테이너 간 데이터 공유는 NFS를 사용할 거고
 
-traefik도 별도로 띄워줘야 한다.
+traefik 또한 별도로 띄워줘야 한다.
 
 차근차근 따라해보자.
 
 <br>
 
-## SSHFS 플러그인 설치
+## NFS 패키지 설치
 
-먼저 sshfs 플러그인을 설치해줘야 한다. 아래 명령어를 실행해주자.
+먼저 각 노드별로 `nfs-common`을 설치해줘야 한다.
+
+설치 방법은 OS별로 다를 수 있다.
 ```shell
-docker plugin install vieux/sshfs
+# Debian
+sudo apt-get install -y nfs-common
 ```
 
 <br>
 
-### sshfs 예제
+### NFS 예제
 
-아주 sshfs를 어떻게 사용하는지 간단하게 짚고 넘어가보도록 하겠다.
+도커 컴포즈의 volumes에서 `NFS`를 어떻게 활용하는지 간단한 예제로 짚고 넘어가보자.
 
 ```yaml
-version: '3.9'
-
 services:
-  my_service:
-    image: your-image-name
+  db:
+    image: mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
     volumes:
-      - my_sshfs_volume:/path/in/container
-
+      - "db-data:/var/lib/mysql"
 volumes:
-  my_sshfs_volume:
-    driver: vieux/sshfs
+  db-data:
+    driver: local
     driver_opts:
-      sshcmd: "user@remote-server:/remote/path"
-      password: "your-ssh-password"
-      port: "22" # SSH 포트, 기본값은 22
+      type: "nfs"
+      o: "addr=<NFS_서버_주소>,rw,vers=4"
+      device: ":<NFS의_공유폴더경로>"
 ```  
-사용 방법은 간단하고, 각 속성에 대한 설명은 아래 내용을 참고하자.
-
-
-`driver_opts.sshcmd`
-
-- SSH 연결에 필요한 정보. `user@host:/remote/path` 형식으로 입력해주면 된다.
-  - 예: `user@192.168.1.10:/data`
-
-<br>
-
-`driver_opts.password`
-
-- 원격 서버의 SSH 비밀번호를 입력하자. 
-
-<br>
-
-
-`driver_opts.port`
-
-- SSH 연결에 사용하는 포트. 기본값은 22이지만, 필요에 따라 다른 포트를 지정이 가능하다.
+사용 방법은 이처럼 매우 간단하다.
 
 <br>
 
@@ -224,8 +207,8 @@ services:
     deploy:
       labels:
       - traefik.enable=true
-      - traefik.http.routers.nginx.rule=Host(`도메인명입력`)
-      - traefik.http.routers.nginx-https.rule=Host(`도메인명입력`)
+      - traefik.http.routers.nginx.rule=Host(`palworldgall.shop`)
+      - traefik.http.routers.nginx-https.rule=Host(`palworldgall.shop`)
       - traefik.http.routers.nginx.entrypoints=http
       - traefik.http.routers.nginx.middlewares=https-redirect
       - traefik.http.routers.nginx-https.entrypoints=https
@@ -233,14 +216,10 @@ services:
       - traefik.http.routers.nginx-https.tls.certresolver=le
       - traefik.docker.network=traefik-public
       - traefik.constraint-label=traefik-public
-      - traefik.http.services.nginx-https.loadbalancer.server.port=<연결할컨테이너포트번호>
+      - traefik.http.services.nginx-https.loadbalancer.server.port=80
     volumes:
-      - type: volume
-        source: swarm_static_volume
-        target: /usr/src/app/staticfiles
-      - type: volume
-        source: swarm_media_volume
-        target: /usr/src/app/media
+      - "swarm_static_volume:/usr/src/app/staticfiles"
+      - "swarm_media_volume:/usr/src/app/media"
     ports:
       - "8989:80"
     networks:
@@ -250,16 +229,12 @@ services:
     image: yshrim12/pinterest-app:latest
     command: gunicorn pragmatic.wsgi:application --bind 0.0.0.0:8000 --reload
     volumes:
-      - type: volume
-        source: swarm_static_volume
-        target: /usr/src/app/staticfiles
-      - type: volume
-        source: swarm_media_volume
-        target: /usr/src/app/media
+      - "swarm_static_volume:/usr/src/app/staticfiles"
+      - "swarm_media_volume:/usr/src/app/media"
     environment:
       DEBUG: 1
       SECRET_KEY: django-insecure-sen@o8cq)drd9o+3&^w366*+_f(7z*0=13out2(c=jrd324lvr
-      DJANGO_ALLOWED_HOSTS: localhost 127.0.0.1  도메인명입력 www.도메인명입력 [::1]
+      DJANGO_ALLOWED_HOSTS: localhost 127.0.0.1 192.168.219.193 palworldgall.shop www.palworldgall.shop [::1]
       SQL_ENGINE: django.db.backends.postgresql
       SQL_DATABASE: pragmatic
       SQL_USER: pragmatic_user
@@ -275,30 +250,32 @@ services:
       POSTGRES_USER: pragmatic_user
       POSTGRES_PASSWORD: pragmatic_pass
       POSTGRES_DB: pragmatic
+    volumes:
+      - "swarm_postgres_data:/var/lib/postgresql/data"
     networks:
       - "traefik-public"
 
 volumes:
   swarm_postgres_data:
-    driver: vieux/sshfs
+    driver: local
     driver_opts:
-      sshcmd: "filedb@192.168.219.179:/home/filedb"
-      password: "QLQLQL123"
-      port: 55222
+      type: "nfs"
+      o: "addr=192.168.219.179,rw,vers=4"
+      device: ":/nfs/share/db"
 
   swarm_static_volume:
-    driver: vieux/sshfs
+    driver: local
     driver_opts:
-      sshcmd: "filestatic@192.168.219.179:/home/filestatic"
-      password: "QLQLQL123"
-      port: 55222
+      type: "nfs"
+      o: "addr=192.168.219.179,rw,vers=4"
+      device: ":/nfs/share/web/staticfiles"
 
   swarm_media_volume:
-    driver: vieux/sshfs
+    driver: local
     driver_opts:
-      sshcmd: "filemedia@192.168.219.179:/home/filemedia"
-      password: "QLQLQL123"
-      port: 55222
+      type: "nfs"
+      o: "addr=192.168.219.179,rw,vers=4"
+      device: ":/nfs/share/web/media"
 
 networks:
   traefik-public:
@@ -311,99 +288,6 @@ networks:
 나머지는 일반적으로 애플리케이션 배포할 때 작성하는 코드와 별반 다르지 않다.
 
 `nginx` 서비스 보면 `labels`가 붙어있는데 이는 [스웜(Swarm) 클러스터 Traefik 도입기](https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4%EC%8A%A4%EC%9B%9C/2024-06-20-swarm-traefik/)에 자세한 설명이 기록되어 있다.
-
-<br>
-
-그것보다 작성한 `volumes` 속성에 대해 짚고 넘어가보자.
-
-```yaml
-volumes:
-  swarm_postgres_data:
-    driver: vieux/sshfs
-    driver_opts:
-      sshcmd: "filedb@192.168.219.179:/home/filedb"
-      password: "QLQLQL123"
-      port: 55222
-
-  swarm_static_volume:
-    driver: vieux/sshfs
-    driver_opts:
-      sshcmd: "filestatic@192.168.219.179:/home/filestatic"
-      password: "QLQLQL123"
-      port: 55222
-
-  swarm_media_volume:
-    driver: vieux/sshfs
-    driver_opts:
-      sshcmd: "filemedia@192.168.219.179:/home/filemedia"
-      password: "QLQLQL123"
-      port: 55222
-```  
-`swarm_postgres_data` volume을 기준으로 설명해보자면
-
-`filedb` 라는 계정으로 192.168.219.179 주소를 가진 서버의 `/home/filedb` 경로로 접근하는 것이다.
-
-그래서 해당 경로와 `swarm_postgres_data` 볼륨이 매핑한 컨테이너 경로가 마운트된다.
-
-<br>
-
-근데 이를 위해서 또 해줘야 할 것이 있다.
-
-<br>
-
-### 마운트를 위한 계정 생성
-
-원래에는 NFS 용도의 서버에서 `admin` 이라는 계정에
-
-다음과 같이
-
-- `/nfs/share/db`
-- `/nfs/share/web/static`
-- `/nfs/share/web/media`
-
-여러 폴더를 생성하여 데이터를 분리하려고 했으나
-
-권한 문제가 계속해서 발생하였고 이를 도저히 해결할 수가 없어서, 어쩔 수 없이 목적별로 계정을 생성하고 해당 계정의 홈디렉토리를 공유 폴더로 지정하게 되었다.
-
-<br>
-
-먼저 NFS 서버로 접속한 후 `adduser <생성할유저명>`을 입력해 목적에 부합하는 볼륨별 유저를 생성해주자.
-```shell
-# db 데이터용 유저
-sudo adduser filedb
-
-# /static 정적 파일 데이터용 유저
-sudo adduser filestatic
-
-# /media 정적 파일 데이터용 유저
-sudo adduser filemedia
-```
-
-<br>
-
-그런 후에 테스트용 도커 컴포즈를 만들어 정상적으로 NFS 서버로 접근이 되는지 테스트해주자.
-```yaml
-services:
-  nginx:
-    image: mysql
-    volumes:
-      - nginx-data:/var/lib/mysql
-
-volumes:
-  nginx-data:
-    driver: vieux/sshfs
-    driver_opts:
-      sshcmd: "filedb@192.168.219.179:/home/filedb"
-      password: "QLQLQL123"
-      port: 55222
-```  
-
-<br>
-
-`docker-compose up -d`로 실행 후 딱히 이상 로그가 없으면 정상인거다.
-
-이제 마무리 단계로 넘어가자.
-
 
 <br>
 
