@@ -133,6 +133,10 @@ CMD ["gunicorn", "pragmatic.wsgi:application", "--bind", "0.0.0.0:8000", "--relo
 
 ### 이미지 배포
 
+- 이미지 registry 서버를 따로 구축하여 해당 서버로부터 이미지를 `pull` 받아오도록 하였음.
+
+<br>
+
 이미지 빌드
 ```shell
 docker build --tag xxxx/k8s-pinterest .
@@ -140,9 +144,16 @@ docker build --tag xxxx/k8s-pinterest .
 
 <br>
 
-이미지 도커허브로 배포
+레지스트리 서버로 이미지 배포 위해 이미지 태그 변경
 ```shell
-docker push xxxx/k8s-pinterest
+docker tag xxxx/k8s-pinterest <registry_서버_IP>:5000/k8s-pinterest
+```
+
+<br>
+
+레지스트리 서버로 이미지 배포
+```shell
+docker push <registry_서버_IP>:5000/k8s-pinterest
 ```
 
 <br>
@@ -247,60 +258,6 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: web-media-pvc
-spec:
-  accessModes:
-    - ReadWriteMany
-  resources:
-    requests:
-      storage: 5Gi
-```
-
-<br>
-
-**NGINX용: nginx-pv-pvc.yaml**
-
-```yaml
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: nginx-static-pv
-spec:
-  capacity:
-    storage: 5Gi
-  accessModes:
-    - ReadWriteMany
-  nfs:
-    server: 192.168.219.179
-    path: /nfs/share/web/staticfiles
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: nginx-static-pvc
-spec:
-  accessModes:
-    - ReadWriteMany
-  resources:
-    requests:
-      storage: 5Gi
----
-apiVersion: v1
-kind: PersistentVolume
-metadata:
-  name: nginx-media-pv
-spec:
-  capacity:
-    storage: 5Gi
-  accessModes:
-    - ReadWriteMany
-  nfs:
-    server: 192.168.219.179
-    path: /nfs/share/web/media
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: nginx-media-pvc
 spec:
   accessModes:
     - ReadWriteMany
@@ -550,10 +507,10 @@ spec:
           name: nginx-config
       - name: static-data
         persistentVolumeClaim:
-          claimName: nginx-static-pvc
+          claimName: web-static-pvc
       - name: media-data
         persistentVolumeClaim:
-          claimName: nginx-media-pvc
+          claimName: web-media-pvc
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -599,11 +556,9 @@ spec:
     nodePort: 30001
   type: NodePort
 ```  
+nginx에서도 `web-static-pvc`와 `web-media-pvc`를 사용하도록 하자.
 
 <br>
-
-nginx에서 `PV-PVC`가 필요했던 이유가 바로 이거다.
-
 <br>
 
 ```yaml
@@ -639,11 +594,15 @@ nginx에서 django 앱의 `/static/`, `/media/` 경로에 대해 정적 파일 �
 
 django 파드 내에 있는 `/usr/src/app/staticfiles`, `/usr/src/app/media` 경로에 파일들이 필요한데
 
-이때 nginx용 `PV-PVC`를 생성해 NFS 서버를 통해 해당 파일들을 nginx 파드로 넘겨줄 수 있도록 하는거다.
+이때 nginx에서도 `web-static-pvc`와 `web-media-pvc`를 사용하여
+
+NFS 서버를 통해 해당 파일들을 nginx 파드로 넘겨줄 수 있도록 하는거다.
 
 <br>
 
-또한, upstream 섹션에서 `server web:8000;` 이 부분은 django 앱의 서비스 명세서 이름을 지정한 것이다.
+그리고 `data.nginx.conf`의 설정 값 중에, 
+
+upstream 섹션의 `server web:8000;` 이 부분은 django 앱의 서비스 명세서 이름을 지정한 것이다.
 
 이는 쿠버네티스의 서비스 디스커버리(Service Discovery)에 대해 알고 있다면 무슨 뜻인지 이해가 갈 것이다.
 
@@ -675,6 +634,12 @@ kubectl apply -f .
 
 <br>
 
+# 인그레스(Ingress) 적용
+
+[Ingress 실습 & helm으로 ingress-nginx-controller 설치하기](https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4%20%EA%B8%B0%EB%B3%B8/2023-06-11-ingress/) 참고하기
+
+<br>
+
 # 트러블슈팅
 
 `watch` 명령으로 Pod 간 `STATUS`에 이상이 없는지 모니터링
@@ -688,3 +653,10 @@ Pod 로그/이벤트 조회
 ```shell
 kubectl describe pod/<pod_name>
 ```
+
+<br>
+
+## 413 Request entity too large
+
+`nginx-ingress`에서 `413 Request entity too large` 에러 발생.  
+[413 Request entity too large 해결하기 - k8s/ingress](https://jaehyojjang.dev/%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85/2023-06-11-413-request-entity-too-large/)
