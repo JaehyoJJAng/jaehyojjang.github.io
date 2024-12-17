@@ -28,12 +28,6 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
-## 
-
-`Cog`를 사용하면 코드를 모듈화하고 기능을 논리적으로 분리할 수 있습니다. 이를 통해 코드의 가독성이 향상되고 유지 관리가 용이해집니다. 예를 들어, 각 Cog는 특정 기능 또는 목적에 대응하며, 필요할 때 Cog를 추가하거나 제거하여 봇의 기능을 조정할 수 있습니다. 또한, 여러 명의 개발자가 동시에 작업할 때 각자의 Cog를 관리하고 개발할 수 있으므로 협업이 용이합니다.
-
-<br>
-
 ## 앱(봇) 생성
 
 우선 [디스코드 개발자 포털](https://discord.com/developers/applications)에 들어가서 새로운 애플리케이션(Bot)을 생성해주도록 하자.  
@@ -96,6 +90,27 @@ discord.errors.PrivilegedIntentsRequired: Shard ID None is requesting privileged
 
 # 봇 개발하기
 
+`Cog`를 적극적으로 활용하여 봇을 구현해볼 것이다.
+
+<br>
+
+<div style="border: 2px solid black; padding: 10px; border-radius: 5px;">
+<b>Cog가 뭔데?</b>
+
+`Cog`를 사용하면 코드를 모듈화하고 기능을 논리적으로 분리할 수 있습니다.
+
+이를 통해 코드의 가독성이 향상되고 유지 관리가 용이해집니다. 
+
+예를 들어, 각 Cog는 특정 기능 또는 목적에 대응하며, 
+
+필요할 때 Cog를 추가하거나 제거하여 봇의 기능을 조정할 수 있습니다. 
+
+또한, 여러 명의 개발자가 동시에 작업할 때 각자의 Cog를 관리하고 개발할 수 있으므로 협업이 용이합니다.
+</div>
+
+<br>
+<br>
+
 아래 명령어를 실행하여 nextcord를 설치해주자.
 ```shell
 pip install nextcord==2.6.0
@@ -108,8 +123,6 @@ pip install nextcord==2.6.0
 
 변경된 메소드들이 있는지 확인해보도록 하자.
 
-
-<br>
 <br>
 
 ## 코드
