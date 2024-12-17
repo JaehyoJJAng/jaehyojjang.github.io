@@ -1,5 +1,5 @@
 ---
-title: "[Python] 디스코드 봇 - Cog로 코드를 모듈화하기 (nextcord)"
+title: "[Python] nextcord로 디스코드(Discord) 봇 구현하기"
 date: "2024-01-19"
 description: "Python"
 section: "지식 공유"
@@ -9,42 +9,115 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 --- 
 
-# ◾️ 개요
+# 개요
+
+![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/589b8271-cc6c-4140-965c-9610676dfed0)  
+
+`discord.py`의 포크 버전인 `nextcord`를 사용하여 디스코드 봇을 구현하는 방법에 대해서 기록해보려고 한다.
+
+<br>
+
+
+# 사전 준비
+
+디스코드 봇을 원활하게 활성화하기 위해서는 몇 가지의 사전 준비 작업이 필요하다!
+
+아래 단계들을 차근차근 따라하여 사전 준비를 완료해보자.
+
+<br>
+
+## 
 
 `Cog`를 사용하면 코드를 모듈화하고 기능을 논리적으로 분리할 수 있습니다. 이를 통해 코드의 가독성이 향상되고 유지 관리가 용이해집니다. 예를 들어, 각 Cog는 특정 기능 또는 목적에 대응하며, 필요할 때 Cog를 추가하거나 제거하여 봇의 기능을 조정할 수 있습니다. 또한, 여러 명의 개발자가 동시에 작업할 때 각자의 Cog를 관리하고 개발할 수 있으므로 협업이 용이합니다.
 
 <br>
 
-# ◾️ 앱(봇) 생성
+## 앱(봇) 생성
 
-다음 게시글 참고 👉 [디스코드 봇 구현하기 - WTT Devlog](https://jaehyojjang.dev/python/discord-bot/#%EF%B8%8F-앱봇-생성)
+우선 [디스코드 개발자 포털](https://discord.com/developers/applications)에 들어가서 새로운 애플리케이션(Bot)을 생성해주도록 하자.  
+(디스코드 가입이 되어있지 않다면 [가입](https://discord.com/login) 먼저)  
+![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/1670817a-40cb-4508-b1bd-ea2c7aa3fc72)
 
 <br>
 
-# ◾️ 봇 개발하기
+## 토큰 발급
 
-아래 패키지 사전 설치
+애플리케이션을 생성하였다면 해당 애플리케이션의 토큰을 발급 받아야한다.  
+아래의 사진과 같이 해당 앱의 설정 - 봇 메뉴에서 'Reset Token'을 실행하여 토큰을 얻도록 하자.  
+![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/26b498ed-7a2c-4f0a-b374-6562fc34088c)
+
+> 💥 해당 토큰은 절대로 외부에 공유하지 않도록 하고, 노출되었다면 'Reset Token'으로 재갱신 해주도록 하자.
+
+<br>
+
+## 권한 부여
+
+Bot이 메시지 콘텐츠를 수신하기 위해 권한 설정이 필요하다. 
+
+Privileged Gateway Intents 영역에 **MESSAGE CONTENT INTENT**를 활성화하고 [Save Changes]를 클릭하자.  
+![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/37c931ef-9c95-41f0-90e7-893528274f21)  
+Discord Privileged Gateway Intents는 Bot과 Application이 특정 민감한 데이터 및 기능에 액세스 할 수 있도록 허용하는 권한 시스템이다. 
+
+<br>
+
+Gateway Intents 시스템은 2018년 Discord에서 도입했으며  Bot과 Application에서 명시적으로 요청하지 않는 한 특정 데이터 및 이벤트에 대한 액세스를 제한하여 서버 성능을 개선하고 사용자 개인 정보를 보호하도록 설계되었다.
+
+Gateway Intent에는 "privileged"과 "unprivileged" 두 가지 유형이 존재한다. 
+
+privileged에는 서버 구성원 존재 및 구성원 데이터가 포함되며 unprivileged에는 비구성원 데이터 및 이벤트가 포함된다. 
+
+기본적으로 Discord Bot은 privileged에 액세스 할 수 없으며 Discord 개발자 포털을 통해 명시적으로 액세스를 요청해야 가능하다.  
 ```shell
-pip install -r requirements.txt
-```
+discord.errors.PrivilegedIntentsRequired: Shard ID None is requesting privileged intents that have not been explicitly enabled in the developer portal. It is recommended to go to https://discord.com/developers/applications/ and explicitly enable the privileged intents within your application's page. If this is not possible, then consider disabling the privileged intents instead.
+```  
+만약 위와 같은 오류 메시지가 나왔다면 권한 설정이 필요하므로, 위 과정을 실시해주도록 하자.
 
 <br>
 
-requirements.txt
+## 봇 초대하기
+
+방금 생성한 봇을 내 채널에 초대해보자.
+
+초대할 앱의 설정 - OAuth2 - URL Generator 메뉴에서 'bot'을 선택하자.
+
+개발할 bot에 필요한 기능들을 체크하고, 화면 하단에 보이는 GENERATED URL을 복사하여 브라우저에서 실행해주자. 그러면 봇을 초대할 디스코드 서버를 선택할 수 있다.  
+![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/e9d49bf9-9392-4e5c-842f-8b74a7573f73)  
+![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/6a308625-22c9-43f0-ba5c-1bad1d6aaa5b)  
+![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/72661969-1c27-4f26-97ce-986d25690eb4)
+
+<br>
+
+연결이 완료되었다.  
+![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/22df51ea-e943-4d78-a210-45b45dba1b36)
+
+<br>
+
+# 봇 개발하기
+
+아래 명령어를 실행하여 nextcord를 설치해주자.
 ```shell
-nextcord==2.6.0
-```
+pip install nextcord==2.6.0
+```  
+본인의 경우 `nextcord` 패키지의 버전을 `2.6.0`으로 명시하였지만, 최신 버전을 사용해도 크게 달라지는건 없어보인다.
 
 <br>
 
-## ▪️ 코드
+하지만 따라오는데 문제가 생겼다면 [Nextcord Official Document](https://docs.nextcord.dev/en/stable/)를 참고하여 
+
+변경된 메소드들이 있는지 확인해보도록 하자.
+
+
+<br>
+<br>
+
+## 코드
 
 - next API 공식 문서
   - [https://docs.nextcord.dev/en/stable/api.html](https://docs.nextcord.dev/en/stable/api.html)
 
 <br>
 
-{% include codeHeader.html name="main.py" %}
+**main.py**
 ```python
 import nextcord
 from nextcord.ext import commands
@@ -108,7 +181,9 @@ if __name__ == '__main__':
 
 간단한 예시로 'hey'라고 전송하면 'hello'가 응답오도록 `cogs/hello.py`에 해당 로직을 구현해보자.  
 
-cogs/hello.py
+<br>
+
+**cogs/hello.py**
 ```python
 from nextcord.ext import commands, tasks
 import nextcord
@@ -129,13 +204,13 @@ def setup(bot:commands.Bot):
 <br>
 
 
-### • slash_command
+### slash_command
 
 - `slash_command`: 슬래시 커맨드를 사용하면 위의 [HelloCog 예제](#▪️-코드)처럼 사용자가 일일이 명령어를 기억하지 않아도 된다.
 
 <br>
 
-cogs/example.py
+**cogs/example.py**
 ```python
 from nextcord.ext import commands
 import nextcord
@@ -235,13 +310,13 @@ def setup(bot:commands.Bot):
 
 <br>
 
-### • embed
+### embed
 
 - nextcord에서 자체적으로 지원하는 embed를 사용해보자.
 
 <br>
 
-{% include codeHeader.html name="cogs/embed.py" %}
+**cogs/embed.py**
 ```python
 import nextcord
 from nextcord.ext import commands
@@ -262,13 +337,13 @@ class HelloCog(commands.Cog):
 
 <br>
 
-### • tasks
+### tasks
 
 - 매 시간마다 함수가 동작하도록 task를 등록해보자.
 
 <br>
 
-cogs/tasks.py
+**cogs/tasks.py**
 ```python
 from nextcord.ext import commands, tasks
 import nextcord
@@ -297,11 +372,12 @@ class HelloCog(commands.Cog):
 def setup(bot:commands.Bot):
     bot.add_cog(ShowPlayersCog(bot))
 ```  
-특정 채널에 10분마다 embed 메시지가 전송됨.
+특정 채널에 10분마다 embed 메시지가 전송된다.
 
 <br>
+<br>
 
-### • ActivityType
+### ActivityType
 
 봇의 활동 상태또한 지정 가능하다.
 ```python
@@ -340,7 +416,7 @@ if __name__ == '__main__':
 
 <br>
 
-## ‣ nextcord.ui.View
+## nextcord.ui.View
 
 - 버튼형 UI 생성 방법
 
@@ -364,7 +440,6 @@ class ButtonView(nextcord.ui.View):
         await asyncio.sleep(10)
         await message.delete()
 ```
-
 
 **코드 설명**
 
@@ -426,7 +501,7 @@ class ButtonView(nextcord.ui.View):
 
 <br>
 
-### • 상호작용 실패 문제
+### 상호작용 실패 문제
 
 - [https://github.com/Rapptz/discord.py/blob/master/examples/views/persistent.py](https://github.com/Rapptz/discord.py/blob/master/examples/views/persistent.py)
 - [https://stackoverflow.com/questions/72312099/discord-py-button-responses-interaction-failed-after-a-certain-time](https://stackoverflow.com/questions/72312099/discord-py-button-responses-interaction-failed-after-a-certain-time)
@@ -463,7 +538,7 @@ class ButtonView(nextcord.ui.View):
 
 <br>
 
-## ‣ ephemeral
+## ephemeral
 
 `ephemeral=True` 이는 메시지가 특정 사용자에게만 보이고 다른 사용자에게는 보이지 않도록 하는 옵션이다. (나에게만 보이기)  
 ```python
@@ -472,7 +547,7 @@ message = await interaction.response.send_message(embed=embed, ephemeral=True)
 
 <br>
 
-## ‣ delete_after
+## delete_after
 
 `delete_after` 옵션은 Nextcord에서 메시지를 특정 시간이 지난 후 자동으로 삭제되도록 하는 옵션이다.
 
@@ -483,3 +558,36 @@ message = await interaction.response.send_message(embed=embed, ephemeral=True)
 message = await interaction.response.send_message(embed=embed, delete_after=10)
 ```  
 이 예시에서는 임베드된 메시지가 전송된 후 10초 후에 자동으로 삭제된다.
+
+
+<br>
+<br>
+
+# 채널 ID 확인 방법
+
+Discord 채널 ID는 디스코드 서버 각 채널에 할당되는 고유 식별값이다. 
+
+Discord를 이용하는데에는 채널 ID를 몰라도 문제될 게 없지만,
+
+다양한 API 사용이나 명령, Bot 활용 등을 위해서는 필요할 수 있다.
+
+해당 챕터에서는 디스코드에서 채널 ID를 찾는 방법에 대해서 간단하게 설명해보겠다.
+
+<br>
+
+**1. 개발자 모드 활성화**  
+
+먼저 개발자 모드가 활성화되어 있는지 확인이 필요하다. 사용자 설정을 클릭해보자.  
+![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/d8696522-9a63-4a27-a8a7-c63e972ecbbb)
+
+<br>
+
+비활성화 상태라면 고급 -> 개발자 모드를 클릭하여 활성화해주자.  
+![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/750a3059-60f1-401f-9912-39e1278fd12d)
+
+<br>
+
+**2. 채널 ID 복사**  
+
+다시 서버로 돌아와서 원하는 채널을 마우스 우클릭 후 메뉴에서 "ID 복사하기"를 클릭하자. 이제 필요한 곳에 붙여넣기를 하면된다.  
+![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/f18ae3d5-70f7-460f-8270-37452b20f8d0)
