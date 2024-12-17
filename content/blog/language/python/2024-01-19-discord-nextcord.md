@@ -6,6 +6,8 @@ section: "지식 공유"
 category: "Python"
 tags:
   - Python
+  - nextcord
+  - discord
 thumbnailImg: "./thumbnail.webp"
 --- 
 
