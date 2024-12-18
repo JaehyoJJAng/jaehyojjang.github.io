@@ -15,7 +15,7 @@ thumbnailImg: "./thumbnail.webp"
 
 ![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/589b8271-cc6c-4140-965c-9610676dfed0)  
 
-`discord.py`의 포크 버전인 `nextcord`를 사용하여 디스코드 봇을 구현하는 방법에 대해서 기록해보려고 한다.
+`discord.py`를 사용하여 디스코드 봇을 구현하는 방법에 대해서 기록해보려고 한다.
 
 <br>
 
