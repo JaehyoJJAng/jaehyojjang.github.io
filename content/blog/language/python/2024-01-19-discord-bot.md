@@ -677,7 +677,37 @@ async def setup(bot: commands.Bot):
 
 <br>
 
-## 7. 채널 메시지 삭제하기
+### 테스트
+
+코드를 실행하고 디스코드로 이동하여 `CTRL` + `R`을 클릭해 디스코드를 새로고침 해주자.  
+![form](https://github.com/user-attachments/assets/609bfd91-59a0-46a8-b677-401f5beb85b5)
+
+
+<br>
+
+## 7. Ephemeral 메시지: 개인 메시지 보내기
+
+`ephemeral` 옵션으로 특정 사용자에게만 보이는 비공개 메시지를 전송할 수 있다.  
+```python
+@discord.app_commands.command(name="secret")
+async def secret_message(interaction: discord.Interaction):
+    await interaction.response.send_message("이 메시지는 당신에게만 보입니다.", ephemeral=True)
+```
+
+<br>
+
+## 8. 자동 삭제 메시지: delete_after
+
+`delete_after` 옵션을 사용하면 메시지를 일정 시간 후 자동으로 삭제할 수 있다.
+```python
+@commands.command(name="tempmsg")
+async def temp_message(ctx):
+    await ctx.send("이 메시지는 5초 후에 삭제됩니다.", delete_after=5)
+```
+
+<br>
+
+## 9. 채널 메시지 삭제하기
 
 채널에 전송된 메시지를 삭제하려면 `discord.message.Message` 객체를 가져와 `delete()` 메소드로 삭제해주면 된다.
 
@@ -724,36 +754,6 @@ class Button(commands.Cog):
 # Cog 등록 함수
 async def setup(bot: commands.Bot):
     await bot.add_cog(Button(bot=bot))
-```
-
-<br>
-
-### 테스트
-
-코드를 실행하고 디스코드로 이동하여 `CTRL` + `R`을 클릭해 디스코드를 새로고침 해주자.  
-![form](https://github.com/user-attachments/assets/609bfd91-59a0-46a8-b677-401f5beb85b5)
-
-
-<br>
-
-## 7. Ephemeral 메시지: 개인 메시지 보내기
-
-`ephemeral` 옵션으로 특정 사용자에게만 보이는 비공개 메시지를 전송할 수 있다.  
-```python
-@discord.app_commands.command(name="secret")
-async def secret_message(interaction: discord.Interaction):
-    await interaction.response.send_message("이 메시지는 당신에게만 보입니다.", ephemeral=True)
-```
-
-<br>
-
-## 8. 자동 삭제 메시지: delete_after
-
-`delete_after` 옵션을 사용하면 메시지를 일정 시간 후 자동으로 삭제할 수 있다.
-```python
-@commands.command(name="tempmsg")
-async def temp_message(ctx):
-    await ctx.send("이 메시지는 5초 후에 삭제됩니다.", delete_after=5)
 ```
 
 <br>
