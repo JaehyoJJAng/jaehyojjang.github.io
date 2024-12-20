@@ -381,7 +381,7 @@ class SlashCommand(commands.Cog):
 
     @commands.Cog.listener()
     async def on_ready(self) -> None:
-        print("SlashCommand is going ...")
+        print(f"{self.__class__.__name__} Cog is ready.")
 
     @app_commands.command(
         name="sayhello", description="사용자에게 인사를 건네는 명령어입니다!"
@@ -440,7 +440,7 @@ class EmbedCommand(commands.Cog):
 
     @commands.Cog.listener()
     async def on_ready(self) -> None:
-        print("EmbedCommand is going ...")
+        print(f"{self.__class__.__name__} Cog is ready.")
 
     @app_commands.command(
         name="embed", description="embed를 테스트하기 위한 명령어입니다."
@@ -497,11 +497,11 @@ class TaskCommand(commands.Cog):
 
     @commands.Cog.listener()
     async def on_ready(self) -> None:
-        print("TaskCommand is going ...")
+        print(f"{self.__class__.__name__} Cog is ready.")
 
     @tasks.loop(seconds=10)
     async def test_task(self) -> None:
-        channel_id: int = 1318463038453452800
+        channel_id: int = 0
         channel = self.bot.get_channel(channel_id)
         if channel:
             await channel.send("10초마다 실행되는 작업이에요~")
@@ -598,7 +598,9 @@ class ButtonSet(commands.Cog):
 
     @commands.Cog.listener()
     async def on_ready(self) -> None:
-        channel_id: int = 1318463038453452800
+        print(f"{self.__class__.__name__} Cog is ready.")
+
+        channel_id: int = 0
         channel = self.bot.get_channel(channel_id)
         if channel:
             await channel.send("버튼을 클릭해보세요.", view=ButtonView())
@@ -659,7 +661,7 @@ class FormCommand(commands.Cog):
 
     @commands.Cog.listener()
     async def on_ready(self) -> None:
-        print("FormCommand is going ...")
+        print(f"{self.__class__.__name__} Cog is ready.")
 
     @app_commands.command(
         name="form", description="Form를 테스트하기 위한 명령어입니다."
@@ -671,6 +673,57 @@ class FormCommand(commands.Cog):
 # Cog 등록 함수
 async def setup(bot: commands.Bot):
     await bot.add_cog(FormCommand(bot=bot))
+```
+
+<br>
+
+## 7. 채널 메시지 삭제하기
+
+채널에 전송된 메시지를 삭제하려면 `discord.message.Message` 객체를 가져와 `delete()` 메소드로 삭제해주면 된다.
+
+`cogs` 디렉토리 하위에 `channel_message_delete.py` 라는 파일을 생성한 후, 코드를 작성해보자.
+
+<br>
+
+아래 코드는 `channel_id`에 지정한 채널 ID를 가진 채널에서 전송된 메시지 중 최대 3개를 삭제하는 코드이다.
+
+<br>
+
+**cogs/channel_message_delete.py**
+
+```python
+class Button(commands.Cog):
+    def __init__(self, bot: commands.Bot):
+        super().__init__()
+        self.bot = bot
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        print(f"{self.__class__.__name__} Cog is ready.")
+        channel_id: int = 0
+
+        # 체널 가져오기
+        channel = self.bot.get_channel(channel_id)
+
+        # 채널 메시지 전송하기
+        if channel:
+            # 채널의 최근 메시지 삭제하기
+            try:
+                async for message in channel.history(limit=3):
+                    await message.delete()
+            except discord.Forbidden:
+                print("Bot lacks permission to delete message.")
+            except discord.HTTPException as e:
+                print(f"Failed to delete message: {e}")
+
+            # 메시지 전송
+            await channel.send("거래소 관련 채널입니다.", view=MarketButtonView())
+        else:
+            print(f"{self.__class__.__name__}: Channel Error")
+
+# Cog 등록 함수
+async def setup(bot: commands.Bot):
+    await bot.add_cog(Button(bot=bot))
 ```
 
 <br>
