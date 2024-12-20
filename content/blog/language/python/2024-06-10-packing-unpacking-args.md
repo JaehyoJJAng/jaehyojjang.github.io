@@ -7,8 +7,8 @@ category: "Python"
 tags:
   - packing
   - unpacking
-  - *args
-  - **kwargs
+  - "*args"
+  - "**kwargs"
   - 매개변수
 thumbnailImg: "./thumbnail.webp"
 ---
@@ -266,7 +266,7 @@ print(multiply(**data))  # 200
 
 <br>
 
-## 예제
+**예제**
 
 ```python
 def example(a, b, *args, **kwargs):
@@ -286,7 +286,6 @@ example(1, 2, 3, 4, 5, name="Alice", age=30)
 - `**kwargs`: 추가 키워드 인수는 딕셔너리로 묶인다.
 
 <br>
-
 
 # Packing과 Unpacking을 혼합하여 사용하기
 
