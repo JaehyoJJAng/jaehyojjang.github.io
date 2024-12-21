@@ -207,3 +207,36 @@ class SelectView(View):
 ### 테스트
 
 ![discord-example5](https://github.com/user-attachments/assets/6ae297fb-3b19-463b-b9ce-41b2b31fdb34)
+
+<br>
+
+## 4. 실행
+
+`cogs` 디렉토리 하위에 `dynamic-combobox.py` 라는 파일을 생성해주고 지금까지 작성한 코드들을 붙여넣은 후, 
+
+마지막에 아래 코드를 추가한다.
+```python
+class Alert(commands.Cog):
+    def __init__(self, bot: commands.Bot):
+        super().__init__()
+        self.bot = bot
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        print(f"{self.__class__.__name__} Cog is ready.")
+        channel_id: int = <YOUR CHANNEL ID>
+        channel = self.bot.get_channel(channel_id)
+        if channel:
+            await channel.send(
+                "알림 등록을 시작하려면 아래 버튼을 클릭하세요.", view=AlertView()
+            )
+
+# Cog 등록 함수
+async def setup(bot: commands.Bot):
+    await bot.add_cog(Alert(bot=bot))
+```
+
+<br>
+
+`bot.py` 파일 작성 방법은 다음 게시글을 참고하면 된다.  
+[기본적인 Discord 봇 구조 - jaehyojjang.dev](https://jaehyojjang.dev/language/python/2024-09-17-discord-bot/#%EA%B8%B0%EB%B3%B8%EC%A0%81%EC%9D%B8-discord-%EB%B4%87-%EA%B5%AC%EC%A1%B0)
