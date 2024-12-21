@@ -1,6 +1,6 @@
 ---
 title: "[Python] 디스코드(Discord) 문의 기능 구현하기"
-date: "2024-01-21"
+date: "2024-09-19"
 description: "Python"
 section: "지식 공유"
 category: "Python"

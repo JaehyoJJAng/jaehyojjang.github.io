@@ -1,6 +1,6 @@
 ---
 title: "[Python] 디스코드 웹훅(webhook)으로 간단한 메시지 보내보기"
-date: "2024-01-13"
+date: "2024-09-16"
 description: "Python"
 section: "지식 공유"
 category: "Python"

@@ -1,6 +1,6 @@
 ---
 title: "[Python] 디스코드(Discord) 버튼 타임아웃(timeout) 해결하기"
-date: "2024-01-20"
+date: "2024-09-18"
 description: "Python"
 section: "지식 공유"
 category: "Python"
