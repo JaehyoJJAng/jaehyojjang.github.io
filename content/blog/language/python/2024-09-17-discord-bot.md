@@ -758,6 +758,72 @@ async def setup(bot: commands.Bot):
 
 <br>
 
+## 10. 응답 지연 해결하기 - Interaction.response.defer()
+
+- [https://discordpy.readthedocs.io/en/stable/interactions/api.html#discord.InteractionResponse.defer](https://discordpy.readthedocs.io/en/stable/interactions/api.html#discord.InteractionResponse.defer)
+
+<br>
+
+`Interaction.response.defer()`는 디스코드 상호작용(Interaction)의 응답을 지연(defer)시키는 메서드이다.
+
+특정 명령어 처리에 시간이 걸릴 경우, Discord는 3초 내에 응답을 받지 못하면 에러를 반환한다.
+
+이를 방지하기 위해 응답을 미리 지연 처리하고, 이후에 결과를 제공할 수 있도록 설계된 것이 바로 `defer()`이다.
+
+<br>
+
+`cogs` 디렉토리 하위에 `test_defer` 라는 파일을 생성한 후, 코드를 작성해보자.
+
+<br>
+
+아래 코드는 `Interaction.respons.defer()`를 활용한 간단한 예시 코드이다.
+
+<br>
+
+**cogs/test_defer.py**
+```python
+import discord
+from discord.ext import commands
+from discord import app_commands
+
+class SlashCommand(commands.Cog):
+    def __init__(self, bot: commands.Bot) -> None:
+        super().__init__()
+        self.bot = bot
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        print(f"{self.__class__.__name__} Cog is ready.")
+
+    @app_commands.command(
+        name="longtask", description="defer 테스트를 위한 명령어입니다."
+    )
+    async def long_task(self, interaction: discord.Interaction):
+        # 응답 지연
+        await interaction.response.defer()
+
+        # 시간이 걸리는 작업 수행
+        import time
+        time.sleep(5)
+
+        # 최종 결과 응답
+        await interaction.followup.send("작업 완료!")
+
+# Cog 등록 함수
+async def setup(bot: commands.Bot):
+    await bot.add_cog(SlashCommand(bot=bot))
+```
+
+<br>
+
+**참고 사항**
+
+- **1. `defer()` 호출 후 추가 응답 필수**: `defer()`는 응답을 지연시키기만 하며, 이후 `followup.send()` 또는 `edit_original_response()` 등으로 최종 응답을 제공해야 한다.
+- **2. 3초 이내 호출 필요**: `defer()`는 Interaction 이벤트 발생 후 3초 이내에 호출해야 Discord의 응답 제한 준수가 가능하다.
+
+
+<br>
+
 # 매개변수 타입힌트 (TypeHint) 지정하기
 
 코드를 작성하다보면 매개변수들의 타입힌트(Typehint)을 지정하지 않아서 자동완성이 되지 않는 불편한 상황을 겪을 수 있다.
