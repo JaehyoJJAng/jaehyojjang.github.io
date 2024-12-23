@@ -1,5 +1,5 @@
 ---
-title: "[Shell Script] 게임(Palworld) 서버 셸 스크립트로 관리하기"
+title: "[Shell Script] 팰월드(Palworld) 서버 쉘 스크립트(Shell script)로 관리하기"
 date: "2024-01-24"
 description: "Shell Script"
 section: "지식 공유"
@@ -381,6 +381,63 @@ fi
 
 <br>
 
+## 접속 중인 유저 확인하는 스크립트
+
+도커 컨테이너에서 `rcon-cli ShowPlayers` 명령을 실행하여 현재 접속 중인 유저의 `name`만 추출하고,
+
+이를 디스코드 웹훅을 통해 접속자 정보를 보내는 쉘 스크립트이다.
+
+<br>
+
+palworld_check_user.sh
+```shell
+#!/bin/bash
+
+# Docker 컨테이너 이름
+CONTAINER_NAME="palworld-server"
+
+# Discord Webhook URL
+DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/your_webhook_url_here"
+
+# rcon-cli 명령 실행
+PLAYER_LIST=$(docker exec -it $CONTAINER_NAME rcon-cli ShowPlayers)
+
+# 접속 중인 유저의 name 추출
+PLAYER_NAMES=$(echo "$PLAYER_LIST" | awk -F'|' 'NR>2 && $2 != "" {print $2}' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+
+# 접속 중인 유저 수 계산
+PLAYER_COUNT=$(echo "$PLAYER_NAMES" | grep -c .)
+
+# 유저 목록 포맷
+if [ "$PLAYER_COUNT" -eq 0 ]; then
+    EMBED_DESCRIPTION="현재 접속 중인 유저가 없습니다."
+else
+    FORMATTED_NAMES=$(echo "$PLAYER_NAMES" | nl -w 2 -s '. ')
+    EMBED_DESCRIPTION="현재 접속 중인 유저: **$PLAYER_COUNT명**\n\n\`\`\`\n$FORMATTED_NAMES\n\`\`\`"
+fi
+
+# Embed JSON 데이터 생성
+EMBED_JSON=$(cat <<EOF
+{
+    "embeds": [
+        {
+            "title": "Palworld Server 접속 정보",
+            "description": "$EMBED_DESCRIPTION",
+            "color": 3066993
+        }
+    ]
+}
+EOF
+)
+
+# Discord 웹훅으로 메시지 전송
+curl -H "Content-Type: application/json" \
+     -d "$EMBED_JSON" \
+     $DISCORD_WEBHOOK_URL
+```
+
+<br>
+
 ## 함수로 분리
 
 - [백업](#▪️-백업-스크립트), [리소스 체크](#▪️-리소스-체크-스크립트), [알림](#▪️-알림-스크립트), [재부팅](#▪️-재부팅-스크립트) 스크립트들을 함수 단위로 기능을 분리시켜 하나의 스크립트 파일로 만들어보도록 하자.
@@ -395,7 +452,7 @@ fi
 HOST='master'
 #
 
-#### 알림 스크립트
+#### 알림 함수
 alarm() {
     if [[ ${#} -ne 2 ]]; then
         clear
@@ -492,7 +549,7 @@ resource_check() {
 }
 ####
 
-#### 재부팅 스크립트
+#### 재부팅 함수
 reboot() {
     YAML_FILE="/home/$HOST/palworld/docker-compose.yaml"
     CONTAINER_NAME="palworld-server"
@@ -532,6 +589,48 @@ reboot() {
 }
 ####
 
+#### 현재 접속 중인 유저 체크하는 함수
+checkUser() {
+    # Discord Webhook URL
+    DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/your_webhook_url_here"
+
+    # rcon-cli 명령 실행
+    PLAYER_LIST=$(docker exec -it $CONTAINER_NAME rcon-cli ShowPlayers)
+
+    # 접속 중인 유저의 name 추출
+    PLAYER_NAMES=$(echo "$PLAYER_LIST" | awk -F'|' 'NR>2 && $2 != "" {print $2}' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+
+    # 접속 중인 유저 수 계산
+    PLAYER_COUNT=$(echo "$PLAYER_NAMES" | grep -c .)
+
+    # 유저 목록 포맷
+    if [ "$PLAYER_COUNT" -eq 0 ]; then
+        EMBED_DESCRIPTION="현재 접속 중인 유저가 없습니다."
+    else
+        FORMATTED_NAMES=$(echo "$PLAYER_NAMES" | nl -w 2 -s '. ')
+        EMBED_DESCRIPTION="현재 접속 중인 유저: **$PLAYER_COUNT명**\n\n\`\`\`\n$FORMATTED_NAMES\n\`\`\`"
+    fi
+
+    # Embed JSON 데이터 생성
+    EMBED_JSON=$(cat <<EOF
+    {
+        "embeds": [
+            {
+                "title": "Palworld Server 접속 정보",
+                "description": "$EMBED_DESCRIPTION",
+                "color": 3066993
+            }
+        ]
+    }
+EOF
+)
+    # Discord 웹훅으로 메시지 전송
+    curl -H "Content-Type: application/json" \
+        -d "$EMBED_JSON" \
+        $DISCORD_WEBHOOK_URL
+}
+####
+
 # man logic to call functions based on passed argument
 case "$1" in
     backup)
@@ -543,8 +642,11 @@ case "$1" in
     restart)
         reboot
         ;;
+    checkUser)
+        checkUser
+        ;;
     *)
-        echo -e "$0 {backup|resource|restart}"
+        echo -e "$0 {backup|resource|restart|checkUser}"
         exit 1
         ;;
 esac
