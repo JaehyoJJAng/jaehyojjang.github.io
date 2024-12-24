@@ -1,5 +1,5 @@
 ---
-title: "[Shell Script] 디스코드 웹 훅(web hook)으로 서버 자원 알림 받기"
+title: "[Shell Script] 디스코드(discord) 웹훅(webhook)으로 서버 자원 알림 받기"
 date: "2024-01-22"
 description: "Shell Script"
 section: "지식 공유"
