@@ -214,7 +214,7 @@ services:
       - "81:81"
       - "443:443"
       # Add any other Stream port you want to expose
-      - "11911:11911"
+      - "11911:11911/udp"
 ```
 
 <br>
