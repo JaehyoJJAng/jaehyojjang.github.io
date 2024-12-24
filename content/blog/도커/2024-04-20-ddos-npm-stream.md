@@ -1,6 +1,6 @@
 ---
-title:  "[Docker] 홈서버를 DDoS 공격으로부터 보호하기: AWS Lightsail과 Nginx Proxy Manger 활용기"
-date: "2024-02-04"
+title:  "[Docker] 게임 서버 디도스(DDoS) 예방 캠페인 - NPM(Nginx Proxy Manger)의 Stream 기능 활용기"
+date: "2024-04-20"
 description: ""
 section: "지식 공유"
 category: "도커"
@@ -11,13 +11,18 @@ thumbnailImg: "./thumbnail.webp"
 
 # 개요
 
-이번 게시글에서는 홈서버에서 게임 서버를 운영하면서 겪은 DDoS 공격 문제와 이를 해결하기 위해 AWS Lightsail과 Nginx Proxy Manager를 활용한 경험을 기록해보려고 한다.
+이번 게시글에서는 홈서버에서 게임 서버를 운영하면서 겪은 DDoS 공격 문제와 이를 해결하기 위해 `AWS Lightsail`과 NPM(`Nginx Proxy Manager`)를 활용한 경험을 기록해보려고 한다.
+
+<br>
+<br>
 
 # 문제 상황
 
 최근 홈서버에서 게임 서버를 운영하던 중 빈번한 DDoS 공격으로 인해 서버 접속이 매우 불안정해지고 서비스 품질이 저하되는 문제가 발생하였다.
 
 직접적인 공격으로부터 홈서버를 보호하기 위해 1차적인 방어책이 필요하다고 판단했다.
+
+<br>
 
 # 해결책
 
@@ -114,6 +119,7 @@ services:
       - "80:80"
       - "81:81"
       - "443:443"
+      # Add any other Stream port you want to expose
     environment:
       - "TZ=Asia/Seoul"
       - "DB_MYSQL_HOST=db"
@@ -158,20 +164,58 @@ docker-compose up -d --build
 
 <br>
 
-## ‣ npm 설정
+## npm 설정
 
-컨테이너 설치가 정상적으로 완료되었다면 Stream을 지정해주기만 하면 된다.
+![image](https://github.com/user-attachments/assets/dea28b75-c9ae-45ab-8e1d-7b69cb6371bd)  
+컨테이너 설치가 정상적으로 완료되었다면 이제 `Stream`을 지정해주기만 하면 된다.
 
-npm의 프록시 기능을 이용해 프록시 서버로 들어온 트래픽을 게임 서버로 보내주는 것이 목적이므로
+<br>
 
-아래와 같이 설정해주도록 하자.
+우리의 목표는 npm의 `Stream` 기능을 이용하여 
 
-- Stream udp forwarding On
-- incomming port 지정
+NPM 서버의 `Incomming Port`로 들어온 트래픽을 게임 서버로 보내주는 것이기 때문에
+
+다음과 같이 설정해주도록 하자.
+
+<br>
+
+- Incomming Port
+  - 외부에서 들어오는 포트
 - Forward host 지정
+  - 목적지 IP 주소
   - 본인의 경우 홈 공인IP 주소
+- Forwart Port
+  - 목적지 포트
+  - 본인의 경우 운영 중인 게임 서버의 접근 포트가 `25525` 이므로 아래 사진과 같이 입력하였음.
+- UDP Forwarding
+  - 본인의 경우 운영 중인 게임 서버가 UDP로의 접근만 허용하므로 아래 사진과 같이 설정하였음.
 
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/dcadf408-c16c-468d-af02-ff05ea0e8bd1)
+![image](https://github.com/user-attachments/assets/73fd580d-f44b-4148-bf6f-67740f09f0bb)
+
+<br>
+
+그리고 마지막으로 위에서 설정한 `Incomming Port`를 NPM 컨테이너 쪽에서 포트포워딩 해줘야 한다.
+
+<br>
+
+작성했던 npm 서비스의 도커 컴포즈를 아래와 같이 수정해주자.
+```yaml
+services:
+  npm:
+    image: 'jc21/nginx-proxy-manager:latest'
+    depends_on:
+      - "db"
+    restart: always
+    volumes:
+      - "./data:/data"
+      - "./letsencrypt:/etc/letsencrypt"
+    ports:
+      - "80:80"
+      - "81:81"
+      - "443:443"
+      # Add any other Stream port you want to expose
+      - "11911:11911"
+```
 
 <br>
 
