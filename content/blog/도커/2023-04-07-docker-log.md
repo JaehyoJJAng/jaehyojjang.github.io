@@ -1,5 +1,5 @@
 ---
-title:  "[Docker] 도커 로그(log)"
+title:  "[Docker] 도커 로그(log) 알아보기"
 date: "2023-04-06"
 description: "도커 로그"
 section: "지식 공유"
@@ -85,6 +85,61 @@ $ find /var/lib/docker -name "*json.log" 2>/dev/null -exec sh -c "cat {}" \;
 $ docker inspect <container_id> --format {% raw %} "{{.LogPath}}" {% endraw %}
 ```
 
+<br>
+
+## 일반 계정도 로그 파일 읽을 수 있도록 설정하기
+
+도커 디렉토리(`/var/lib/docker`)의 경우 `root` 권한만 접근할 수 있도록 설정되어 있기 때문에,
+
+일반 계정으로 접근하려면 `root` 계정으로 변경하거나 일반 계정에 `sudo`와 같은 권한이 부여되어 있어야 한다.
+
+<br>
+<br>
+
+필자의 경우 컨테이너 데이터를 백업하기 위해서 `/var/lib/docker` 경로에 접근할 수가 있어야 하는데
+
+여기서는 `root` 권한이 아닌 다른 방법을 사용하여 일반 계정도 해당 디렉토리에 접근할 수 있도록 해보려고 한다.
+
+<br>
+
+먼저 `/var/lib/docker`의 소유권을 확인해주자.
+```shell
+ls -ld /var/lib/docker
+
+drwxr-x--- 12 root root 4096 Dec 24 14:13 /var/lib/docker
+```  
+여기서 그룹 소유권이 `root`로 되어 있을거다.
+
+<br>
+
+아래 명령어를 실행해 그룹 소유권을 `root`가 아닌 `docker`로 변경해주자.
+```shell
+sudo chown -R :docker /var/lib/docker
+```
+
+<br>
+
+그리고 현재 계정(유저)를 `docker` 그룹에 소속시켜주면 된다.
+```shell
+sudo usermod -aG docker $USER
+```
+
+<br>
+
+그리고 보면 `/var/lib/docker` 디렉토리의 권한을 보면
+```shell
+drwx--x--- 12 root root 4096 Dec 24 14:13 /var/lib/docker
+```  
+그룹 권한에서 `x`(실행) 권한만 들어가 있는데 여기에 `r`(읽기) 권한을 추가해주도록 하자.
+
+<br>
+
+```shell
+sudo chmod -R g+r /var/lib/docker
+```  
+이렇게 하면 `docker` 그룹에 속한 유저들도 `/var/lib/docker` 하위에 있는 파일, 디렉토리들에 정상 접근이 가능해질거다.
+
+<br>
 <br>
 
 # 로그 용량 제한
