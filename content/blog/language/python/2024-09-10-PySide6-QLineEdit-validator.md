@@ -1,5 +1,5 @@
 ---
-title:  "[Python / GUI] 간단한 동적 UI 구현 (QComboBox.currentIndexChanged)"
+title:  "[Python / GUI] PySide6로 동적 UI 구현하기"
 date: "2024-09-10"
 description: ""
 section: "지식 공유"
