@@ -396,7 +396,75 @@ async def setup(bot: commands.Bot):
 
 <br>
 
-그리고 `bot.py` 메인 모듈 파일에서 명령어를 동기화시켜야 한다.
+특정 채널에서만 `/sayhello` 명령어가 실행 가능하도록 하려면 다음과 같이 코드를 작성하면 된다.
+```python
+import discord
+from discord.ext import commands
+from discord import app_commands
+
+class SlashCommand(commands.Cog):
+    def __init__(self, bot: commands.Bot) -> None:
+        super().__init__()
+        self.bot = bot
+        self.channel_id: int = 000000 # 명령어 사용이 가능한 채널의 채널 ID 입력
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        print(f"{self.__class__.__name__} Cog is ready.")
+
+    @app_commands.command(
+        name="sayhello", description="사용자에게 인사를 건네는 명령어입니다!"
+    )
+    async def say_hello(self, interaction: discord.Interaction):
+        # 특정 채널인지 확인
+        if interaction.channel.id != self.channel_id:
+            await interaction.response.send_message(f"이 명령어는 <#{self.channel_id}> 채널에서만 사용 가능합니다!")
+            return
+        await interaction.response.send_message(f"Hello, {interaction.user.name}!")
+
+# Cog 등록 함수
+async def setup(bot: commands.Bot):
+    await bot.add_cog(SlashCommand(bot=bot))
+```
+
+<br>
+
+또한 어드민 권한이 있는 유저만 `/sayhello` 명령어 사용이 가능하도록 변경하려면 다음과 같이 코드를 작성해주자.
+```python
+import discord
+from discord.ext import commands
+from discord import app_commands
+
+class SlashCommand(commands.Cog):
+    def __init__(self, bot: commands.Bot) -> None:
+        super().__init__()
+        self.bot = bot
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        print(f"{self.__class__.__name__} Cog is ready.")
+
+    @app_commands.command(
+        name="sayhello", description="사용자에게 인사를 건네는 명령어입니다!"
+    )
+    async def say_hello(self, interaction: discord.Interaction):
+        # 어드민 권한 확인
+        if not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message(f"{interaction.user.name} 님은 이 명령어를 사용할 권한이 없습니다!")
+            return
+        await interaction.response.send_message(f"Hello, {interaction.user.name}!")
+
+# Cog 등록 함수
+async def setup(bot: commands.Bot):
+    await bot.add_cog(SlashCommand(bot=bot))
+```
+
+<br>
+<br>
+
+슬래시 명령어에 대한 Cog 작성이 끝났다면,
+
+마지막으로 `bot.py` 메인 모듈 파일에서 명령어를 동기화 할 수 있도록 해야한다.
 ```python
 ...
 # 봇 준비 이벤트
