@@ -460,6 +460,42 @@ async def setup(bot: commands.Bot):
 ```
 
 <br>
+
+명령어에 인자를 받아서 처리하고 싶다면 `@app_commands.command`에 인자를 정의해주면 된다.
+
+예를 들어, 사용자가 `/명령어 <내용>`과 같은 명령어 사용이 가능하게끔 해준다.
+```python
+import discord
+from discord.ext import commands
+from discord import app_commands
+
+class SlashCommand(commands.Cog):
+    def __init__(self, bot: commands.Bot) -> None:
+        super().__init__()
+        self.bot = bot
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        print(f"{self.__class__.__name__} Cog is ready.")
+
+    @app_commands.command(
+        name="sayhello", description="사용자에게 인사를 건네는 명령어입니다!"
+    )
+    @app_commands.describe(content="공지할 점검 내용을 입력하세요.")
+    async def say_hello(self, interaction: discord.Interaction, content: str):
+        # 어드민 권한 확인
+        if not interaction.user.guild_permissions.administrator:
+            await interaction.response.send_message(f"{interaction.user.name} 님은 이 명령어를 사용할 권한이 없습니다!")
+            return
+        await interaction.response.send_message(f"Hello, {interaction.user.name}!\nyour content is: {content}")
+
+# Cog 등록 함수
+async def setup(bot: commands.Bot):
+    await bot.add_cog(SlashCommand(bot=bot))
+```  
+주의할 점으로는 `@app_commands.describe` 데코레이터에서 받는 `content` 매개 변수와 `say_hello` 메소드에서 받는 `content` 매개 변수의 이름이 동일해야 한다.
+
+<br>
 <br>
 
 슬래시 명령어에 대한 Cog 작성이 끝났다면,
@@ -744,6 +780,24 @@ async def setup(bot: commands.Bot):
 ```
 
 <br>
+<br>
+
+만약 `discord.ui.TextInput`에서 여러 줄을 입력할 수 있는 멀티라인을 구현하고 싶다면
+
+`discord.TextStyle.paragraph`를 활용하면 된다.
+```python
+....
+class MyModal(Modal):
+    def __init__(self) -> None:
+        super().__init__(title="Form Test")
+        self.name = TextInput(label="이름", placeholder="당신의 이름을 입력하시오.", style=discord.TextStyle.paragraph)
+        self.age = TextInput(label="나이", placeholder="당신의 나이를 입력하시오.", style=discord.TextStyle.paragraph)
+        self.add_item(self.name)
+        self.add_item(self.age)
+....
+```
+
+<br>
 
 ### 테스트
 
@@ -957,6 +1011,357 @@ class General(commands.Cog):
     ...
 ```
 
+<br>
+
+# 응용 가능한 심화 기능 구현해보기
+
+## 문의(티켓) 생성 기능
+
+서버 멤버들이 직접 문의를 남길 수 있는 티켓 기반의 문의 기능을 구현해보는 기능을 구현해보자.
+
+<br>
+
+이번 심화 챕터에서 구현해보려는 봇의 기능은 다음과 같다.
+
+- **1\. 고객센터 안내 메시지**: "채널권한"이라는 텍스트 채널에 이용 안내 메시지를 표시하고, 사용자가 선택할 수 있는 버튼을 제공한다. 
+- **2. 문의 버튼**: 사용자가 버튼을 클릭하면 개인 티켓 채널이 생성된다.
+- **3. 자동 종료 타이머**: 티켓 채널에서 3분간 활동(메시지)가 없으면 자동으로 채널이 삭제된다.
+- **4. 권한 설정**: 티켓 채널은 해당 사용자와 관리자만 접근이 가능해야 한다.
+
+<br>
+
+**주요 구현 사항**
+
+**1. 봇 설정 및 기본 구조**
+
+`bot.py`를 다음과 같이 작성한다. 
+
+<br>
+
+**bot.py**
+```python
+import os
+import discord
+import sys
+import asyncio
+from discord.ext import commands
+from dotenv import load_dotenv
+
+# 봇의 접두사 설정 (명령어 앞에 사용할 문자열)
+intents = discord.Intents.default()
+intents.messages = True
+intents.message_content = True  # 메시지 내용 접근 권한
+bot: commands.Bot = commands.Bot(command_prefix="/", intents=intents)
+
+
+# 봇 준비 이벤트
+@bot.event
+async def on_ready() -> None:
+    activity = discord.Activity(type=discord.ActivityType.playing, name="Game")
+    await bot.change_presence(status=discord.Status.online, activity=activity)
+    await bot.tree.sync()  # tree 동기화
+
+
+# Cog 로드 함수
+async def load_cogs() -> None:
+    for filename in os.listdir("./cogs"):
+        if filename.endswith(".py"):
+            no_ext_filename, ext = os.path.splitext(filename)
+            await bot.load_extension(
+                name=f"cogs.{no_ext_filename}"
+            )  # 확장자 제외하고 로드
+
+
+# 봇 실행
+load_dotenv(dotenv_path=".env")
+_TOKEN: str = os.getenv("TOKEN")
+
+
+async def main() -> None:
+    async with bot:
+        await load_cogs()  # cog 로드
+        await bot.start(token=_TOKEN)
+
+
+if __name__ == "__main__":
+    # 비동기 메인 실행
+    asyncio.run(main=main())
+```  
+티켓 생성 같은 기능 구현 로직들은 `cogs` 디렉토리 하위에다가 기능에 맞는 `파일이름.py`형식으로 파일을 만들어 진행할거다.
+
+<br>
+<br>
+
+**2. 티켓 생성 버튼 구현**
+
+`cogs` 디렉토리 하위에 `ticket.py` 이라는 파일을 생성하고 다음과 같은 코드를 작성해주자.
+
+<br>
+
+**cogs/ticket.py**
+```python
+class TicketView(View):
+    def __init__(self, bot: commands.Bot) -> None:
+        super().__init__(timeout=None)  # 타임아웃 제거
+        self.bot = bot
+        
+    @discord.ui.button(
+        label="문의하기", style=ButtonStyle.blurple, custom_id="create_ticket"
+    )
+    async def create_ticket(
+        self,
+        interaction: discord.Interaction,
+        button: discord.ui.Button,
+    ) -> None:
+        guild = interaction.guild
+        user = interaction.user
+        
+        # 카테고리 추출
+        category = discord.utils.get(guild.categories, name="고객센터")
+        
+        # 카테고리가 없는 경우 새롭게 생성
+        if not category:
+            category = await guild.create_category("고객센터")
+            
+        # 카테고리에 있는 채널 목록 추출
+        for category_channel in category.channels:
+            # 요청 유저에 대한 티켓이 생성되었는지 분기 작성
+            check_ticket_channel = f"문의-{user.name}"
+            if check_ticket_channel == category_channel.name:
+                await interaction.response.send_message("이미 티켓이 열려 있습니다!", ephemeral=True)
+                return 
+        
+        # 티켓 채널 생성
+        overwirtes = {
+            guild.default_role: discord.PermissionOverwrite(read_messages=False),
+            user: discord.PermissionOverwrite(read_messages=True, send_messages=True),
+        }
+        channel = await guild.create_text_channel(
+            name=f"문의-{user.name}", category=category, overwrites=overwirtes
+        )
+
+        # 티켓 생성 문구 사용자에게 출력해주기
+        await interaction.response.send_message(
+            f"티켓이 생성되었습니다: {channel.mention}", ephemeral=True
+        )
+
+        # 임베드 작성하기
+        problem_embed = discord.Embed(
+            title=f"{user.name} 님의 Ticket이 활성화 되었습니다.",
+            description=(
+                f"**{user.name}님! 안녕하세요, 저희 디스코드 채널에 문의할 내용이 있으신가요?**\n\n"
+            ),
+        )
+        
+        # 임베드 메시지 생성된 채널로 전송하기
+        await channel.send(embed=problem_embed)
+
+        # 자동종료 타이머
+        await self.start_inactivity_timer(channel=channel, user=user)
+        await interaction.response.defer()
+
+    async def start_inactivity_timer(
+        self, channel: discord.channel.TextChannel, user: discord.member.Member
+    ) -> None:
+        try:
+            def check(m):
+                return m.channel == channel and m.author == user
+
+            await self.bot.wait_for("message", check=check, timeout=180.0)
+        except asyncio.TimeoutError:
+            await channel.delete()
+```  
+Button View를 생성하는 `TicketView` 클래스를 작성해주었다.
+
+<br>
+<br>
+
+**3. wait_for / def check(..)**
+
+- [https://discordpy.readthedocs.io/en/stable/api.html#discord.Client.wait_for](https://discordpy.readthedocs.io/en/stable/api.html#discord.Client.wait_for)
+
+<br>
+
+`ticket.py`에서 작성된 `def check(m): ..`는 어떤 상황에서 사용되는 걸까?
+
+<br>
+
+`check` 함수는 위 공식 문서 예제 코드에서도 나와있듯이
+
+`discord.py`의 `wait_for` 메소드에서 사용된다.
+
+이벤트 필터링 역할을 한다고 보면 될 것 같다.
+
+<br>
+
+`check()` 함수는 조건부로 이벤트 처리할 때 유용하다.
+
+예를 들어, 특정 사용자가 특정 채널에서 메시지를 보낼 때만 작업을 수행하도록 설정할 수 있다.
+```python
+@bot.event
+async def on_message(message):
+    if message.content == "!start":
+        await message.channel.send("숫자를 입력해주세요.")
+
+        def check(msg):
+            return msg.author == message.author and msg.channel == message.channel and msg.content.isdigit()
+
+        try:
+            response = await bot.wait_for("message", check=check, timeout=30.0)
+            await message.channel.send(f"입력된 숫자는 {response.content}입니다.")
+        except asyncio.TimeoutError:
+            await message.channel.send("시간 초과되었습니다. 다시 시도해주세요.")
+```  
+해당 예제는 사용자가 `!start` 명령을 입력하면, 숫자 입력을 대기하고, 숫자를 입력하지 않거나 시간이 초과되면 오류 메시지를 반환한다.
+
+<br>
+<br>
+
+**4. Cog 등록**
+
+마지막으로 Cog를 등록해주기 위해서 `ticket.py`에 다음과 같은 코드를 추가해주자.
+```python
+
+class Ticket(commands.Cog):
+    def __init__(self, bot: commands.Bot):
+        super().__init__()
+        self.bot = bot
+
+    @commands.Cog.listener()
+    async def on_ready(self) -> None:
+        print(f"Ticket Command is running ...")
+        channel_id: int = 0000
+        channel = self.bot.get_channel(channel_id)
+        if channel:
+            embed = discord.Embed(
+                title="고객센터 안내",
+                description=(
+                    "- 고객센터 운영 시간은 정해져 있지 않습니다\n"
+                    "- 생성된 채널은 3분 동안 아무런 문의가 없는 경우 무통보 종료됩니다.\n"
+                    "- 문의와 건의가 아닌 폭언과 비아냥은 무통보 차단됩니다.\n"
+                ),
+                color=discord.Color.blue(),
+            )
+            view = TicketView(bot=self.bot)
+            await channel.send(embed=embed, view=view)
+
+
+# Cog 등록 함수
+async def setup(bot: commands.Bot):
+    await bot.add_cog(Ticket(bot=bot))
+```  
+Ticket Cog가 동작할 때 `channel_id`에 명시된 채널로 버튼이 생성될 것이다.
+
+
+<br>
+<br>
+
+# 트러블슈팅
+
+## 버튼 클릭 시 타임아웃(timeout) 문제
+
+`discord.py`에서 `discord.ui.View`를 사용하여 생성된 버튼의 기본 수명은
+
+디폴트로 **3분(180초)** 이다.
+
+그로 인해서 디스코드 봇을 실행하고, 
+
+일정 시간이 지난 다음 버튼을 클릭하면 다음과 같이 "상호작용 실패" 라는 에러가 발생하게 된다.  
+![image](https://github.com/user-attachments/assets/1ef95efa-98bd-4736-8c49-843d9190cd4f)
+
+<br>
+
+관련된 오류 내용은 [https://stackoverflow.com/questions/72312099/discord-py-button-responses-interaction-failed-after-a-certain-time](https://stackoverflow.com/questions/72312099/discord-py-button-responses-interaction-failed-after-a-certain-time)에서 자세하게 확인이 가능하다.
+
+
+<br>
+
+**1. timeout 설정 늘리기**
+
+`discord.ui.View`를 생성할 때 `timeout` 값을 명시적으로 설정해 타임아웃을 해제하거나 연장할 수 있다.
+```python
+import discord
+from discord.ext import commands
+
+class MyView(discord.ui.View):
+    def __init__(self, timeout=600):  # 10분 (600초)으로 설정
+        super().__init__(timeout=timeout)
+
+bot = commands.Bot(command_prefix="!")
+
+@bot.command()
+async def button(ctx):
+    view = MyView()
+    button = discord.ui.Button(label="클릭!", style=discord.ButtonStyle.green)
+
+    async def button_callback(interaction):
+        await interaction.response.send_message("버튼 눌렀음!")
+
+    button.callback = button_callback
+    view.add_item(button)
+    await ctx.send("버튼1", view=view)
+
+bot.run("디스코드봇토큰입력")
+```  
+이렇게 하면 버튼의 수명이 `timeout` 값에 따라 늘어나거나 해제된다.
+
+<br>
+<br>
+
+
+**2. View 재등록**
+
+타임아웃 이후에도 버튼을 계속 사용할 수 있도록, 새로운 View를 만들어 메시지에 업데이트하거나 버튼을 다시 등록해야 한다.
+
+<br>
+
+특정 시간을 간격으로 View를 재등록한다면 다음과 같은 코드를 작성해볼 수 있다.
+```python
+@bot.command()
+async def persistent_button(ctx):
+    view = MyView()
+
+    async def update_view():
+        while True:
+            await asyncio.sleep(300)  # 5분마다 View를 새로고침
+            await ctx.edit(view=MyView())
+
+    button = discord.ui.Button(label="지속 버튼", style=discord.ButtonStyle.blurple)
+
+    async def button_callback(interaction):
+        await interaction.response.send_message("지속 버튼이 눌렸습니다!")
+
+    button.callback = button_callback
+    view.add_item(button)
+    await ctx.send("이 버튼은 지속적으로 작동합니다!", view=view)
+
+    bot.loop.create_task(update_view())
+```
+
+<br>
+
+**3. Persistent View 사용**
+
+만약 봇이 재시작되어도 버튼이 되기를 원한다면 Discord의 `Persistent View` 기능을 사용하면 된다.
+
+이를 위해서는 버튼에 다음과 같이 `custom_id`를 설정해야 한다.
+```python
+class PersistentView(discord.ui.View):
+    def __init__(self):
+        super().__init__(timeout=None)  # 타임아웃 없음
+
+    @discord.ui.button(label="Persistent Button", style=discord.ButtonStyle.green, custom_id="persistent_button")
+    async def persistent_button(self, button: discord.ui.Button, interaction: discord.Interaction):
+        await interaction.response.send_message("이 버튼은 재시작 후에도 유지됩니다!", ephemeral=True)
+
+@bot.event
+async def on_ready():
+    # 봇이 시작되면 View를 등록
+    bot.add_view(PersistentView())
+    print(f"Logged in as {bot.user}!")
+```
+
+<br>
 <br>
 
 # 채널 ID 확인 방법
