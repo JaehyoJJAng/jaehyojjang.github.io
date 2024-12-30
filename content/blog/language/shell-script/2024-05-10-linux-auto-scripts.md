@@ -1,7 +1,7 @@
 ---
-title: "[Shell Script] 리눅스 로그 백업, 패치 관리, 사용자 관리 스크립트"
+title: "[Shell Script] 오래된 로그 관리(백업/삭제)하는 스크립트 작성하기"
 date: "2024-05-10"
-description: "Shell Script"
+description: ""
 section: "지식 공유"
 category: "Shell Script"
 tags:
@@ -11,118 +11,101 @@ thumbnailImg: "./thumbnail.webp"
 
 # 개요
 
-리눅스 서버에서 반복적인 관리 작업을 자동화하는 배쉬 스크립트를 작성.
+리눅스 서버를 운영하다보면 실행중인 애플리케이션들의 로그 또는 시스템 로그가 점차 쌓이게 된다.
 
-해당 스크립트의 경우 백업, 로그 관리, 패치 관리, 사용자 관리 등의 작업을 포함함.
+한정된 용량 속에서 시스템 운영을 해야 하는데 
 
-<br>
-
-# 시나리오
-
-회사에서 운용 중인 리눅스 서버는 매일 로그 파일을 생성하며, 시스템 관리자는 매일 이러한 로그 파일을 백업하고 오래된 로그를 삭제해야 한다.
-
-또한, 시스템 패치가 주기적으로 필요하고, 새로운 직원이 입사할 때마다 사용자 계정을 생성해줘야 한다.
-
-이 모든 작업을 수동으로 수행하는 대신, 관리자는 이 작업들을 자동화하여 생산성을 높이고, 휴먼 에러를 줄이려고 한다.
+로그는 시스템이 시작된 시점부터 종료될 때까지 계속해서 쌓이므로 이것을 정리할 무언가가 필요하다.
 
 <br>
 
-**자동화해야 할 작업 목록**
+수 많은 로그 파일들을 관리자가 하나하나 삭제할 수는 없으므로, 
 
-- 1\. 로그 백업 및 정리
-  - 매일 특정 디렉토리에 있는 로그 파일을 백업 디렉토리 또는 백업 서버로 이동하고, 30일 이상된 백업 파일은 삭제.
-- 2\. 서버 패치 관리
-  - 매주 일요일 새벽에 자동으로 시스템 업데이트를 확인하고, 필요한 패치를 설치.
-- 3\. 사용자 계정 생성 및 초기 설정
-  - 새로운 직원이 입사할 때, 자동으로 사용자 계정을 생성해고 초기 디렉토리 구조와 권한을 설정
+오픈 소스인 로그 관리 프로젝트를 서버에 도입하거나
+
+직접 스크립트를 작성하여 로그 파일들을 백업/삭제 해야하는 과정이 필요하다.
 
 <br>
 
+그래서 이번 포스팅에서는 오래된 로그 파일들을 보관 주기에 따라 보관하며(보관 시 용량 효율성을 위해 압축하여 로그 파일들을 보관)
 
-# 로그 백업 및 정리 스크립트
+정해진 일정량 만큼의 데이터를 지속적으로 유지하여 관리하는 스크립트를 작성해보도록 하겠다.
 
+<br>
+
+# 작업 순서
+
+여기서 보관주기(`crontab`)와 유지 관리를 위해 셸 스크립트를 사용할 것이다.
+
+`crontab`의 경우 아래 예제를 이용하여 적용할 예정이다.
+
+셸 스크립트가 실행되며 남기는 로그들을 기록하는 것과, 그렇지 않은 것 두 가지 스타일 중 원하고자 하는 내용을 선택하면 된다.  
 ```shell
-#!/usr/bin/bash
-
-# 설정 변수
-logDIR="/var/log"
-backupDIR="/mnt/backup"
-RETENTION_DAYS=30
-
-# 로그 백업 디렉토리 확인 및 생성
-if [[ ! -d "$backupDIR" ]]; then
-  mkdir -p "$backupDIR"
-fi
-
-# 로그 파일 백업
-for log_file in "$logDIR/*.log"; do
-  cp "$log_file" "$backupDIR"
-done
-
-# 오래된 백업 파일 삭제
-find "$backupDIR" -type f -mtime +$RETENTION_DAYS -exec rm {} \;
-
-echo "로그 백업 및 정리 완료: $(date)"
+# 매월 시작일 00:00분에 /scripts/log_backup.sh 스크립트를 실행
+# 실행되며 생기는 로그는 저장하지 않음.
+00 00 1 * * /scripts/log_backup.sh 1>/dev/null 2>&1
 ```
 
+> 🤖 Tip
+>
+> Log의 중요도에 따라 저장하는 내용이 다르다.
+>
+> web 실행 로그나, 간단한 서비스 실행 로그와 같은 경우에는 과감히 지우며, 지우면서 생기는 로그는 저장하지 않는다.
+
+
 <br>
 
-# 서버 패치 관리 스크립트
+# 스크립트 작성
+
+- 매달 1일에 지난 달 데이터(로그)를 백업하며,
+- 90일 간의 데이터를 유지한다. 
+- 4개월 이상 지난 Dir은 삭제.
+
+<br>
 
 ```shell
 #!/usr/bin/bash
 
-echo "시스템 업데이트를 시작합니다: $(date)"
+#### 매달 1일에 지난 달 데이터 백업
+currentDate="$(date '+%Y%m%d')"
 
-# 시스템 업데이트
-if [[ -f /etc/os-release ]]; then
-  sudo apt-get update -y
-  sudo apt-get upgrade -y
+# 지난 달
+BACKUP_MONTH="$(date '+%Y_%m' -d '-1month')"
+RM_MONTH="$(date '+%Y_%m' -d '-4month')"
+
+# Nginx 로그 디렉토리 지정
+targetPath="/var/log/nginx"
+
+echo "########################################################################"
+echo "## 1. $currentDate 로그 백업 시작"
+echo "########################################################################"
+echo
+
+# 로그 디렉토리 이동
+cd $targetPath
+if [[ ! -d $BACKUP_MONTH ]]; then
+    mkdir -p "$BACKUP_MONTH"
+    chmod 755 "$BACKUP_MONTH"
 fi
 
-# 자동 재부팅 (필요시)
-if [[ -f /var/run/reboot-required ]]; then
-  echo "재부팅이 필요합니다. 시스템을 재부팅합니다"
-  sudo reboot
-else
-  echo "업데이트 완료!"
-fi
+echo "########################################################################"
+echo "## 2. 파일 압축"
+echo "########################################################################"
+find "$targetPath" -type f -name "*.log" -exec gzip {} \; 2>/dev/null
+find "$targetPath" -maxdepth 1 -type f -name "*.gz" -exec mv -f {} "$BACKUP_MONTH" \;
+echo
 
-echo "서버 패치 완료!" 
-```
+echo "########################################################################"
+echo "## 3. 파일 삭제"
+echo "########################################################################"
+# 생성일로부터, 30일이 지난 파일 삭제
+find "$targetPath" -type f -mtime +30 -exec rm {} \;
+echo
 
-<br>
-
-# 사용자 계정 생성 및 초기 설정 스크립트
-
-```shell
-#!/usr/bin/bash
-
-# 사용자가 인수로 제공한 사용자 이름 확인
-USERNAME=''
-while [[ $# -gt 0 ]]; do
-  case "$1" in
-    -u | --user)
-      USERNAME="$2"
-      shift 2
-      ;;
-    *)
-      echo "Unknown argument : $1"
-      exit 1
-      ;;
-  esac
-done
-USER_HOME="/home/$USERNAME"
-
-# 사용자 생성 및 홈 디렉토리 생성
-sudo useradd -m -s /bin/bash "$USERNAME"
-
-# 초기 디렉토리 구조 생성
-mkdir -p "$USER_HOME"/{Documents,Downloads,Projects}
-
-# 권한 설정
-sudo chown -R "$USERNAME":"$USERNAME" "$USER_HOME"
-chmod 700 "$USER_HOME"
-
-echo "새 사용자 $USERNAME 계정이 생성되었음."
+echo "########################################################################"
+echo "## 4. 폴더 삭제"
+echo "########################################################################"
+# 60일 이상 지난 오래된 폴더 삭제
+find "$targetPath/$RM_MONTH" -exec rmdir {} \; 2>/dev/null
+echo
 ```

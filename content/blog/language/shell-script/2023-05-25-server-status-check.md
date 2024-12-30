@@ -1,5 +1,5 @@
 ---
-title: "[Shell Script] cpu / memory / disk 모니터링 스크립트"
+title: "[Shell Script] cpu / memory / disk 사용량 모니터링 스크립트 작성하기"
 date: "2023-05-25"
 description: "Shell Script"
 section: "지식 공유"

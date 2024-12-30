@@ -1,5 +1,5 @@
 ---
-title: "[Shell Script] 서버 관리 스크립트 (메모리 모니터링 / 리부팅 횟수 점검)"
+title: "[Shell Script] 메모리(memory) 사용량, 리붓(reboot) 횟수 점검 스크립트 작성하기"
 date: "2024-05-05"
 description: "Shell Script"
 section: "지식 공유"

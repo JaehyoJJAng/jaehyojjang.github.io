@@ -1,5 +1,5 @@
 ---
-title: "[Shell-Script] 셸 스크립트에서 자주 사용되는 옵션 참고하기"
+title: "[Shell-Script] if문 연산자 / 위치 매개변수 알아보기"
 date: "2023-03-10"
 description: "Shell Script"
 section: "지식 공유"

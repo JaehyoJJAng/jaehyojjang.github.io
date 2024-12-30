@@ -1,7 +1,7 @@
 ---
-title: "[Shell Script] 리눅스 시스템 정보 수집 스크립트"
-date: "2024-05-06"
-description: "리눅스 시스템 정보 수집 (점검 자동화)"
+title: "[Shell Script] 서버 점검을 위한 스크립트 작성하기 #2"
+date: "2024-05-12"
+description: ""
 section: "지식 공유"
 category: "Shell Script"
 tags:
