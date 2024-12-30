@@ -1,5 +1,5 @@
 ---
-title: "[Linux] 네트워크 트래픽 모니터링 도구 (nethog,iftop)"
+title: "[Linux] 네트워크 트래픽 모니터링 도구 - nethog / iftop"
 date: "2024-01-27"
 description: "네트워크 트래픽 모니터링"
 section: "지식 공유"
@@ -10,25 +10,35 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-<br>
+# 개요
 
-서버 네트워크 상태를 모니터링하기 위한 도구인 **nethog**와 **iftop** 명령어가 있다.
-
-`nethog`는 서버에서 구동 중인 데몬이나 프로세스 레벨에서 트래픽을 모니터링 할 수 있는 도구이며,  
-
-`iftop`은 NIC(Network Interface Card) 레벨에서 트래픽을 모니터링 할 수 있는 도구다
-
-이 두 유틸리티를 적절하게 활용하면 서버에서 발생하는 네트워크 장애 상황을 모니터링 할 수 있고, 과도하게 네트워크 리소스를 먹고있는 프로세스를 잡아낼 수 있을 것이다.
+이번 게시글에서는 서버 네트워크 상태를 모니터링 할 수 있는 도구인 `nethog`와 `iftop` 사용법에 대해 기록해보려고 한다.
 
 <br>
 
-# ◾️ nethogs
+`nethog`는 서버에서 구동 중인 데몬이나 프로세스 레벨에서 트래픽을 모니터링 할 수 있는 도구이며,
 
-nethogs 유틸리티는 리눅스 배포판에 거의 포함되지 않는다고 보면 된다. 그래서 수동으로 설치해주어야 하는데 `yum` 이나 `apt-get` 같은 패키지 관리 도구를 이용하여 설치하면 된다
+`iftop`은 NIC(Network Interface Card) 레벨에서 트래픽을 모니터링 할 수 있는 도구다.
 
 <br>
 
-## ▪️ nethogs 설치
+이 두 유틸리티를 적절하게 활용하면 서버에서 발생하는 네트워크 장애 상황을 모니터링 할 수 있고, 
+
+과도하게 네트워크 리소스를 먹고있는 프로세스를 잡아낼 수 있을 것이다.
+
+<br>
+
+# nethogs
+
+nethogs 유틸리티는 리눅스 배포판에 거의 포함되지 않는다고 보면 된다. 
+
+그래서 수동으로 설치해야 한다.
+
+`yum` 이나 `apt-get` 같은 패키지 관리 도구를 이용하여 설치하면 된다
+
+<br>
+
+## nethogs 설치
 
 ```shell
 # CentOs
@@ -40,7 +50,7 @@ $ sudo apt-get install -y nethogs
 
 <br>
 
-## ▪️ nethogs 사용법
+## nethogs 사용법
 
 nethogs를 사용하기 위해서는 현재 접속 중인 계정에 sudo 사용 권한이 있어야 한다.
 ```shell
@@ -60,13 +70,15 @@ nethogs는 **선택한 인터페이스를 이용하고 있는 프로세스들의
 
 <br>
 
-# ◾️ iftop
+# iftop
 
-nethogs와 마찬가지로 iftop 역시 리눅스 배포판에 거의 포함되지 않는다. 수동으로 설치하자
+nethogs와 마찬가지로 iftop 역시 리눅스 배포판에 거의 포함되지 않는다. 
+
+수동으로 설치하자
 
 <br>
 
-## ▪️ iftop 설치
+## iftop 설치
 
 ```shell
 # CentOS
@@ -78,7 +90,7 @@ $ sudo apt-get install -y iftop
 
 <br>
 
-## ▪️ iftop 사용법
+## iftop 사용법
 
 ```shell
 $ sudo iftop
@@ -112,7 +124,7 @@ $ sudo iftop
 
 <br>
 
-## ▪️ iftop 옵션
+## iftop 옵션
 
 - `iftop -i {interface}` : -i 옵션으로 모니터링 할 네트워크 인터페이스 이름 명시
 
@@ -136,3 +148,24 @@ $ sudo iftop -i eth0
 $ sudo iftop -i eth0 -f "dst host google.com"
 $ sudo iftop -i eth0 -f "dst port 22"
 ```
+
+<br>
+
+## 포트 필터링
+
+만약 실시간으로 들어오는 트래픽에서 포트번호를 표시하고 싶다면
+
+실행 중에 `p`를 눌러 포트 번호 표시를 활성화하면 된다.  
+
+<br>
+
+**1. iftop 실행**
+
+```shell
+sudo iftop -i <인터페이스 이름>
+```
+
+<br>
+
+**2. 실행 중 p를 눌러 포트 번호 표시 활성화**  
+![image](https://github.com/user-attachments/assets/cdf6316c-38f2-4b56-9f0a-3a0f4f597141)
