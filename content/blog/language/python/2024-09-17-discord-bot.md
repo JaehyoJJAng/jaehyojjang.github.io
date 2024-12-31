@@ -112,8 +112,9 @@ from discord.ext import commands
 
 # 봇의 접두사 설정 (명령어 앞에 사용할 문자열)
 intents = discord.Intents.default()
-intents.messages = True
+intents.messages = True # 메시지 접근 권한
 intents.message_content = True  # 메시지 내용 접근 권한
+intents.members = True # 멤버 정보 접근 권한
 bot = commands.Bot(command_prefix='/', intents=intents)
 
 # 봇이 준비되었을 때 실행되는 이벤트
