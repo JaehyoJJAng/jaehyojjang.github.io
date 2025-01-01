@@ -96,28 +96,25 @@ get_docker_containers()
 
 사용 방법은 다음과 같다.
 ```python
-import subprocess
+import docker
 
-def exec_command_in_container(container_id, command):
+def exec_command_in_container(container_name_or_id, command):
     try:
-        result = subprocess.run(
-            ["docker", "exec", container_id] + command,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            text=True
-        )
-        if result.returncode == 0:
-            return result.stdout
+        client = docker.from_env()
+        container = client.containers.get(container_name_or_id)
+        exit_code, output = container.exec_run(command, tty=True)
+        if exit_code == 0:
+            return output.decode('utf-8')
         else:
-            print(f"Error: {result.stderr}")
+            print(f"Command failed with exit code {exit_code}")
             return None
-    except FileNotFoundError:
-        print("Docker CLI가 설치되어 있지 않거나 PATH에 추가되지 않았습니다.")
+    except docker.errors.DockerException as e:
+        print(f"Error: {e}")
         return None
 
 # 사용 예시
 container_id = "your_container_id"
-command = ["ls", "/"]  # 실행할 명령어
+command = "ls /"  # 실행할 명령어
 output = exec_command_in_container(container_id, command)
 if output:
     print(output)
