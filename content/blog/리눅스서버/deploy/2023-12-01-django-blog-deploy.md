@@ -1,7 +1,7 @@
 ---
 title:  "[배포] Github Actions로 Djnago 블로그 배포 자동화하기"
-date: "2023-11-24"
-description: "Django 블로그 배포 자동화"
+date: "2023-12-01"
+description: ""
 section: "지식 공유"
 category: "배포"
 tags:
@@ -53,7 +53,7 @@ Github Actions에서 SSH로 Lightsail에 접속하기 위해서는 로컬에 SSH
 순서는 아래와 같다.
 
 - 1\. `ssh-keygen` 명령어로 로컬 `~/.ssh` 경로에 'github_id_rsa' 라는 이름의 ssh key pair를 생성한다.
-- 2\. 생성된 키 페어 중 'github_id_rsa.pub' 파일의 내용을 `cat` 커맨드로 읽은 후 복사하여 [[https://github.com/JaehyoJJAng/Python_Web_Development_2022](https://github.com/JaehyoJJAng/Python_Web_Development_2022)] 레포지토리의 secret 환경 변수로 넣어준다.
+- 2\. 생성된 키 페어 중 'github_id_rsa' Private key 파일의 내용을 `cat` 커맨드로 읽은 후 복사하여 [[https://github.com/JaehyoJJAng/Python_Web_Development_2022](https://github.com/JaehyoJJAng/Python_Web_Development_2022)] 레포지토리의 secret 환경 변수로 넣어준다.
 
 <br>
 
@@ -64,7 +64,7 @@ ssh-keygen -t rsa -b 4096 -C "github actions" -f ~/.ssh/github_id_rsa
 
 > 🔺 authorized_keys
 >
-> Lightsail 서버의 `~/.ssh/authorized_keys` 파일에 'github_id_rsa.pub' 파일의 내용이 추가되어 있어야 한다.
+> Lightsail 서버의 `~/.ssh/authorized_keys` 파일에 'github_id_rsa' Private Key 파일의 내용이 추가되어 있어야 한다.
 
 <br>
 
@@ -200,8 +200,8 @@ jobs:
       - name: "[Docker Login] 2. Dockerhub Login"
         uses: docker/login-action@f054a8b539a109f9f41c372932f1ae047eff08c9
         with:
-          username:  {% raw %} ${{ secrets.DOCKER_HUB_USERNAME }} {% endraw %}
-          password:  {% raw %} ${{ secrets.DOCKER_HUB_PASSWORD }} {% endraw %}
+          username: ${{ secrets.DOCKER_HUB_USERNAME }} 
+          password: ${{ secrets.DOCKER_HUB_PASSWORD }}
 
       - name: "[Build] 3. nginx image build & push"
         uses: docker/build-push-action@v2
@@ -222,17 +222,17 @@ jobs:
       - name: "[Deploy] 5. Set up SSH"
         run: |
           mkdir -p ~/.ssh/
-          echo {% raw %} "${{ secrets.SSH_PRIVATE_KEY }}" | tee -a ~/.ssh/id_rsa {% endraw %}
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" | tee -a ~/.ssh/id_rsa
           chmod 600 ~/.ssh/id_rsa
       
       - name: "[Deploy] 6. Set up Known hosts"
         run: |
-          echo {% raw %} "${{ secrets.SSH_KNOWN_HOST }}" | tee -a ~/.ssh/known_hosts {% endraw %}
+          echo "${{ secrets.SSH_KNOWN_HOST }}" | tee -a ~/.ssh/known_hosts
           chmod 644 ~/.ssh/known_hosts
       
       - name: "[Deploy] 7. SSH and Deploy"
         run: |
-          ssh -i {% raw %} ~/.ssh/id_rsa ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_PUBLIC_IP }} {% endraw %} "
+          ssh -i ~/.ssh/id_rsa ${{ secrets.SSH_USERNAME }}@${{ secrets.SSH_PUBLIC_IP }}"
           cd Python_Web_Development_2022
           docker-compose -f docker-compose.yml up -d --build
           "
@@ -394,7 +394,7 @@ services:
 <br>
 
 기존 nginx.conf 내용
-```shell
+```conf
 upstream  greedy_jaehyo {
     server web:8000;
 
@@ -422,7 +422,7 @@ server {
 <br>
 
 수정된 nginx.conf 내용
-```shell
+```conf
 upstream wtt {
     server web:8000;
 }

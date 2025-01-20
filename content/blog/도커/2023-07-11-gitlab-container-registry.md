@@ -9,226 +9,140 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-
 # 개요
 
-Gitlab의 Container registry에 도커 이미지를 배포해보는 과정을 기록해보려고 한다.
+GitLab은 자체 Container Registry 기능을 제공하여 프로젝트별로 Docker 이미지를 쉽게 저장하고 배포할 수 있다.
 
 <br>
 
-# 사전 준비
+도커로 설치한 Gitlab을 기준으로 Container Registry를 활성화하고,
 
-- Gitlab 서버
+도커 이미지도 배포해보는 실습을 진행해보자.
 
-<br>
-
-실습을 위해 [깃랩 서버 도커로 구축하기](https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4/2023-06-16-gitlab-ce/)를 참고하여 gitlab을 도커로 배포하고, 내부망에서 도메인 네임으로 쉽게 접근하기 위해 DNS 서버도 따로 구성하였다.
 
 <br>
 
-구성된 깃랩 도커는 다음과 같고,  
-![image](https://github.com/user-attachments/assets/59c1a7a2-5e4c-4130-94f0-acef8052592e)
+# 1. 사전 준비
+
+- GitLab Docker 컨테이너 구동 중
+- GitLab에 접근 가능한 포트 열기
+  - HTTP(80), HTTPS(443), SSH(22) 외에 Container Registry는 5050 포트(기본값)
 
 <br>
 
-DNS는 다음과 같다.
-```shell
-nslookup gitlab.myhome.com
-```  
-![image](https://github.com/user-attachments/assets/a228c96f-85ac-42f9-8855-2f78f6d578f9)
+# 2. Docker Compose 예시
 
-<br>
-
-## docker-compose.yaml 수정
-
-[사전 준비](#사전-준비)의 gitlab 구축 관련 글을 참고하였다면 아래와 같은 `docker-compose.yaml` 파일이 작성되었을텐데,
+docker-compose.yaml
 ```yaml
+version: '3.7'
 services:
   gitlab:
     image: gitlab/gitlab-ce:latest
     container_name: gitlab
-    hostname: 'gitlab.waytothem.store'
     restart: always
+    hostname: 'gitlab.example.com'
+    ports:
+      - '80:80'       # HTTP
+      - '443:443'     # HTTPS
+      - '22:22'       # SSH
+      - '5050:5050'   # Container Registry
+    volumes:
+      - ./config:/etc/gitlab
+      - ./logs:/var/log/gitlab
+      - ./data:/var/opt/gitlab
     environment:
       GITLAB_OMNIBUS_CONFIG: |
-        external_url 'http://{서버 IP주소}:8080'
-        gitlab_rails['gitlab_shell_ssh_port'] = 2422
-      GITLAB_TIMEZONE: Asia/Seoul
-    ports:
-      - "8080:8080"
-      - "2422:2422"
-    volumes:
-      - type: bind
-        source: "./gitlab/config"
-        target: "/etc/gitlab"
-      - type: bind
-        source: "./gitlab/logs"
-        target: "/var/log/gitlab"
-      - type: bind
-        source: "./gitlab/data"
-        target: "/var/opt/gitlab"
-    shm_size: '256m'
+        external_url 'http://gitlab.example.com'
+        registry_external_url 'http://gitlab.example.com:5050'
+        
+        # (필수) 레지스트리 활성화 설정
+        gitlab_rails['registry_enabled'] = true
+        
+        # (권장) Container Registry 호스트 및 포트 설정
+        gitlab_rails['registry_host'] = "gitlab.example.com"
+        gitlab_rails['registry_port'] = "5050"
+        
+        # (권장) GitLab 내부에서 레지스트리로 접근 시 사용하는 내부 URL
+        gitlab_rails['registry_api_url'] = "http://localhost:5050"
+
+        # (HTTPS를 사용할 경우)
+        # registry_nginx['ssl_certificate'] = "/etc/gitlab/ssl/gitlab.example.com.crt"
+        # registry_nginx['ssl_certificate_key'] = "/etc/gitlab/ssl/gitlab.example.com.key"
+        # registry_nginx['listen_https'] = true
+        # registry_nginx['listen_port'] = 5050
+        
+        # 추가로 HTTPS 설정 시 gitlab.rb(또는 여기)에서 설정 필요
+```
+
+- registry_external_url은 external_url과 마찬가지로 HTTP/HTTPS 프로토콜과 포트를 포함해야 한다.
+- SSL을 사용할 경우 `registry_external_url 'https://gitlab.example.com:5050'`처럼 변경하고, SSL 인증서를 설정해야 한다.
+- Docker Compose로 볼륨을 마운트해서 `gitlab.rb`를 직접 수정할 수도 있지만, Omnibus 이미지는 일반적으로 `GITLAB_OMNIBUS_CONFIG` 환경 변수로 설정하는 방식을 권장하고 있다.
+
+<br>
+
+**설정 적용하기**
+
+```shell
+docker-compose up -d
+```  
+
+- 재생성 시 시간이 꽤 걸릴 수 있으니 잠시 대기.
+- 성공적으로 기동되면, 웹 브라우저를 통해 `http://gitlab.example.com` (또는 설정한 도메인/IP)로 접속해보자.
+
+
+<br>
+
+# 3. GitLab에서 Container Registry 확인하기
+
+- 1\. GitLab 관리자 계정으로 로그인
+- 2\. GitLab 웹 UI > Admin Area(관리자 페이지) > Settings > Registry 항목이 보이거나,
+프로젝트 진입 후 좌측 메뉴에 Registry(혹은 “Packages & Registries” > “Container Registry”)가 나타남.
+- 3\. 설정이 제대로 되어 있다면, 해당 프로젝트의 Registry 탭에서 이미지를 푸시할 수 있는 주소(URL)가 표시됨.
+  - 예: `gitlab.example.com:5050/<그룹명>/<프로젝트명>`
+
+![Image](https://github.com/user-attachments/assets/7cfd9f5b-3e45-4bce-80e0-019ec8548da1)
+
+
+<br>
+
+# 4. 도커 이미지를 GitLab Container Registry에 배포하기
+
+## 4-1. 도커 로그인
+
+로컬 환경에서 다음 명령어로 Registry에 로그인하자.
+```shell
+docker login gitlab.example.com:5050
+```
+
+- **Username: GitLab 사용자명 또는 이메일**
+- **Password: GitLab 웹에서 사용하는 비밀번호 or Personal Access Token**
+
+<br>
+
+**주의 사항**
+
+- 2FA가 활성화되어 있으면, Personal Access Token(레지스트리 권한 포함)으로 로그인해야 한다.
+- HTTPS 설정이 올바르지 않은 경우, docker login에서 인증서 관련 오류가 발생할 수 있다.
+
+<br>
+
+## 4-2. 이미지 빌드 및 태깅
+
+테스트용 Dockerfile이 있다고 가정하고, 이미지 빌드 후 레지스트리 URL로 태깅해주자.
+```shell
+docker build -t myapp:latest .
+docker tag myapp:latest gitlab.example.com:5050/<그룹명>/<프로젝트명>/myapp:latest
 ```
 
 <br>
 
-여기서 gitlab 컨테이너의 환경 설정 등을 수정하고, `registry` 컨테이너를 추가로 생성해줘야 한다.
+## 4-3. 이미지 푸시
 
-Gitlab에서 Containe Registry를 사용하기 위해서는 외부의 container registry를 gitlab과 연동시켜줘야 한다.
-
-그 외부 container registry를 docker compose에 같이 생성해 동일한 도커 네트워크에 묶이도록 할거다.
-
-아래와 같이 작성해주자.  
-(환경 설정의 값들은 본인의 환경에 맞게 수정.)
-```yaml
-services:
-  gitlab:
-    image: gitlab/gitlab-ce:latest
-    container_name: gitlab
-    hostname: 'gitlab.myhome.com'
-    restart: always
-    environment:
-      GITLAB_OMNIBUS_CONFIG: |
-        external_url 'http://gitlab.myhome.com:8929'
-        registry_external_url 'http://gitlab.myhome.com:5001'
-        gitlab_rails['gitlab_shell_ssh_port'] = 2424
-        gitlab_rails['gitlab_default_projects_features_container_registry'] = true
-      GITLAB_TIMEZONE: Asia/Seoul
-    ports:
-      - "8929:8929"
-      - "2424:22"
-      - "443:443"
-    volumes:
-      - type: bind
-        source: "./gitlab/config"
-        target: "/etc/gitlab"
-      - type: bind
-        source: "./gitlab/logs"
-        target: "/var/log/gitlab"
-      - type: bind
-        source: "./gitlab/data"
-        target: "/var/opt/gitlab"
-    shm_size: '256m'
-  
-  registry:
-    image: registry:latest
-    restart: always
-    ports:
-      - "5001:5000"
-    volumes:
-      - "register-data:/var/lib/registry/docker/registry/v2"
-    container_name: registry
-
-volumes:
-  register-data: {}
+```shell
+docker push gitlab.example.com:5050/<그룹명>/<프로젝트명>/myapp:latest
 ```
 
 <br>
 
-gitlab 컨테이너에 환경 설정 속성에 `registry_external_url 'http://gitlab.myhome.com:5001'`가 추가 되었고,
-
-`registry` 컨테이너도 추가로 생성되었다.
-
-<br>
-
-# Container registry 이미지 배포
-
-- Gitlab Private container registry에 도커 이미지를 배포하는 방법을 실습해보자.
-
-<br>
-
-## 1. gitlab 로그인
-
-**1-1. container registry에 접근하기 위해 gitlab에 로그인을 먼저 해주자.**
-```shell
-echo "$GITLAB_PASSWORD" | docker login [서버 IP]:[포트] -u ${GITLAB_USERNAME} --password-stdin
-```  
-![image](https://github.com/user-attachments/assets/d146edf1-fc1b-486d-8949-5ef0b6e364f5)
-
-<br>
-
-### 1-1. HTTP 접근 오류
-
-도커 레지스트리에 `http`로 접근하게되면 다음과 같은 에러가 발생한다.
-```shell
-$ docker login http://192.168.219.114:8929 
-```  
-![image](https://github.com/user-attachments/assets/b9036ed1-39c6-4860-8893-6e9795952287)
-
-<br>
-
-보안을 위해서 도메인에 HTTPS 인증을 처리하는게 좋지만, 실습을 간단하게 할 것이기 때문에 위 오류가 뜨지 않도록 설정을 조금 만져주자.
-
-<br>
-
-docker의 JSON 설정 파일을 수정해주면 되는데 경로는 다음과 같다.  
-`/etc/docker/daemon.json`
-```shell
-{
-    "insecure-registries": ["Registry 서버IP:포트"]
-}
-```  
-![image](https://github.com/user-attachments/assets/dd941be3-70e2-4584-b8e2-1ac8daf37f4b)  
-위 내용을 추가해주자.
-
-<br>
-
-추가했다면 변경 내역을 적용하기 위해 다음 명령을 실행해 도커를 재시작하자.
-```shell
-sudo systemctl restart docker
-```
-
-<br>
-
-### 1-2. 프로젝트 생성
-
-성공적으로 로그인이 되었다면 프로젝트 탭에 들어가 새로운 프로젝트를 다음과 같이 생성해주자.  
-![image](https://github.com/user-attachments/assets/e95a9827-4816-4223-a278-63bbc0184a1a)
-
-<br>
-
-그리고 `Deploy` -> `Container Registry` 탭으로 가면 다음과 같이 컨테이너 레지스트리에 배포하는 방법이 나온다.  
-![image](https://github.com/user-attachments/assets/a93bd758-46fa-4a22-94ac-a0118a90dbdc)  
-자, 배포를 이제부터 시작해보자!
-
-<br>
-
-## 2. container registry에 등록할 이미지 build
-
-컨테이너 레지스트리에 배포할 도커 이미지를 간단하게 생성하고 빌드해주자.
-
-이미지 경로는 gitlab에 `/root/test` 경로로 지정해줄거다.
-```shell
-docker build --tag [서버 IP]:[포트]/root/test
-```  
-![image](https://github.com/user-attachments/assets/47a3b6a6-834e-4d5f-9652-5026db386ebc)
-
-<br>
-
-생성된 이미지 이름을 확인해보자.
-```shell
-docker images | grep 'gitlab.myhome.com'
-```  
-![image](https://github.com/user-attachments/assets/84a986be-3962-46e5-95e6-f891ec69f933)
-
-<br>
-
-## 3. container registry에 이미지 push
-
-컨테이너 레지스트리에 빌드된 이미지를 push 해주자.
-```shell
-docker push gitlab.myhome.com:5001/root/test
-```  
-![image](https://github.com/user-attachments/assets/e14989d2-8e49-4869-aaaa-6efd7173ea40)
-
-
-<br>
-
-## 4. container regitsry에서 이미지 pull
-
-그럼 이제 반대로 container registry에서 업로드 된 이미지가 정상적으로 pull 되는지 확인해보자.  
-```shell
-docker pull gitlab.myhome.com:5001/root/test
-```  
-![image](https://github.com/user-attachments/assets/ca29cd7e-9f0d-423e-8ff9-36b5dc1792bb)  
-정상적으로 pull이 되었다!
+푸시가 완료되면 GitLab의 해당 프로젝트 > Registry 탭에서 푸시한 이미지 태그를 확인할 수 있을거다.  
+![Image](https://github.com/user-attachments/assets/5af113bd-1b1b-4319-a136-83f30d0ed24c)
