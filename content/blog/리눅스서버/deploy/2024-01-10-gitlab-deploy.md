@@ -60,7 +60,7 @@ ssh-keygen -t rsa -b 4096 -f ~/.ssh/id_rsa_gitlab
 
 <br>
 
-**공개키(`.pub`)를 GitLab CI/CD 변수로 설정**
+**사설키(`id_rsa_gitlab`)를 GitLab CI/CD 변수로 설정**
 
 생성된 키 페어 중 `id_rsa_gitlab` Private Key 파일의 내용을 `cat` 커맨드로 읽은 후 복사하여
 
