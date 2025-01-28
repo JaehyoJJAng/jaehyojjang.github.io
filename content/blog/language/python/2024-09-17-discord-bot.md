@@ -1099,79 +1099,8 @@ if __name__ == "__main__":
 
 <br>
 
-**cogs/ticket.py**
-```python
-class TicketView(View):
-    def __init__(self, bot: commands.Bot) -> None:
-        super().__init__(timeout=None)  # 타임아웃 제거
-        self.bot = bot
-        
-    @discord.ui.button(
-        label="문의하기", style=ButtonStyle.blurple, custom_id="create_ticket"
-    )
-    async def create_ticket(
-        self,
-        interaction: discord.Interaction,
-        button: discord.ui.Button,
-    ) -> None:
-        guild = interaction.guild
-        user = interaction.user
-        
-        # 카테고리 추출
-        category = discord.utils.get(guild.categories, name="고객센터")
-        
-        # 카테고리가 없는 경우 새롭게 생성
-        if not category:
-            category = await guild.create_category("고객센터")
-            
-        # 카테고리에 있는 채널 목록 추출
-        for category_channel in category.channels:
-            # 요청 유저에 대한 티켓이 생성되었는지 분기 작성
-            check_ticket_channel = f"문의-{user.name}"
-            if check_ticket_channel == category_channel.name:
-                await interaction.response.send_message("이미 티켓이 열려 있습니다!", ephemeral=True)
-                return 
-        
-        # 티켓 채널 생성
-        overwirtes = {
-            guild.default_role: discord.PermissionOverwrite(read_messages=False),
-            user: discord.PermissionOverwrite(read_messages=True, send_messages=True),
-        }
-        channel = await guild.create_text_channel(
-            name=f"문의-{user.name}", category=category, overwrites=overwirtes
-        )
+[cogs/ticket.py](https://jaehyojjang.dev)
 
-        # 티켓 생성 문구 사용자에게 출력해주기
-        await interaction.response.send_message(
-            f"티켓이 생성되었습니다: {channel.mention}", ephemeral=True
-        )
-
-        # 임베드 작성하기
-        problem_embed = discord.Embed(
-            title=f"{user.name} 님의 Ticket이 활성화 되었습니다.",
-            description=(
-                f"**{user.name}님! 안녕하세요, 저희 디스코드 채널에 문의할 내용이 있으신가요?**\n\n"
-            ),
-        )
-        
-        # 임베드 메시지 생성된 채널로 전송하기
-        await channel.send(embed=problem_embed)
-
-        # 자동종료 타이머
-        await self.start_inactivity_timer(channel=channel, user=user)
-        await interaction.response.defer()
-
-    async def start_inactivity_timer(
-        self, channel: discord.channel.TextChannel, user: discord.member.Member
-    ) -> None:
-        try:
-            def check(m):
-                return m.channel == channel and m.author == user
-
-            await self.bot.wait_for("message", check=check, timeout=180.0)
-        except asyncio.TimeoutError:
-            await channel.delete()
-```  
 Button View를 생성하는 `TicketView` 클래스를 작성해주었다.
 
 <br>
