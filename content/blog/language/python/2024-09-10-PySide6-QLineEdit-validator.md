@@ -1,5 +1,5 @@
 ---
-title:  "[Python / GUI] PySide6로 동적 UI 구현하기"
+title:  "[PySide6] 동적 UI 구현해보기"
 date: "2024-09-10"
 description: ""
 section: "지식 공유"

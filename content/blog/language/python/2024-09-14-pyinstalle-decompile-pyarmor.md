@@ -1,5 +1,5 @@
 ---
-title:  "[Python / GUI] Pyinstaller Decompile 방법 및 Pyarmor로 코드 난독화하는 방법"
+title:  "[PyArmor] Pyinstaller Decompile 방법 및 Pyarmor로 코드 난독화하는 방법"
 date: "2024-09-14"
 description: ""
 section: "지식 공유"

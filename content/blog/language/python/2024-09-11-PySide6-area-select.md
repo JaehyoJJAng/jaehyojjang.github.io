@@ -1,5 +1,5 @@
 ---
-title:  "[Python / GUI] PySide6로 지역 선택 기능 구현해보기: 시/도, 시/군/구, 읍/면/동"
+title:  "[PySide6] 지역 선택 기능 구현해보기: 시/도, 시/군/구, 읍/면/동"
 date: "2024-09-11"
 description: ""
 section: "지식 공유"

@@ -1,5 +1,5 @@
 ---
-title:  "[Python / GUI] PySide6: 버튼별 QThread 만들어보기"
+title:  "[PySide6] QThread에 대해서 알아보자."
 date: "2024-08-19"
 description: ""
 section: "지식 공유"
@@ -10,192 +10,138 @@ thumbnailImg: "./thumbnail.webp"
 ---
 
 
-# 개요
+# QThread를 사용하는 이유
 
-오늘은 각 버튼마다 다른 `QThread` 워커를 생성한 프로그램을 만들어보려고 한다.
-
-GUI 프로그램에서 멀티스레딩은 사용자 인터페이스가 응답성을 유지하면서 백그라운드 작업을 수행하는 데 필수적이다.
-
-특히 크롤링 작업은 시간이 오래 걸릴 수 있으므로 각 작업을 별도의 스레드에서 실행하는 것을 권장한다.
+- UI 블로킹 방지: 메인 스레드(주로 UI 스레드)를 차단하는 작업을 QThread로 옮겨 실행하면, **UI가 멈추지 않고 계속 반응하도록 처리할 수 있다.**
+- Qt의 이벤트 루프와 자연스럽게 연동: QThread를 사용하면 Qt의 이벤트 루프, 시그널/슬롯 시스템을 그대로 활용할 수 있으므로, 스레드 간 통신 구현이 용이하다.
 
 <br>
 
-# 실습 소개
+PySide6에서 QThread를 사용하는 이유는 주로 **UI(메인 스레드)** 가 블로킹 되지 않도록하여 애플리케이션의 반응을 유지하고,
 
-이번 실습에서는 GUI를 만들고 각 버튼을 클릭하면 서로 다른 크롤링 작업을 수행하도록 구현한다.
-
-각 크롤링 작업은 별도의 QThread에서 실행되어 메인 스레드의 UI가 응답성을 유지하도록 한다.
+동시에 처리가 비교적 긴 작업(네트웍 통신, 대용량 파일 처리, 복잡한 계산, 크롤링 등)을 백그라운드에서 처리하기 위함이다.
 
 <br>
 
-# UI 설계 (Qt Designer)
+# QThread는 언제 사용함?
 
-- **1. Qt Designer 실행**
-- **2. Main Window 템플릿 선택**
-- **3. 중앙 위젯에 두 개의 버튼 추가(Push Button)**
-  - 첫 번째 버튼: Object name을 `btnCrawl1`로 설정
-  - 두 번째 버튼: Object name을 `btnCrawl2`로 설정
-- **4. UI 파일을 layout.ui** 로 저장.
-
+- 시간이 오래 걸리는 작업이 있는데, 해당 작업을 UI 스레드에서 수행하면 **UI가 멈추는 현상이 발생할 때**
+- 네트워킹(HTTP 요청, 소켓 통신 등), 파일 I/O(대용량 파일 읽기/쓰기), 복잡한 연산 등을 수행해야 할 때
+- 멀티스레딩을 통해 동시에 여러 작업을 병렬로 처리하여 퍼포먼스를 높이고 싶을 때
 
 <br>
 
-# 워커 클래스 구현하기 
 
-각 버튼에 대응하는 워커 클래스를 만들어야 한다.
+# 간단한 예제로 익숙해지기!
 
-워커 클래스는 `QObject`를 상속하고, 실제 크롤링 로직을 `run` 메소드 구현한다.
+아래 예제는 `QThread`를 상속받은 `Worker` 클래스를 사용하여, 
+
+1초 간격으로 숫자를 세는 작업을 백그라운드에서 실행하고, 그 진행 상황을 시그널을 통해 UI에 전달하는 코드이다.  
 ```python
-# workers.py
-from PySide6.QtCore import QObject, Signal, Slot
-import time  # 실제 크롤링 시 필요한 모듈로 대체
-
-class Worker1(QObject):
-    finished = Signal()
-    progress = Signal(str)
-
-    @Slot()
-    def run(self):
-        # 크롤링 로직 구현
-        for i in range(5):
-            time.sleep(1)  # 크롤링 작업 시뮬레이션
-            self.progress.emit(f"Worker1: {i+1}단계 완료")
-        self.finished.emit()
-
-class Worker2(QObject):
-    finished = Signal()
-    progress = Signal(str)
-
-    @Slot()
-    def run(self):
-        # 다른 크롤링 로직 구현
-        for i in range(3):
-            time.sleep(2)  # 크롤링 작업 시뮬레이션
-            self.progress.emit(f"Worker2: {i+1}단계 완료")
-        self.finished.emit()
-```
-
-<br>
-
-**설명**
-
-- `Worker1`과 `Worker2`는 각각 다른 크롤링 작업을 수행한다.
-- `finished`와 `progress` 신호를 통해 작업이 끝났을 때와 진행 상황을 `MainWindow`에 알린다.
-
-<br>
-
-# 메인 애플리케이션 구현하기
-
-메인 프로그램에서는 UI를 로드하고, 버튼 클릭 이벤트에 워커와 스레드를 연결한다.
-```python
-# main.py
 import sys
-from PySide6.QtWidgets import QApplication, QMainWindow
-from PySide6.QtCore import QThread
-from PySide6.QtUiTools import QUiLoader
-from workers import Worker1, Worker2
+import time
+from PySide6.QtWidgets import QApplication, QWidget, QVBoxLayout, QPushButton, QTextEdit
+from PySide6.QtCore import QThread, Signal, Slot
 
-class MainWindow(QMainWindow):
+# QThread를 상속받은 Worker 클래스
+class Worker(QThread):
+    # 스레드에서 발생하는 이벤트(메시지, 진행상황 등)를 전달할 시그널 정의
+    progress = Signal(str)
+
+    def run(self):
+        """실제 스레드에서 수행할 작업"""
+        for i in range(1, 6):
+            time.sleep(1)  # 1초 대기
+            # progress 시그널로 현재 카운트 상태를 보냄
+            self.progress.emit(f"Count: {i}")
+
+class MyWidget(QWidget):
     def __init__(self):
         super().__init__()
-        # UI 로드
-        loader = QUiLoader()
-        with open("main_window.ui", "r", encoding="utf-8") as ui_file:
-            self.ui = loader.load(ui_file, self)
-        self.setCentralWidget(self.ui)
 
-        # 버튼 이벤트 연결
-        self.ui.btnCrawl1.clicked.connect(self.start_crawl1)
-        self.ui.btnCrawl2.clicked.connect(self.start_crawl2)
+        self.text_edit = QTextEdit()
+        self.button = QPushButton("Start Thread")
 
-    def start_crawl1(self):
-        # 스레드 및 워커 생성
-        self.thread1 = QThread()
-        self.worker1 = Worker1()
-        self.worker1.moveToThread(self.thread1)
+        layout = QVBoxLayout()
+        layout.addWidget(self.text_edit)
+        layout.addWidget(self.button)
+        self.setLayout(layout)
 
-        # 시그널 및 슬롯 연결
-        self.thread1.started.connect(self.worker1.run)
-        self.worker1.finished.connect(self.thread1.quit)
-        self.worker1.finished.connect(self.worker1.deleteLater)
-        self.thread1.finished.connect(self.thread1.deleteLater)
-        self.worker1.progress.connect(self.update_status)
+        # Worker 스레드를 하나 생성
+        self.thread = Worker()
+        # Worker 스레드에서 전달하는 progress 시그널을 UI 업데이트 슬롯에 연결
+        self.thread.progress.connect(self.handle_progress)
 
-        # 스레드 시작
-        self.thread1.start()
+        # 버튼 클릭 시 스레드 시작
+        self.button.clicked.connect(self.start_thread)
 
-    def start_crawl2(self):
-        # 스레드 및 워커 생성
-        self.thread2 = QThread()
-        self.worker2 = Worker2()
-        self.worker2.moveToThread(self.thread2)
+    @Slot(str)
+    def handle_progress(self, text):
+        """스레드에서 넘어온 시그널에 따라 UI를 갱신하는 슬롯"""
+        self.text_edit.append(text)
 
-        # 시그널 및 슬롯 연결
-        self.thread2.started.connect(self.worker2.run)
-        self.worker2.finished.connect(self.thread2.quit)
-        self.worker2.finished.connect(self.worker2.deleteLater)
-        self.thread2.finished.connect(self.thread2.deleteLater)
-        self.worker2.progress.connect(self.update_status)
-
-        # 스레드 시작
-        self.thread2.start()
-
-    def update_status(self, message):
-        # 상태 표시줄에 메시지 출력
-        self.ui.statusbar.showMessage(message)
+    def start_thread(self):
+        """스레드를 시작하는 메서드"""
+        if not self.thread.isRunning():
+            self.text_edit.append("Thread started!")
+            self.thread.start()
 
 if __name__ == "__main__":
     app = QApplication(sys.argv)
-    window = MainWindow()
+    window = MyWidget()
     window.show()
     sys.exit(app.exec())
 ```
 
 <br>
 
-**설명**
+## 코드 설명
 
-- `start_crawl1`과 `start_crawl2` 함수에서 버튼 클릭 시 각각의 `Worker1`과 `Worker2`를 `QThread`에 할당하여 스레드에서 작업을 시작한다.
-- `update_status`는 `statusBar()`를 통해 현재 작업의 진행 상태를 보여준다.
+**Worker(QThread)**
 
-<br>
-
-
-## 코드의 목적
-
-이 프로그램의 주요 기능은 멀티스레딩을 통한 작업 분리이다. 
-
-각 버튼을 클릭할 때마다 다른 워커가 다른 스레드에서 실행되므로 UI 응답성이 유지된다.
-
-- `QThread`와 `Signal`/`Slot`: `QThread`와 `Signal`을 활용해 메인 스레드와 워커 스레드 간에 비동기적으로 메시지를 주고받는다.
-- 다양한 작업 처리 가능: `Worker1`과 `Worker2`는 서로 다른 크롤링 로직을 수행할 수 있다.
-  - 크롤링 작업에 맞춰 각 워커 클래스의 `run` 메서드에 적절한 크롤링 코드를 추가할 수 있다.
+- QThread를 상속받은 `Worker` 클래스를 정의하였음.
+- progress라는 `Signal`을 정의하여, 진행 상황(또는 메시지)을 메인 스레드(UI)로 전달할 수 있도록 하였음.
+- `run()` 메서드 안에 실제 백그라운드 작업을 구현함.
 
 <br>
 
-# 확장 및 응용
+**스레드와 UI의 통신**
 
-더 많은 크롤링 작업이 필요하다면, 새로운 버튼과 워커 클래스를 추가하면 된다.
-```python
-# workers.py에 새로운 워커 클래스 추가
-class Worker3(QObject):
-    finished = Signal()
-    progress = Signal(str)
+- `Worker` 스레드에서 반복 작업을 수행하고, 반복마다 `progress` 시그널을 `emit` 하고 있다.
+- 메인 스레드(UI)는 `progress` 시그널을 받아 `handle_progress()` 슬롯을 호출하고, 그 결과를 `QTextEdit`에 표시하도록 하였다.
 
-    @Slot()
-    def run(self):
-        # 새로운 크롤링 로직 구현
-        pass
+<br>
 
-```
+## Slot(Type)
 
-```python
-# main.py에서 새로운 버튼 이벤트 연결
-self.ui.btnCrawl3.clicked.connect(self.start_crawl3)
+`@Slot(<type>)` 데코레이터에 `<type>`이 명시되는 이유는, 
 
-def start_crawl3(self):
-    # 스레드 및 워커 생성 및 연결
-    pass
-```
+이 슬롯 메서드가 특정 타입의 인수를 받을 것임을 Qt에 알려주기 위해서이다.  
+(위 예제에서는 `str(문자열)` 타입의 인수를 받을 것임을 명시하였음.)
 
+<br>
 
+Qt의 시그널/슬롯 메커니즘에서는 시그널과 슬롯 간 파라미터의 타입과 개수가 일치해야 올바르게 연결될 수 있다.
+
+예제에서 `progress = Signal(str)`로 선언된 시그널이 문자열을 보내기 때문에, 
+
+슬롯 역시 같은 형태(`str`)의 인자를 받을 수 있도록 데코레이터에 `@Slot(str)`를 지정해 준거다!
+
+<br>
+
+- **시그널**: `progress = Signal(str)`
+  - :문자열 타입(str) 파라미터를 가진 시그널.
+- **슬롯**: `@Slot(str)`
+  - :문자열 타입(str) 파라미터를 받을 준비가 된 슬롯.
+
+<br>
+
+이렇게 타입을 명시하면, 
+
+Qt 내부에서 해당 메서드를 슬롯으로 인식하는 과정(시그널/슬롯 연결 및 호출 과정)이 정확해지고, 
+
+IDE 혹은 Qt 자체도 시그널/슬롯 타입 검증을 좀 더 명확히 할 수 있게 된다.
+
+정리하자면, 
+
+**슬롯에 전달될 인수의 타입을 Qt에 명시하는 것이며, 시그널에서 str 타입의 값을 보낼 때 슬롯이 정확히 그 타입을 받도록 보장하기 위한 장치라고 이해하면 된다.**

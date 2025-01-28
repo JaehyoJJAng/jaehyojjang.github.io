@@ -1,5 +1,5 @@
 ---
-title:  "[Python / GUI] PySide6: 프로그램 만료일자 기능 구현"
+title:  "[PySide6] 프로그램 사용 만료일자(유효기간) 기능 구현하기"
 date: "2024-08-23"
 description: ""
 section: "지식 공유"

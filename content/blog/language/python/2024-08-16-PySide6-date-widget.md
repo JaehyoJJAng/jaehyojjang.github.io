@@ -1,5 +1,5 @@
 ---
-title:  "[Python / GUI] PySide6: QDateEdit 위젯 활용 및 날짜 검증"
+title:  "[PySide6] QDateEdit 위젯 활용 및 날짜 검증하는 방법"
 date: "2024-08-16"
 description: ""
 section: "지식 공유"

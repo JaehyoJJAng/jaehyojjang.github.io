@@ -1,5 +1,5 @@
 ---
-title:  "[Python / GUI] PySide6 + Selenium: 앱 종료 시 브라우저도 안전하게 닫기"
+title:  "[PySide6] 프로그램 종료 할 때 Selenium(셀레니움) 브라우저 안전하게 닫는 방법"
 date: "2024-08-15"
 description: ""
 section: "지식 공유"

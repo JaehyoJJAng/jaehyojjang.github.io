@@ -1,5 +1,5 @@
 ---
-title:  "[Python / GUI] QThread 안전하게 종료하는 방법"
+title:  "[PySide6] QThread 안전하게 종료하는 방법"
 date: "2024-08-19"
 description: ""
 section: "지식 공유"

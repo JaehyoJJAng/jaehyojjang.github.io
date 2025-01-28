@@ -1,5 +1,5 @@
 ---
-title:  "[Python / GUI] QListWidget의 itemClicked 시그널 사용방법"
+title:  "[PySide6] QListWidget의 itemClicked 시그널 사용 방법?!"
 date: "2024-09-13"
 description: ""
 section: "지식 공유"

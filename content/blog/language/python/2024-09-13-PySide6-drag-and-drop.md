@@ -1,5 +1,5 @@
 ---
-title:  "[Python / GUI] Drag and Drop 기능 구현하기"
+title:  "[PySide6] 드래그 앤 드랍(Drag and Drop) 기능 구현해보기"
 date: "2024-09-13"
 description: ""
 section: "지식 공유"

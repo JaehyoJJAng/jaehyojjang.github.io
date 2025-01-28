@@ -1,5 +1,5 @@
 ---
-title:  "[Python / GUI] PySide6로 폴더 선택 기능 구현하기"
+title:  "[PySide6] 폴더 선택 기능 구현해보기"
 date: "2024-09-12"
 description: ""
 section: "지식 공유"
