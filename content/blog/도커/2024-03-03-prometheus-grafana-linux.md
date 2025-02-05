@@ -1,5 +1,5 @@
 ---
-title:  "[Docker] prometheus의 node-exporter로 서버 CPU, Memory 모니터링하기"
+title:  "[Docker] prometheus의 node-exporter로 리눅스(Linux) 서버 매트릭 수집하고 Grafana로 시각화하기!"
 date: "2024-03-03"
 description: ""
 section: "지식 공유"
@@ -11,7 +11,9 @@ thumbnailImg: "./thumbnail.webp"
 
 # 개요
 
-`prometheus`, `node-exporter`, `grafana`를 사용하여 리눅스 기반 서버의 모니터링 대시보드를 구축해볼 것이다.
+`prometheus`, `node-exporter`, `grafana`를 사용하여 
+
+리눅스 기반 서버들의 리소스를 모니터링할 수 있는 대시보드를 구축해볼 것이다.
 
 <br>
 

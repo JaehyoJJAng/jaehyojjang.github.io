@@ -1,7 +1,7 @@
 ---
-title: "[Linux] 시스템 리소스 모니터링 도구 (sar,glances)"
-date: "2024-01-27"
-description: "시스템 리소스 모니터링"
+title: "[Linux] 리눅스(Linux) 시스템 리소스 모니터링 도구 - sar,glances"
+date: "2024-02-09"
+description: ""
 section: "지식 공유"
 category: "리눅스"
 tags:
@@ -10,7 +10,7 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-# ◾️ SAR
+# SAR
 
 - System Activity Reporter
 - Unix 및 Unix 계열 운영 체제에서 시스템의 활동을 모니터링하고 성능을 분석하기 위한 명령줄 도구 및 유틸리티입니다. sar은 리눅스, BSD, macOS 등 다양한 Unix 계열 운영 체제에서 사용할 수 있습니다.
@@ -18,7 +18,7 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
-## ▪️ 설치
+## 설치
 
 SAR 패키지는 `sysstat`을 설치하여 사용할 수 있다.
 ```shell
@@ -34,7 +34,7 @@ sudo systemctl enable sysstat
 
 <br>
 
-## ▪️ cron 설정
+## cron 설정
 
 `SAR`는 10분마다 보고서를 수집하고 생성하도록 Cron 파일을 생성한다. 다음 명령으로 확인할 수 있다.
 ```shell
@@ -52,7 +52,7 @@ PATH=/usr/lib/sysstat:/usr/sbin:/usr/sbin:/usr/bin:/sbin:/bin
 
 <br>
 
-## ▪️ CPU 사용량 모니터링
+## CPU 사용량 모니터링
 
 다음 명령을 실행하여 1초마다 CPU 사용량을 4번 모니터링할 수 있다.
 ```shell
@@ -82,7 +82,7 @@ sar -f cpu-report
 
 <br>
 
-## ▪️ 메모리 사용량 모니터링
+## 메모리 사용량 모니터링
 
 다음 명령을 실행하여 1초마다 메모리 사용량을 4번 모니터링할 수 있다.
 ```shell
@@ -99,7 +99,7 @@ Average:     51877901  53477757   7263905     11.80   1724744    457348  3858210
 
 <br>
 
-## ▪️ 블록 장치 모니터링
+## 블록 장치 모니터링
 
 
 `-d` 옵션을 사용하여 블록 장치 통계를 모니터링할 수 있다. `-p` 옵션으로 보다 읽기 쉬운 형식으로 출력을 표시할 수도 있다.
@@ -126,7 +126,7 @@ Linux 6.5.11-8-pve (pve) 	02/28/2024 	_x86_64_	(12 CPU)
 <br>
 
 
-## ▪️ 네트워크 모니터링
+## 네트워크 모니터링
 
 `-n` 옵션을 사용하여 시스템의 네트워크 통계를 모니터링할 수 있다. `-n` 옵션과 함께 `DEV`, `EDEV`, `NFS`, `NFSD`, `SOCK`, `IP`, `EIP`, `ICMP`, `EICMP`, `TCP,` `ETCP`, `UDP`, `SOCK6`, `IP6`, `EIP6`, `ICMP6`, `EICMP6`, `UDP6`을 사용하여 특정 장치를 모니터링할 수 있다.
 ```shell
@@ -150,7 +150,7 @@ sar -n ALL 1 4
 
 <br>
 
-## ▪️ 스왑 모니터링
+## 스왑 모니터링
 
 `-S` 플래그를 사용하여 swap 사용 통계를 모니터링 할 수 있다.
 ```shell
@@ -167,7 +167,7 @@ Average:      8388348       256      0.00         4      1.56
 
 <br>
 
-## ▪️ I/O 작업 모니터링
+## I/O 작업 모니터링
 
 초당 트랜잭션, 초당 읽기, 초당 쓰기와 같은 I/O 작업에 대한 세부 정보를 모니터링 할 수 있다.
 ```shell
@@ -184,7 +184,7 @@ Average:         1.50      1.50      0.00      0.00    384.00      0.00      0.0
 
 <br>
 
-## ▪️ \-\-human 플래그
+## \-\-human 플래그
 
 사람이 읽기 편한 형태로 출력하도록 `--human` 플래그를 사용할 수도 있다.
 ```shell
@@ -197,7 +197,7 @@ sar -r 1 4 --human
 
 <br>
 
-# ◾️ glances
+# glances
 
 - Glances는 시스템 모니터링 도구로, 시스템의 리소스 사용 및 성능을 실시간으로 모니터링하는 데 사용됩니다. Glances는 CPU, 메모리, 디스크, 네트워크 등의 리소스 사용량을 시각적으로 표시하고, 프로세스 및 시스템 정보를 제공하여 시스템의 상태를 신속하게 파악할 수 있도록 도와줍니다.
   - [https://nicolargo.github.io/glances/](https://nicolargo.github.io/glances/)
@@ -257,7 +257,7 @@ pip install glances
 
 <br>
 
-## ▪️ 실행
+## 실행
 
 설치가 완료되었다면 glances를 실행해보자.
 ```shell
