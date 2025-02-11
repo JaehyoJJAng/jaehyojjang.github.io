@@ -420,6 +420,10 @@ b'[]'
 
 ## 6-6. Activate Code 유효성 검증 (`/verify_code/{activation_code}`)
 
+- 해당 테스트는 관리자 프로그램이 아닌, 배포된 GUI 프로그램에서 진행하는거에요 !~
+
+<br>
+
 이번에는 유저의 인증 코드 활성화 여부를 검증 해볼게요!
 
 테스트 코드는 다음과 같이 작성했어요.
@@ -429,7 +433,7 @@ def verify_code(activation_code: str) -> None:
     resp = rq.get(url=url)
     print(resp.content)
 
-# load_user()로 출력된 유저의 activation_code를 아래 변수에 지정해주세요.
+# 인증된 activation_code를 아래 변수에 지정해주세요.
 activation_code = "49d459-2ad5-8d93835"
 
 # 인증 여부 검증
@@ -446,7 +450,7 @@ b'{"valid":false,"reason":"Not Activated"}'
 
 <br>
 
-해당 유저의 인증을 활성화하고 다시 실행해봅시다!
+관리자 프로그램에서 해당 유저의 인증을 활성화하고 다시 실행해봅시다!
 ```python
 # 인증 활성화
 activate_user(activate_code="49d459-2ad5-8d93835")
