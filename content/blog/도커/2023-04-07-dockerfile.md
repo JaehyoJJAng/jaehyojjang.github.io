@@ -112,7 +112,7 @@ docker build -t <Dockerfile 경로>
 ```
 
 ```shell
-docker build --tag yshrim12/nginx .
+docker build --tag example/nginx .
 ```
 
 <br>
@@ -137,7 +137,7 @@ docker build --tag yshrim12/nginx .
 - 마지막의 '.'은 현재 폴더를 나타낸 것 , 현재 폴더의 Dockerfile 실행
 
 ```shell
-docker build --tag yshrim12/myimage:1.0 .
+docker build --tag example/myimage:1.0 .
 ```
 
 <br>

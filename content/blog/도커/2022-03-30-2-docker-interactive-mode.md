@@ -66,7 +66,7 @@ CMD ["python","rng.py"]
 
 **build**
 ```shell
-docker build --tag yshrim12/rng:latest -f Dockerfile .
+docker build --tag example/rng:latest -f Dockerfile .
 ```
 
 <br>
@@ -74,15 +74,15 @@ docker build --tag yshrim12/rng:latest -f Dockerfile .
 이미지가 정상적으로 생성되었는지 확인해보자
 
 ```shell
-docker images | grep 'yshrim12/rng'
+docker images | grep 'example/rng'
 
-yshrim12/rng                 latest    e2e071899652   22 minutes ago   871MB
+example/rng                 latest    e2e071899652   22 minutes ago   871MB
 ```
 
 위 처럼 만들어진 이미지를 기반으로 아래 명령어를 사용하여 컨테이너를 실행해보자
 
 ```shell
-docker run yshrim12/rng:latest
+docker run example/rng:latest
 ```
 
 <br>
@@ -111,7 +111,7 @@ EOFError: EOF when reading a line
 위 두 플래그를 사용하여 다시 컨테이너를 생성해보자.
 
 ```shell
-docker run -i -t yshrim12/rng:latest
+docker run -i -t example/rng:latest
 
 Please enter the min number: 10
 Please enter the max number: 20
