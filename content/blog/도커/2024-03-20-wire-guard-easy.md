@@ -1,5 +1,5 @@
 ---
-title:  "[Docker] WireGuard VPN 도커로 구축하기"
+title:  "[Docker] wg-easy(wireguard-easy) VPN 도커로 구축하기"
 date: "2024-03-20"
 description: "WireGuard"
 section: "지식 공유"

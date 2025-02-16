@@ -1,12 +1,10 @@
 ---
-title: "[Linux] VPN 오픈소스 소프트웨어 OpenVPN을 사용하여 VPN 서버 구축하기"
+title: "[Linux] VPN 오픈소스 소프트웨어 OpenVPN으로 VPN 서버 구축하기"
 date: "2024-12-01"
 description: ""
 section: "지식 공유"
 category: "리눅스"
-tags:
-  - HAProxy
-  - 로드 밸런싱
+tags: []
 thumbnailImg: "./thumbnail.webp"
 ---
 
