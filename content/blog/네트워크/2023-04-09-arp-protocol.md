@@ -61,7 +61,9 @@ ARP Request Packet이 전달되는 영역은 LAN이라고 보는 것이다.
 
 맥주소(mac address)는 무엇일까? 
 
-- 데이터 링크 계층(Layer 2)에서 통신을 위한 네트워크 인터페이스에 할당된 고유 식별자로 Network Interface Card(NIC)를 가진 단말이라면 공장에서 출고될 때 부여되고 평생 사용하는 고유한 주소를 의미함. 즉 LAN에서 목적지와 통신하기 위한 실질적인 주소가 바로 MAC 주소이다.  
+- 데이터 링크 계층(Layer 2)에서 통신을 위한 네트워크 인터페이스에 할당된 고유 식별자로 Network Interface Card(NIC)를 가진 단말이라면 공장에서 출고될 때 부여되고 평생 사용하는 고유한 주소를 의미함. 
+
+**즉 LAN에서 목적지와 통신하기 위한 실질적인 주소가 바로 MAC 주소이다.**
 
 ![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/beeb74db-516f-4ddc-bac1-460d8217348b)  
 
@@ -70,6 +72,8 @@ ARP Request Packet이 전달되는 영역은 LAN이라고 보는 것이다.
 네트워크 장비 혹은 컴퓨터는 모두 MAC 주소를 가지고 있다. 
 
 조금 더 자세히 말하자면 네트워크 장비 혹은 컴퓨터가 가지고 있는 Network Interface Card(NIC)마다 MAC 주소를 가지고 있는 셈이다.
+
+<br>
 
 그리고 MAC 주소는 위에서 언급한대로 LAN 영역에서 IP 주소를 MAC 주소에 매칭하여 통신한다.
 
@@ -85,6 +89,8 @@ ARP Request Packet이 전달되는 영역은 LAN이라고 보는 것이다.
 
 ![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/d280018d-d958-435e-bd1c-7332f902fb8f)  
 <LAN 구성 예시(192.168.121.0/24)>
+
+<br>
 
 IP 주소는 끊임없이 변화한다. 
 
@@ -106,23 +112,45 @@ PC0 사용자가 자신의 IP를 갑자기 10.11.0.102으로 바꾼다면 PC0와
 
 고유한 MAC 주소를 라우팅 테이블에 일일이 입력하면 라우터가 슈퍼 컴퓨터급 사양이 아닌 이상 금방 다운되고 말거다. 
 
-전세계 단말기의 수는 매우 많을테니까 IP 주소는 연속성을 갖기 때문에 IP 주소 다수를 한 줄로 지정해줄 수 있으니 매우 편리한 것이다.
+전세계 단말기의 수는 매우 많을테니까.
+
+IP 주소는 연속성을 갖기 때문에 IP 주소 다수를 한 줄로 지정해줄 수 있으니 매우 편리한 것이다.
 
 <br>
 
 # ARP는 무엇일까?
 
-단말간 통신에서 양쪽 단말은 IP를 사용하여 목적지를 지정하지만 실제 데이터 이동을 위해서는 **MAC 주소**를 함께 사용한다. 이를 위해 필요한 것이 바로 **Address Resolution Protocol(ARP)**이며 IP 주소와 MAC 주소를 일대일 매칭하여 LAN(Layer)에서 목적지를 제대로 찾아갈 수 있도록 해준다. IP 주소와 MAC 주소를 일대일 대응하여 테이블로 정리하고 목적지 IP에 맞는 MAC 주소로 전달한다.
+단말간 통신에서 양쪽 단말은 IP를 사용하여 목적지를 지정하지만 
 
-이것을 **ARP Table**이라고 부른다. IP 주소와 MAC 주소를 일대일 매칭시킨 정보를 테이블로 정리해둔 것을 의미한다.  
+실제 데이터 이동을 위해서는 **MAC 주소** 를 함께 사용한다. 
 
+<br>
+
+이를 위해 필요한 것이 바로 **Address Resolution Protocol(ARP)** 이며 IP 주소와 MAC 주소를 일대일 매칭하여 LAN(Layer)에서 목적지를 제대로 찾아갈 수 있도록 해준다. 
+
+IP 주소와 MAC 주소를 일대일 대응하여 테이블로 정리하고 목적지 IP에 맞는 MAC 주소로 전달한다.
+
+<br>
+
+이것을 **ARP Table** 이라고 부른다. 
+
+ARP Table은 IP 주소와 MAC 주소를 일대일 매칭시킨 정보를 테이블로 정리해둔 것을 의미한다.  
 ![image](https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/ea4dc7e8-f4bb-4a4f-b730-2923304de2ea)  
 \<PC0의 ARP Table\>
 
-위 그림을 보면 PC0의 ARP Table에 다른 PC들의 IP 주소와 함께 MAC 주소가 일대일 매칭되어 있는 것이 보이는가? 사용자가 데이터를 보내기 위해 목적지 IP 주소를 지정한다면 PC0은 ARP Table에 있는 MAC 주소를 보고 해당 MAC 주소를 가진 단말기로 전달하는 것이다.
+<br>
 
+위 그림을 보면 PC0의 ARP Table에 다른 PC들의 IP 주소와 함께 MAC 주소가 일대일 매칭되어 있는 것이 보이는가? 
 
-중간에서 데이터를 전달하는 스위치 또한 자신의 Port에 연결된 PC들의 MAC 주소 정보를 가지고 있다. 어느 Port에서 어느 PC의 Mac 주소가 올라오는지 알아야 PC에게서 전달받은 데이터를 전달할 때 목적지 MAC 주소를 올바르게 지정할 수 있기 때문이다.
+사용자가 데이터를 보내기 위해 목적지 IP 주소를 지정한다면 
+
+PC0은 ARP Table에 있는 MAC 주소를 보고 해당 MAC 주소를 가진 단말기로 전달하는 것이다.
+
+<br>
+
+중간에서 데이터를 전달하는 스위치 또한 자신의 Port에 연결된 PC들의 MAC 주소 정보를 가지고 있다. 
+
+어느 Port에서 어느 PC의 Mac 주소가 올라오는지 알아야 PC에게서 전달받은 데이터를 전달할 때 목적지 MAC 주소를 올바르게 지정할 수 있기 때문이다.
 
 <br>
 
