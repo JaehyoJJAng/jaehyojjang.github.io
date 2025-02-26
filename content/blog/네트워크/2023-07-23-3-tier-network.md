@@ -1,6 +1,6 @@
 ---
 title: "[네트워크] 3-Tier 네트워크 정리!"
-date: "2025-01-20"
+date: "2023-07-23"
 description: ""
 section: "지식 공유"
 category: "네트워크"

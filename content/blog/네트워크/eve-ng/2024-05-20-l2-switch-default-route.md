@@ -1,9 +1,9 @@
 ---
 title:  "[eve-ng] L2 스위치 관리 IP 통신 불가 트러블슈팅"
-date: "2023-06-09"
+date: "2024-05-20"
 description: ""
 section: "지식 공유"
-category: "eve-ng"
+category: "네트워크"
 tags:
 thumbnailImg: "./thumbnail.webp"
 ---

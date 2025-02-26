@@ -3,7 +3,7 @@ title: "[EVE-NG] 소규모 네트워크에서의 스위칭 환경 구축하기 (
 date: "2024-06-10"
 description: ""
 section: "지식 공유"
-category: "eve-ng"
+category: "네트워크"
 tags:
   - eve-ng
   - 네트워크 구축

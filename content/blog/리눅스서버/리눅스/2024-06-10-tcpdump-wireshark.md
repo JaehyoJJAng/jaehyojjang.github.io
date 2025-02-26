@@ -1,12 +1,10 @@
 ---
-title: "[네트워크] 리눅스 시스템에서 tcpdump로 패킷들을 덤프(dump)하여 와이어샤크로 패킷 분석하기"
-date: "2024-06-03"
-description: "패킷 분석"
+title: "[Linux] tcpdump로 패킷들을 덤프(dump)하여 와이어샤크로 패킷 분석하기"
+date: "2024-06-10"
+description: ""
 section: "지식 공유"
-category: "네트워크"
-tags:
-  - eve-ng
-  - 네트워크 구축
+category: "리눅스"
+tags: []
 thumbnailImg: "./thumbnail.webp"
 ---
 

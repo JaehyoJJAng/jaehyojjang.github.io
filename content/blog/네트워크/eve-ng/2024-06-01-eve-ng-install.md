@@ -1,9 +1,9 @@
 ---
 title: "[EVE-NG] Proxmox로 EVE-NG 서버 구축 및 장비 이미지 생성"
 date: "2024-06-01"
-description: "Proxmox :: EVE-NG"
+description: ""
 section: "지식 공유"
-category: "eve-ng"
+category: "네트워크"
 tags:
   - eve-ng
 thumbnailImg: "./thumbnail.webp"

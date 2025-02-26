@@ -1,6 +1,6 @@
 ---
 title: "[네트워크] 와이어샤크(Wireshark)로 TCP/UDP 패킷 분석해보기"
-date: "2024-06-03"
+date: "2023-07-21"
 description: "TCP/UDP 패킷 분석"
 section: "지식 공유"
 category: "네트워크"

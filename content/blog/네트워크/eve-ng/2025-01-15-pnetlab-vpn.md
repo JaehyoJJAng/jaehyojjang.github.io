@@ -3,7 +3,7 @@ title: "[PNETLAB] Fortinet으로 Site-to-Site VPN, Remote Access VPN 구축하�
 date: "2025-01-15"
 description: ""
 section: "지식 공유"
-category: "eve-ng"
+category: "네트워크"
 tags:
 thumbnailImg: "./thumbnail.webp"
 ---
