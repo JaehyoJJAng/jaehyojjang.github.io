@@ -1,6 +1,6 @@
 ---
 title: "[Linux] Ubuntu 22.04에서 오픈 소스 프로젝트 미러(Mirror) 서버 운영하기 (feat. Proxmox ISO)"
-date: "2023-05-19"
+date: "2024-12-16"
 description: ""
 section: "지식 공유"
 category: "리눅스"
