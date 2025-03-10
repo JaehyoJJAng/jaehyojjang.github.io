@@ -1,7 +1,7 @@
 ---
-title:  "[배포 가이드] Containerize my apps - 이전에 만든 앱 컨테이너화 하기"
+title:  "[배포 가이드] Containerize my apps - 내가 만든 앱(서비스) 컨테이너화 하기"
 date: "2023-11-23"
-description: "AWS 배포 가이드 #5"
+description: ""
 section: "지식 공유"
 category: "배포"
 tags:

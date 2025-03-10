@@ -1,7 +1,7 @@
 ---
 title:  "[배포 가이드] Github Actions를 사용하여 배포 자동화하기 (팀 단위)"
 date: "2023-11-22"
-description: "AWS 배포 가이드 #3"
+description: ""
 section: "지식 공유"
 category: "배포"
 tags:
