@@ -54,8 +54,6 @@ thumbnailImg: "./thumbnail.webp"
 
 # 미리 서버 운영을 위한 준비
 
-## 필수 항목
-
 **하드웨어**: 충분한 디스크 공간과 안정적인 네트워크 연결
 
 <br>
@@ -73,9 +71,9 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
-## 단계별 설정 과정
+# 단계별 설정 과정
 
-### 1. 서버 준비
+## 1. 서버 준비
 
 Ubuntu 22.04 서버가 준비되어 있어야겠죠?
 
@@ -93,76 +91,89 @@ mkdir -p /mirror/proxmox/iso
 
 <br>
 
-### 2. 데이터 동기화
+## 2. 데이터 동기화
 
 **주기적으로 원본 서버로부터 최신 데이터를 받아와야 해요!**
 
 <br>
 
-Proxmox ISO를 가져오기 위해 `rsync`를 사용할거에요!
+Proxmox ISO를 가져오기 위해 `wget` 모듈을 사용해보려고 해요!
 
-그리고 데이터를 동기화하는 작업을 쉘 스크립트로 작성해 볼 겁니다!
-
-<br>
-
-먼저 동기화 스크립트를 작성하기 전에 스크립트 파일을 생성해줘요.
-```shell
-mkdir -p /mirror/proxmox/sync/
-touch /mirror/proxmox/sync/sync.sh
-```
+또한 데이터를 동기화하는 작업을 쉘 스크립트로 작성해 볼 겁니다!
 
 <br>
 
-그리고 스크립트를 작성해 볼건데 
-
-먼저 코드 한 줄 씩 살펴보고 나중에 전체 코드를 올려볼게요!
+참고로 데이터를 동기화할 때 `rsync` / `wget` 두 가지 방법을 사용해서 동기화해 볼 수 있는데요!
 
 <br>
 
-**1. 변수 설정**
+Proxmox의 경우에는 미러 서버에서 Rsync를 지원하지 않아서 `rsync`로 데이터를 동기화할 수 없었는데요!
 
-```shell
-# 동기화할 원본 미러 서버
-SyncSource=rsync://download.proxmox.com/iso
-```
+그래서 `wget`을 사용해서 데이터를 동기화하는 방법에 대해서 중점적으로 정리해봤습니다.
 
-- `SyncSource`: 원격 rsync 서버의 URL입니다. 여기서는 Proxmox 미러 서버(`download.proxmox.com/iso`)에서 데이터를 가져옵니다.
-- 프로토콜은 `rsync://`로, `rsync` 전용 프로토콜을 사용하며, `iso` 디렉토리를 타겟으로 설정했어요!
+`rsync` 방법도 정리하였으니 환경에 맞게 참고해보세요.
 
 <br>
+
+### wget
+
+**전체 코드**
 
 ```shell
-# 파일을 저장할 디렉토리
-baseDIR="/mirror/proxmox/iso"
-```
+#!/usr/bin/bash
 
-- `baseDIR`: 동기화된 파일을 저장할 로컬 디렉토리입니다. `/mirror/proxmox/iso`는 일반적으로 웹 서버에서 파일을 제공하기 위한 경로로 사용됩니다!
+# 기본 변수 설정
+SyncBase="http://download.proxmox.com" # Proxmox mirror page
+baseDIR="/mirror/proxmox" # 미러 데이터를 저장할 부모 디렉토리
 
-
-<br>
-
-**2. 디렉토리 확인 및 생성**
-
-```shell
+# 디렉토리 확인 및 생성
 if [ ! -d "$baseDIR" ]; then
     echo "$baseDIR 존재하지 않습니다. 폴더를 생성합니다."
-    mkdir -p "$baseDIR" || echo "폴더를 생성하는데 실패하였습니다!"; exit 1
+    mkdir -p "$baseDIR" || { echo "폴더 생성 실패!"; exit 1; }
 fi
+
+# 다운로드할 하위 디렉토리 목록
+folders=("iso" "debian" "images")
+
+# 각 폴더를 순회하며 다운로드
+for folder in "${folders[@]}"; do
+    target_dir="$baseDIR/$folder"
+    mkdir -p "$target_dir"
+    
+    echo "다운로드 중: $SyncBase/$folder -> $target_dir"
+    wget -r -np -nH --cut-dirs=1 -P "$target_dir" -R "index.html*" "$SyncBase/$folder/"
+done
+
+echo "미러링 완료!"
 ```
 
-- `[ ! -d $baseDIR ]`: `$baseDIR`가 디렉토리로 존재하는지 확인합니다. `! -d`는 "디렉토리가 아니다"를 의미하므로, 디렉토리가 없으면 조건문 내부를 실행해요!
-- `|| echo "<출력문>"; exit 1`: `mkdir`가 실패하는 경우 오류 메시지를 출력하고 종료해요!
+<br>
+<br>
+
+### rsync
+
+**전체 코드**
+
+```shell
+#!/usr/bin/bash
+
+SyncSource="rsync://download.proxmox.com"
+baseDIR="/mirror/proxmox"
+
+if [ ! -d "$baseDIR" ]; then
+        echo "$baseDIR 존재하지 않습니다. 폴더를 생성합니다."
+        mkdir -p "$baseDIR" || echo "폴더 생성 실패!"; exit 1
+fi
+
+rsync --verbose --recursive --times --links --safe-links --hard-links \
+        --stats --delete-after \
+        $SyncSource $baseDIR || echo "Failed to rsync from $SyncSource."
+date -u > "$baseDIR/.trace/$(hostname -f)"
+```
 
 <br>
 
-
-**3. rsync 명령어 실행**
-
-```shell
-rsync --verbose --recursive --times --links --safe-links --hard-links \
---stats --delete-after \
-$SyncSource $baseDIR || echo "Failed to rsync from $SyncSource."
-```
+**Rsync 명령어 정리**
 
 - `rsync`: 파일 동기화를 위한 도구입니다. 여기서 사용된 옵션들을 하나씩 설명하겠습니다!
   - `--verbose`: 진행 상황을 자세히 출력합니다(상태 메시지 확인 가능).
@@ -176,44 +187,11 @@ $SyncSource $baseDIR || echo "Failed to rsync from $SyncSource."
 - `$SyncSource $baseDIR`: 소스(`rsync://download.proxmox.com/iso`)에서 대상(`mirror/proxmox/iso`)로 데이터를 전송합니다.
 - `|| echo "Failed to rsync from $SyncSource."`: rsync가 실패하면 오류를 보고하고 종료합니다.
 
-<br>
-
-**4. 타임스탬프 파일 생성**
-
-```shell
-date -u > "$baseDIR/.trace/$(hostname -f)"
-```
-
-- `date -u`: 현재 UTC 시간을 출력합니다.
-- `>`: 출력을 파일에 덮어씁니다.
-- `"$baseDIR/.trace/$(hostname -f)"`: 동기화 디렉토리 내 `.trace` 하위 디렉토리에, 현재 호스트 이름(예: server1.example.com)을 파일명으로 사용해 타임스탬프를 저장합니다.
-  - 예: `/mirror/proxmox/iso/.trace/server1.example.com`에 Mon Mar 3 12:00:00 UTC 2025 같은 내용이 기록됨.
-- 이 파일은 동기화가 언제 완료되었는지 추적하는 데 사용됩니다.
 
 <br>
-
-
-**전체 코드**
-
-```shell
-#!/usr/bin/bash
-
-SyncSource=rsync://download.proxmox.cmom/iso
-baseDIR="/mirror/proxmox/iso"
-
-if [ ! -d "$baseDIR" ]; then
-        echo "$baseDIR 존재하지 않습니다. 폴더를 생성합니다."
-        mkdir -p "$baseDIR" || echo "폴더 생성 실패!"; exit 1
-fi
-
-rsync --verbose --recursive --times --links --safe-links --hard-links \
-        --stats --delete-after \
-        $SyncSource $baseDIR || echo "Failed to rsync from $SyncSource."
-date -u > "$baseDIR/.trace/$(hostname -f)"
-```
-
-
 <br>
+
+### cron 설정 
 
 **그리고 주기적으로 데이터를 동기화하기 위해서 cron을 설정해 볼건데요!**
 
@@ -221,7 +199,7 @@ date -u > "$baseDIR/.trace/$(hostname -f)"
 
 그 전에 스크립트에 실행 권한을 부여해줄게요!
 ```shell
-chmod u+x /mirror/proxmox/sync/mirror.sh
+chmod u+x /mirror/sync.sh
 ```
 
 <br>
@@ -230,15 +208,14 @@ chmod u+x /mirror/proxmox/sync/mirror.sh
 ```shell
 crontab -e
 # 추가
-0 3 * * * bash /mirror/proxmox/sync/mirror.sh 1>/dev/null 2>&1
+0 3 * * * bash /mirror/sync.sh 1>/dev/null 2>&1
 ```
-
 
 <br>
 
-### 3. 웹 서버 설정
+## 3. 웹 서버 설정
 
-Nginx를 설치하고 미러 데이터를 제공할 준비를 해줄게요!
+이제 Nginx를 설치하고 미러 데이터를 제공할 준비를 해줄게요!
 ```shell
 sudo apt install nginx -y
 ```
@@ -249,7 +226,7 @@ Nginx 설정 파일을 만들어 디렉토리 목록을 표시하도록 설정�
 
 <br>
 
-참고로 `nginx-extra`를 설치해서 사용 중이라면 `/etc/nginx/conf.d/default.conf`파일을 수정해주면 됩니다.
+참고로 `nginx-extra`를 설치해서 사용 중이라면 `/etc/nginx/conf.d/default.conf` 파일을 수정해주면 됩니다.
 
 <br>
 
@@ -267,16 +244,25 @@ server {
 
         location /proxmox {
                 alias /mirror/proxmox/;
-                autoindex on;
-        }
-
-        location /arch/ {
-                alias /mirror/arch/;
-                autoindex on;
+                fancyindex on;
+                fancyindex_exact_size off;
+                fancyindex_localtime on;
+                fancyindex_header "/theme/header.html";
+                fancyindex_footer "/theme/footer.html";
         }
 }
-```
+```  
+`/mirror/output` 디렉토리는 커스텀된 `index.html` 파일이 존재하는 경로예요!
 
+사용자에게 조금 더 친화적인 미러 페이지를 제공하기 위해서 오픈 소스를 사용하였습니다.  
+![Image](https://github.com/user-attachments/assets/f7cacba9-4d0a-4590-8876-7b811edf37be)  
+<[오픈소스 원작자 깃허브](https://github.com/funamitech/yuruverse)>
+
+<br>
+
+그리고 `nginx-extra`를 사용하지 않는 분들은 `fancyindex` 부분을 지우고 사용해주시면 됩니다!
+
+<br>
 <br>
 
 설정을 활성화하고 Nginx를 재시작해요!
@@ -287,7 +273,7 @@ sudo systemctl restart nginx
 
 <br>
 
-### 4. 방화벽 오픈
+## 4. 방화벽 오픈
 
 방화벽을 사용하는 환경이라면 `HTTP` 포트를 오픈해줘야겠죠?
 ```shell
@@ -297,7 +283,7 @@ sudo ufw enable
 
 <br>
 
-### 5. 테스트
+## 5. 테스트
 
 브라우저에서 `http://<서버_IP>`로 접속해서 ISO 파일이 잘 보이는지 확인해봐요!!  
 ![Image](https://github.com/user-attachments/assets/5c030f50-ede7-448f-aa8f-985412ae8ebe)
@@ -341,46 +327,3 @@ sudo certbot --nginx -d mirror.yourdomain.com
 - **저장 공간**: 전체 저장소를 미러링하는 경우 용량이 매우 커질 수 있으니 모니터링이 필수에요!
 - **네트워크**: 동기화와 다운로드 트래픽을 고려해서 미러 서버를 운영하세요!
 - **유지보수**: 동기화 로그를 주기적으로 보는게 좋겠죠? (`/var/log/rsync.log`)
-
-
-<br>
-
-
-# 트러블슈팅
-
-## 미러 서버 rsync 미지원 문제
-
-
-[데이터 동기화](#2-데이터-동기화) 챕터에서 작성했던 스크립트를 실행했을 때
-
-다음과 같은 에러가 출력이 되었어요!
-```shell
-rsync: [Receiver] failed to connect to download.proxmox.com (103.76.41.50): Connection refused (111)
-rsync: [Receiver] failed to connect to download.proxmox.com (2402:1f00:8001:f7a::65): Network is unreachable (101)
-rsync error: error in socket IO (code 10) at clientserver.c(139) [Receiver=3.2.7]
-Failed to rsync from rsync://download.proxmox.com/iso
-```
-
-<br>
-
-Proxmox 공식 사이트는 일반적으로 `rsync` 서버를 제공하지 않고 HTTP/HTTPS를 통해 ISO 파일을 배포하더라구요!
-
-<br>
-
-**그래서 `rsync` 대신 HTTP 다운로드로 변경하였습니다!**  
-(\* 만약 미러 서버에서 rsync를 지원한다면 위 스크립트에서 `SyncSource`와 `baseDIR`만 수정해서 사용하면 됩니다!)
-
-```shell
-#!/usr/bin/bash
-
-SyncSource="http://download.proxmox.com/iso"
-baseDIR="/mirror/proxmox/iso"
-
-if [ ! -d "$baseDIR" ]; then
-    echo "$baseDIR 존재하지 않습니다. 폴더를 생성합니다."
-    mkdir -p "$baseDIR" || { echo "폴더 생성 실패!"; exit 1; }
-fi
-
-wget -r -np -A "*.iso" -P "$baseDIR" "$SyncSource" || echo "Failed to download from $SyncSource."
-```  
-변경된 스크립트에서 `wget` 각 옵션의 의미가 궁금하다면 [curl / wget 명령어 알아보기](https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/2023-05-19-mirror-server/)를 참고해주세요!
