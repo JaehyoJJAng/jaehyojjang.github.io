@@ -1,6 +1,6 @@
 ---
 title: "[Linux] Ubuntu 22.04에서 오픈 소스 프로젝트 미러(Mirror) 서버 운영하기 (feat. Proxmox ISO)"
-date: "2024-12-16"
+date: "2024-12-18"
 description: ""
 section: "지식 공유"
 category: "리눅스"
@@ -95,9 +95,7 @@ mkdir -p /mirror/proxmox/iso
 
 ### 2. 데이터 동기화
 
-그리고 제일 중요한 부분이죠!
-
-**주기적으로 원본 서버로부터 최신 데이터를 받아와야 해요!** (동기화)
+**주기적으로 원본 서버로부터 최신 데이터를 받아와야 해요!**
 
 <br>
 
@@ -236,7 +234,6 @@ crontab -e
 ```
 
 
-
 <br>
 
 ### 3. 웹 서버 설정
@@ -249,24 +246,34 @@ sudo apt install nginx -y
 <br>
 
 Nginx 설정 파일을 만들어 디렉토리 목록을 표시하도록 설정할게요.  
-(`/etc/nginx/sites-available/proxmox-mirror`)
 
+<br>
+
+참고로 `nginx-extra`를 설치해서 사용 중이라면 `/etc/nginx/conf.d/default.conf`파일을 수정해주면 됩니다.
+
+<br>
+
+/etc/nginx/sites-available/default
 ```conf
 server {
-    listen 80;
-    listen [::]:80;
+        listen 80;
+        listen [::]:80;
 
-    # 미러 서버의 도메인
-    server_name mirror.example.com;
+        server_name mirror.example.com;
+        root /mirror/output/;
 
-    # 미러 서버의 루트 디렉토리
-    root /mirror/proxmox/iso;
+        location / {
+        }
 
-    location / {
-        autoindex on;
-        autoindex_exact_size off;
-        autoindex_localtime on;
-    }
+        location /proxmox {
+                alias /mirror/proxmox/;
+                autoindex on;
+        }
+
+        location /arch/ {
+                alias /mirror/arch/;
+                autoindex on;
+        }
 }
 ```
 
@@ -274,7 +281,7 @@ server {
 
 설정을 활성화하고 Nginx를 재시작해요!
 ```shell
-sudo ln -s /etc/nginx/sites-available/proxmox-mirror /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/default /etc/nginx/sites-enabled/
 sudo systemctl restart nginx
 ```
 
