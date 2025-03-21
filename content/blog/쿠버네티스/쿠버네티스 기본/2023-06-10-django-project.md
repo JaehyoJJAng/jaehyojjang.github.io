@@ -668,3 +668,53 @@ kubectl describe pod/<pod_name>
 
 `nginx-ingress`에서 `413 Request entity too large` 에러 발생.  
 [413 Request entity too large 해결하기 - k8s/ingress](https://jaehyojjang.dev/%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85/2023-06-11-413-request-entity-too-large/)
+
+<br>
+
+## Operation not permitted
+
+`kubectl get pods` 명령을 실행하니 Postgresql 파드가 정상적으로 실행되고 있지 않는 문제가 발생함.  
+```shell
+kubectl describe pod/<db-pod-id>  
+
+Events:
+  ...
+  ...
+  Warning  BackOff    10s (x7 over 89s)  kubelet            Back-off restarting failed container postgres in pod portfolio-postgres-7c87668c5f-4bzhj_default(a01f0f67-7e0e-428e-8451-5dbe9b3f126a)
+```
+
+<br>
+
+
+DB 파드의 로그를 확인해보니  
+```shell
+kubectl logs pod/<db-pod-id>
+
+chown: /var/lib/postgresql/data: Operation not permitted
+```  
+위와 같은 로그가 뜨는 중 ..
+
+<br>
+
+검색 결과 **NFS 서버 설정에서 `root` 사용자가 `nobody`로 매핑되어 있어 `chown`이 차단되는 문제였음.**
+
+이를 방지하려면 `/etc/exportfs`에서 `no_root_squash` 옵션을 추가하라고 함.  
+
+<br>
+
+NFS 서버로 이동한 후 `/etc/exportfs` 파일을 열고 다음과 같이 수정하였음.
+```shell
+/nfs/portfolio 192.168.219.0/24(rw,sync,no_subtree_check,no_root_squash)
+```
+
+<br>
+
+그리고 변경 사항 적용
+```shell
+exportfs -ra
+systemctl restart nfs-server
+```  
+
+<br>
+
+**k8s control plane 이동 후 deployment 재시작하니 정상 작동 됨.**
