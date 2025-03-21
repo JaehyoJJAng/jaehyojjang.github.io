@@ -1,5 +1,5 @@
 ---
-title:  "[k8s] 쿠버네티스로 Django 웹 서비스 배포하기 (NFS, pv-pvc, ConfigMap)"
+title:  "[k8s] Django 기반 서비스 배포하기 (Feat: nfs / pv,pvc / configmap)"
 date: "2023-06-10"
 description: "실습"
 section: "지식 공유"
@@ -13,7 +13,7 @@ thumbnailImg: "./thumbnail.webp"
 
 쿠버네티스로 Pinterest 기반의 웹 서비스를 배포해보려고 한다.
 
-여기서 Pod 간 NFS 연동, PV-PVC, ConfigMap 등을 종합적으로 사용해볼 것이다. 
+여기서 Pod 간 NFS 연동, PV-PVC, ConfigMap 등을 종합적으로 사용해 볼 것이다.
 
 <br>
 
@@ -55,15 +55,21 @@ Django 개발 서버 디렉토리 구조
 
 # 사전 준비
 
-- 외부로 배포하기 위해 Nginx Ingress Controller & metalLB 설치 필요
-  - 관련 작업 [링크](https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4%20%EA%B8%B0%EB%B3%B8/2023-04-06-ingress/)
+**외부로 배포하기 위해 `Nginx Ingress Controller`, `metalLB` 설치 필요함.**
+
+- 관련 작업 [링크](https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4%20%EA%B8%B0%EB%B3%B8/2023-04-06-ingress/)
 
 <br>
 
-postgresql DB 접속을 위해 django의 `settings.py`을 아래와 같이 수정
-```python
-...
+**PV 외부 스토리지를 `nfs`로 설정할 것이기에 내부망에 NFS 서버가 구축되어 있어야 함.**
 
+- 관련 작업 [링크](https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EC%84%9C%EB%B2%84%EA%B5%AC%EC%B6%95/2023-06-09-nfs/)
+
+<br>
+<br>
+
+**postgresql DB 접속을 위해 django의 `settings.py` 파일에서 DATABASES 변수 값을 아래와 같이 수정**
+```python
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
@@ -74,14 +80,13 @@ DATABASES = {
         'PORT': int(os.getenv('POSTGRES_PORT',5432))
     }
 }
-...
 ```
 
 <br>
 
 # 프로젝트 생성
 
-- 해당 섹션의 하위 작업들은 모두 배포 서버(k8s)가 아닌 개발 서버에서 진행
+- 해당 챕터의 작업들은 모두 배포 서버(`k8s`)가 아닌 개발 서버에서 진행
 
 <br>
 
@@ -160,20 +165,19 @@ docker push <registry_서버_IP>:5000/k8s-pinterest
 
 # 서비스 배포하기
 
-- 해당 섹션의 하위 작업들은 쿠버네티스 마스터 노드에서 진행
+- 해당 챕터의 작업들은 k8s Control Plane 서버에서 진행
 
 <br>
 
-## PV 및 PVC 생성
+## PV, PVC 생성
 
-Django, PostgreSQL, nginx 데이터를 위한 스토리지를 설정하자.
+`Django`, `PostgreSQL` 파드들의 데이터를 위한 스토리지를 설정하자.
 
 **이 때 PV는 NFS로 설정한다.**
 
 <br>
 
-
-참고로 nginx의 `PV-PVC`를 생성하는 이유는 다음과 같다.
+참고로 `nginx`는 이미 생성된 `app-pv-pvc.yaml`의 PV,PVC로 설정하도록 함.
 
 - Django 앱의 `staticfiles`, `media`에 대한 파일 서빙이 필요함.
 
@@ -229,6 +233,7 @@ spec:
   nfs:
     server: 192.168.219.179
     path: /nfs/share/web/staticfiles
+  storageClassName: static-vol
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -240,6 +245,7 @@ spec:
   resources:
     requests:
       storage: 5Gi
+  storageClassName: static-vol
 ---
 apiVersion: v1
 kind: PersistentVolume
@@ -253,6 +259,7 @@ spec:
   nfs:
     server: 192.168.219.179
     path: /nfs/share/web/media
+  storageClassName: media-vol
 ---
 apiVersion: v1
 kind: PersistentVolumeClaim
@@ -264,6 +271,7 @@ spec:
   resources:
     requests:
       storage: 5Gi
+  storageClassName: media-vol
 ```
 
 <br>
@@ -302,7 +310,7 @@ data:
 <br>
 
 
-## PostgreSQL Deployment 및 Service 생성
+## PostgreSQL Deployment 생성
 
 PostgreSQL 데이터베이스 설정이다.
 
@@ -367,7 +375,7 @@ spec:
 
 <br>
 
-## Django Deployment 및 Service 생성
+## Django Deployment 생성
 
 Django 애플리케이션 설정이다.
 
@@ -467,7 +475,7 @@ spec:
 
 <br>
 
-## Nginx Deployment 및 Service 생성
+## Nginx Deployment 생성
 
 Nginx 설정이다.
 
