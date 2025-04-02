@@ -75,37 +75,3 @@ const addCopyButtonToCodeBlocks = () => {
 export const onRouteUpdate = () => {
   addCopyButtonToCodeBlocks();
 };
-
-// 복사 방지 스크립트
-export const onClientEntry = () => {
-  // HTML 구조를 동적으로 추가
-  const createCustomAlert = () => {
-    const alertDiv = document.createElement('div');
-    alertDiv.classList.add('copy-alert');
-    alertDiv.innerHTML = `
-      <p>이 페이지의 콘텐츠는 복사할 수 없습니다.</p>
-      </br>
-      <button>확인</button>
-    `;
-    document.body.appendChild(alertDiv);
-
-    // 버튼 클릭 시 경고창 닫기
-    alertDiv.querySelector('button').addEventListener('click', () => {
-      alertDiv.classList.remove('show');
-    });
-
-    return alertDiv;
-  };
-
-  const alertElement = createCustomAlert();
-
-  document.addEventListener('copy', (event) => {
-    event.preventDefault();
-    alertElement.classList.add('show'); // 경고창 표시
-
-    // 3초 후 자동으로 경고창 숨기기
-    setTimeout(() => {
-      alertElement.classList.remove('show');
-    }, 3000);
-  });
-};
