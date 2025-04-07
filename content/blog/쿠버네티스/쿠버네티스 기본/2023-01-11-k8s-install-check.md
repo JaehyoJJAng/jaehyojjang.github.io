@@ -1,9 +1,9 @@
 ---
 title:  "[k8s] 쿠버네티스 설치 후 구간별 상태 점검하기"
-date: "2024-01-11"
+date: "2023-01-11"
 description: "쿠버네티스 설치 점검"
 section: "지식 공유"
-category: "쿠버네티스 설치"
+category: "쿠버네티스"
 tags:
   - 쿠버네티스 설치
 thumbnailImg: "./thumbnail.webp"

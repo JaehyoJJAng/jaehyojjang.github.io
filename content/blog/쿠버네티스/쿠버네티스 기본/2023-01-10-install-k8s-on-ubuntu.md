@@ -1,9 +1,9 @@
 ---
 title:  "[k8s] Ubuntu 22.04 쿠버네티스 클러스터 구축하기"
-date: "2023-09-10"
+date: "2023-01-10"
 description: ""
 section: "지식 공유"
-category: "쿠버네티스 설치"
+category: "쿠버네티스"
 tags:
   - 쿠버네티스 설치
 thumbnailImg: "./thumbnail.webp"
