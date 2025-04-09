@@ -6,7 +6,7 @@ section: "지식 공유"
 category: "Python"
 tags:
   - Python
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 ---
 
 # 개요
@@ -105,7 +105,7 @@ if __name__ == "__main__":
 <br>
 
 기본적으로 PySide6에서 제공하는 `QProgressBar`는 다음과 같이 밋밋한 디자인을 띄고있다.  
-![Image](https://github.com/user-attachments/assets/76b771d7-fcda-4b72-9036-117b5dd3c8f6)
+![Image](./image1.png)
 
 <br>
 
@@ -123,7 +123,7 @@ self.progressBar.setStyleSheet("""
     }
 """)
 ```  
-![Image](https://github.com/user-attachments/assets/db34eb6a-30d2-42f3-9e72-39374b6841ea)  
+![Image](./image2.png)  
 그래도 기본 디자인보다는 조금 더 예쁘게 보인다!
 
 <br>
@@ -220,4 +220,4 @@ if __name__ == "__main__":
     window.show()
     sys.exit(app.exec())
 ```  
-![Image](https://github.com/user-attachments/assets/e6d03a90-63c8-4a27-a0b3-dd7e01276049)
+![Image](./image3.png)
