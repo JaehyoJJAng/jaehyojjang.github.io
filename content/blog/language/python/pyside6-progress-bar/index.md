@@ -134,6 +134,8 @@ self.progressBar.setStyleSheet("""
 
 <br>
 
+## QThread 응용 (1)
+
 크롤링 작업을 별도의 `QThread`에서 처리하고, 
 
 작업 도중 발생하는 데이터를 `dict` 형태로 Signal을 통해 메인 UI로 전달할거다.
@@ -221,3 +223,101 @@ if __name__ == "__main__":
     sys.exit(app.exec())
 ```  
 ![Image](./image3.png)
+
+<br>
+
+## QThread 응용 (2)
+
+- `Worker`에서 전체 추출할 데이터 개수(혹은 예상 개수)를 미리 알려주는 시그널을 추가
+- `MainUI`에서 `QProgressBar.setMaximum()`으로 최대값 설정
+- 데이터가 올 때마다 `QProgressBar.setValue()`로 현재값 업데이트
+
+<br>
+
+**1. Worker 클래스에 총 개수 전달용 시그널 추가**
+
+```python
+class Worker(QThread):
+    data = Signal(dict)
+    total = Signal(int)  # 전체 개수 전달용
+
+    def __init__(self):
+        super().__init__()
+        self.page = 10
+
+    def run(self) -> None:
+        payloads = [{"page": page} for page in range(1, self.page + 1)]
+        total_count = 0
+        all_data = []
+
+        for payload in payloads:
+            # 크롤링 로직
+            resp = rq.get(url="", params=payload)
+            resp_json = resp.json()
+
+            datas = resp_json.get("data", [])
+            all_data.extend(datas)
+
+        self.total.emit(len(all_data))  # 총 개수 전달
+
+        for data in all_data:
+            title = data.get("title")
+            self.data.emit({"제목": title})
+```
+
+<br>
+
+**2. MainUI에 프로그래스바와 카운터 추가**
+
+```python
+class MainUI(QWidget, main_ui):
+    def __init__(self):
+        super().__init__()
+        self.setupUi(self)
+
+        self.worker = Worker()
+        self.worker.data.connect(self.update_data)
+        self.worker.total.connect(self.set_total)
+
+        self.progress_count = 0
+        self.total_count = 0
+
+        self.worker.start()
+
+    def set_total(self, count: int) -> None:
+        self.total_count = count
+        self.progressBar.setMaximum(count)
+        self.progressBar.setValue(0)
+
+    def update_data(self, data: dict) -> None:
+        self.progress_count += 1
+        self.progressBar.setValue(self.progress_count)
+
+        # 추가적인 데이터 UI 처리 가능
+        print(f"받은 데이터: {data}")
+```
+
+<br>
+
+## 무한 진행 상태
+
+이번에는 설치 프로그램에서 흔히 보는 움직이는 막대 효과처럼 애니메이션을 설정하는 방법에 대해서 알아보겠다.
+
+<br>
+
+```python
+self.progressBar.setMinimum(0)
+self.progressBar.setMaximum(0)
+```  
+이렇게 설정하면 진행률을 따로 지정하지 않아도, 프로그레스바가 자동으로 반복해서 움직이는 애니메이션을 보여준다.
+
+<br>
+
+만약 백그라운드 작업이 완료되었다면
+
+다음과 같이 정상적인 바 형태로 변경해주면 된다.  
+```python
+self.progressBar.setMinimum(0)
+self.progressBar.setMaximum(100)  # 또는 원하는 최대값
+self.progressBar.setValue(0)      # 초기값 설정
+```
