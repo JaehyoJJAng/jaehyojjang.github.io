@@ -227,7 +227,7 @@ docker-compose up setup
 
 1\. Download and install the Public Signing Key
 ```shell
-wget -qO - https://artifacts.elastic.co/GPG-KEY-elasticsearch | sudo apt-key add -
+curl -fsSL https://artifacts.elastic.co/GPG-KEY-elasticsearch | sudo gpg --dearmor -o /usr/share/keyrings/elastic-keyring.gpg
 ```
 
 <br>
@@ -241,7 +241,7 @@ sudo apt-get install apt-transport-https
 
 3\. Save the repository definition to `/etc/apt/sources.list.d/elastic-8.x.list`
 ```shell
-echo "deb https://artifacts.elastic.co/packages/8.x/apt stable main" | sudo tee -a /etc/apt/sources.list.d/elastic-8.x.list
+echo "deb [signed-by=/usr/share/keyrings/elastic-keyring.gpg] https://artifacts.elastic.co/packages/8.x/apt stable main" | sudo tee /etc/apt/sources.list.d/elastic-8.x.list
 ```
 
 <br>
