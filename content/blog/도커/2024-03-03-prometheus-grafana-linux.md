@@ -1,5 +1,5 @@
 ---
-title:  "[Docker] prometheus의 node-exporter로 리눅스(Linux) 서버 매트릭 수집하고 Grafana로 시각화하기!"
+title:  "[Docker] 서버 리소스 모니터링 스택 구축하기 (prometheus + node-exporter + grafana)"
 date: "2024-03-03"
 description: ""
 section: "지식 공유"
