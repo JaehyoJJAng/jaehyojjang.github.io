@@ -73,7 +73,7 @@ sudo apt install wireguard -y
 
 <br>
 
-## 4-3. 키 생성
+## 4-3. 서버 키페어 생성
 
 Wireguard는 **공개키 암호 방식** 을 사용합니다.
 
@@ -81,32 +81,41 @@ Wireguard는 **공개키 암호 방식** 을 사용합니다.
 
 <br>
 
-
-**서버 측 키 생성**
+**Private Key 생성**
 
 ```shell
-# 서버 개인키 생성 후 파일에 저장하고, 그 결과를 기반으로 공개키 생성
-wg genkey | sudo tee /etc/wireguard/server_privatekey | wg pubkey | sudo tee /etc/wireguard/server_publickey
+sudo wg genkey | sudo tee /etc/wireguard/server_private.key
+sudo chmod 600 /etc/wireguard/server_private.key
 ```
 
 <br>
 
-**클라이언트 측 키 생성 (리눅스 클라이언트인 경우)**
+**Public Key 생성**
 
 ```shell
-wg genkey | tee ~/client_privatekey | wg pubkey | tee ~/client_publickey
-```  
+sudo cat /etc/wireguard/server_private.key | wg pubkey | sudo tee /etc/wireguard/server_public.key
+```
 
 <br>
 
-# 4-4. 서버 구성 파일 작성
+## 4-4. 서버 설정 파일 작성
 
 서버에서는 `/etc/wireguard/wg0.conf` 파일을 생성하여 VPN 인터페이스를 구성합니다!
 
 <br>
 
+먼저 `ip a` 명령어를 실행하여 외부 트래픽용 인터페이스 이름(예: `ens18`)과 퍼블릭 IP를 확인할게요.
+```shell
+ip a
+```
+
+<br>
+
+그리고 `/etc/wireguard/wg0.conf` 파일을 생성하고 편집하겠습니다.  
 ```ini
 [Interface]
+SaveConfig    = true
+
 # 서버의 VPN 내부 IP 주소
 Address = 10.0.0.1/24
 # 서버가 수신할 포트 (기본 51820)
@@ -114,17 +123,16 @@ ListenPort = 51820
 # 서버 개인키 (이전에 생성한 값)
 PrivateKey = <서버_개인키_여기에_입력>
 # NAT 설정: 외부 인터페이스(예: eth0)를 통해 인터넷 공유
-PostUp   = iptables -A FORWARD -i %i -j ACCEPT; iptables -t nat -A POSTROUTING -o eth0 -j MASQUERADE
-PostDown = iptables -D FORWARD -i %i -j ACCEPT; iptables -t nat -D POSTROUTING -o eth0 -j MASQUERADE
-
-[Peer]
-# 클라이언트 공개키 (생성한 값을 입력)
-PublicKey = <클라이언트_공개키_여기에_입력>
-# 클라이언트에 할당할 내부 IP 주소
-AllowedIPs = 10.0.0.2/32
+PostUp        = ufw route allow in on wg0 out on <IF> 
+PostUp        = iptables -t nat -I POSTROUTING -o <IF> -j MASQUERADE
+PreDown       = ufw route delete allow in on wg0 out on <IF>
+PreDown       = iptables -t nat -D POSTROUTING -o <IF> -j MASQUERADE
 ```  
-위 코드에서 NAT 설정 관련해서 조금 더 자세하게 설명해보도록 할게요!
+`<IF>`: 4단계에서 확인한 메인 인터페이스 이름 (`ens18` 등)
 
+<br>
+
+자 그러면, 상기 설정 파일에 작성된 NAT 설정 관련해서 조금 더 자세하게 설명해보도록 할게요!
 
 <br>
 
@@ -173,67 +181,124 @@ VPN 내부 IP는 일반 공인 IP와 다르기 때문에 라우팅 및 응답에
 **주의사항!**
 
 - `<서버_개인키_여기에_입력>`과 `<클라이언트_공개키_여기에_입력>` 부분에 실제 키 값을 입력하세요.
-- `eth0`는 서버의 외부 네트워크 인터페이스 이름이므로, 실제 인터페이스 이름으로 변경해야 합니다.
-
 
 <br>
 
+## 4-5. 클라이언트 키페어 생성 및 설정
 
-## 4-5. IP 포워딩 활성화
-
-서버에서 VPN을 통해 외부 네트워크에 접속하려면 IP 포워딩을 활성홰해야 합니다!
-
-<br>
-
-**일시적 활성화**
+**클라이언트 키 생성**
 
 ```shell
-sudo sysctl -w net.ipv4.ip_forward=1
+sudo wg genkey | sudo tee /etc/wireguard/client1_private.key
+sudo cat /etc/wireguard/client1_private.key | wg pubkey | sudo tee /etc/wireguard/client1_public.key
+```  
+
+<br>
+
+**클라이언트 설정 파일 (`/etc/wireguard/client1.conf`) 작성**
+
+```ini
+[Interface]
+PrivateKey       = <클라이언트-Private-Key>
+Address          = 10.8.0.2/24
+DNS              = 8.8.8.8
+
+[Peer]
+PublicKey        = <서버-Public-Key>
+Endpoint         = <서버-Public-IP>:51820
+AllowedIPs       = 0.0.0.0/0
+PersistentKeepalive = 15
 ```
 
 <br>
 
-**영구적 활성화**
+**서버에 클라이언트의 공개키 추가하기 (`wg0.conf` 끝에)**
 
-`/etc/sysctl.conf` 파일에서 아래 라인을 수정(또는 추가)합니다.
 ```shell
-net.ipv4.ip_forward = 1
+[Peer]
+# 클라이언트 공개키 (생성한 값을 입력)
+PublicKey = <클라이언트_공개키_여기에_입력>
+# 클라이언트에 할당할 내부 IP 주소
+AllowedIPs = 10.0.0.2/32
 ```
 
 <br>
 
-그리고 변경 사항을 적용해줘요!
+## 4-6. IP 포워딩 활성화
+
+서버에서 VPN을 통해 외부 네트워크에 접속하려면 IP 포워딩을 활성화해야 합니다!
+
+<br>
+
+**1. UFW 설정 [서버에서 UFW 활성화된 경우에만 진행]**
+
 ```shell
+# UFW 포트 허용
+sudo ufw allow 22/tcp
+sudo ufw allow 51820/udp
+sudo ufw enable   # (비활성 시)
+sudo ufw reload
+```
+
+```shell
+# UFW 포워딩 규칙
+sudo ufw route allow in on wg0 out on <IF>
+```
+
+<br>
+
+**2. IP 포워딩 활성화**
+
+```shell
+echo 'net.ipv4.ip_forward=1' | sudo tee -a /etc/sysctl.conf
 sudo sysctl -p
 ```
 
 <br>
 
-## 4-6. wireguard 인터페이스 재시작
+**3. iptables NAT 규칙 설정**
 
-구성이 완료되면 다음 명령어로 인터페이스를 활성화합니다!
 ```shell
-sudo wg-quick up wg0
+sudo iptables -t nat -A POSTROUTING -s 10.8.0.0/24 -o <IF> -j MASQUERADE
+sudo iptables-save | sudo tee /etc/iptables/rules.v4
 ```
 
 <br>
 
-상태 확인은 아래 명령어를 실행해보세요.
+## 4-7 서비스 시작 및 자동 실행
+
 ```shell
-sudo wg
+sudo systemctl start wg-quick@wg0
+sudo systemctl enable wg-quick@wg0
+sudo systemctl status wg-quick@wg0
 ```
 
 <br>
 
-인터페이스를 중지하려면 다음 명령을 실행해 중지해주세요.
+## 4-8. 접속 테스트
+
+**1. 클라이언트 설정 파일을 로컬로 복사**
+
 ```shell
-sudo wg-quick down wg0
+scp user@your-server-ip:/etc/wireguard/client1.conf .
 ```
 
 <br>
 
+**2. 클라이언트에서 Wireguard 앱 또는 `wg-quick`으로 설정 불러오기**
 
-# 5. wireguard-ui를 활용해 클라이언트 키 생성하기
+<br>
+
+**3. 연결 후 핑 테스트**
+
+```shell
+ping -c 2 10.8.0.1
+```
+
+<br>
+<br>
+
+# [번외] wireguard-ui를 활용해 클라이언트 키 생성하기
 
 - [https://github.com/ngoduykhanh/wireguard-ui](https://github.com/ngoduykhanh/wireguard-ui)
 
@@ -250,7 +315,7 @@ wireguard 설정을 웹 UI로 관리할 수 있는 [wireguard-ui](https://github
 <br>
 
 
-## 5-1. 주의사항
+## 주의사항
 
 `wiregurad-ui`를 사용하는 경우, 
 
@@ -258,7 +323,7 @@ wireguard 설정을 웹 UI로 관리할 수 있는 [wireguard-ui](https://github
 
 <br>
 
-## 5-2. 사전 준비
+## 사전 준비
 
 - Docker 설치: Docker 및 Docker Compose가 설치되어 있어야 합니다.
 - WireGuard 설정 디렉터리: 서버의 `/etc/wireguard` 디렉터리를 사용합니다.
@@ -266,7 +331,7 @@ wireguard 설정을 웹 UI로 관리할 수 있는 [wireguard-ui](https://github
 
 <br>
 
-## 5-3. wireguard-ui 설치하기
+## wireguard-ui 설치하기
 
 - 최신 설치 코드는 다음 [링크](https://github.com/ngoduykhanh/wireguard-ui)를 참고하세요!
 
@@ -289,9 +354,9 @@ wget -O docker-compose.yaml https://raw.githubusercontent.com/ngoduykhanh/wiregu
 <br>
 <br>
 
-## 5-4. 서버 설정 수정하기
+## 서버 설정 수정하기
 
-이전에 [서버 구성 파일 작성](#4-4-서버-구성-파일-작성) 챕터에서 `/etc/wireguard/wg0.conf` 파일에 직접 코드를 작성했었죠?
+이전에 [서버 구성 파일 작성](#4-4-서버-설정-파일-작성) 챕터에서 `/etc/wireguard/wg0.conf` 파일에 직접 코드를 작성했었죠?
 
 <br>
 
@@ -311,7 +376,7 @@ wget -O docker-compose.yaml https://raw.githubusercontent.com/ngoduykhanh/wiregu
 
 서버 설정은 웹 UI로 이동한 후에, Wireguard Server 탭으로 이동하여
 
-[서버 구성 파일 작성](#4-4-서버-구성-파일-작성)에서 작성했던 내용 그대로 작성해주고
+[서버 구성 파일 작성](#4-4-서버-설정-파일-작성)에서 작성했던 내용 그대로 작성해주고
 
 우측 상단에 `Appliy config` 버튼을 눌러주면 됩니다 !~  
 ![Image](https://github.com/user-attachments/assets/92d9ac56-d1b2-4be1-831a-37b16f63dd97)
@@ -319,13 +384,13 @@ wget -O docker-compose.yaml https://raw.githubusercontent.com/ngoduykhanh/wiregu
 <br>
 <br>
 
-## 5-5. 키 생성
+## 키페어 생성
 
-[키 생성](#4-3-키-생성) 파트에서 
+[서버 키페어 생성](#4-3-서버-키페어-생성) 파트에서 
 
 클라이언트에서 별도로 키를 생성 한 후, 
 
-그 공개키를 서버의 `/etc/wireguard/wg0.conf` 파일 내 `[Peer]` 섹션에 직접 입력 설정 값들을 입력했었는데요!
+그 공개키를 서버의 `/etc/wireguard/wg0.conf` 파일 내 `[Peer]` 섹션에 설정 값들을 직접 입력했었는데요!
 ```ini
 [Peer]
 PublicKey = 클라이언트에서_생성한_공개키
@@ -374,7 +439,7 @@ UI 상단의 Wireguard Clients를 눌러 이동해주세요!
 <br>
 <br>
 
-### 5-5-1. AllowedIPs 
+### AllowedIPs 
 
 그리고 밑에 `Allowed IPs`에 기본 값으로 `0.0.0.0/0`으로 설정이 되어있을텐데요
 
@@ -425,7 +490,7 @@ AllowedIPs의 역할을 확인해볼까요?
 <br>
 <br>
 
-## 5-6. wg0 인터페이스 재시작!
+## wg0 인터페이스 재시작!
 
 `wireguard-ui` 웹 UI에서 서버 설정을 완료하고, 클라이언트 생성까지 마쳤다면 `/etc/wireguard/wg0.conf`에
 
@@ -439,7 +504,7 @@ wg-quick up wg0
 
 <br>
 
-# 6. 접속 테스트
+## 접속 테스트
 
 이제 모든 설정이 끝났다면,
 
