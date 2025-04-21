@@ -1,12 +1,12 @@
 ---
-title:  "[Docker] 서버 리소스 모니터링 스택 구축하기 (prometheus + node-exporter + grafana)"
+title:  "[Docker] 서버 리소스 모니터링 스택 구축하기 (prometheus + grafana + node-exporter)"
 date: "2024-03-03"
 description: ""
 section: "지식 공유"
 category: "도커"
 tags:
   - Docker
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 ---
 
 # 개요

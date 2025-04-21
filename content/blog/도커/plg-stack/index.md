@@ -1,12 +1,12 @@
 ---
-title:  "[Docker] Loki,Grafana,Promtail로 로그 관리 시스템 구축"
+title:  "[Docker] PLG(Promtail, Loki, Grafana)로 로그 관리 시스템 구축"
 date: "2024-03-11"
 description: ""
 section: "지식 공유"
 category: "도커"
 tags:
   - Docker
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 ---
 
 # 개요
