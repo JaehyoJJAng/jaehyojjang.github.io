@@ -18,6 +18,8 @@ thumbnailImg: "../thumbnail.webp"
 
 # 커널 정보 확인하기
 
+## uname (Unix NAME)
+
 ```shell
 uname -a
 
@@ -26,9 +28,21 @@ Linux arch 6.10.10-arch1-1 #1 SMP PREEMPT_DYNAMIC Thu, 12 Sep 2024 17:21:02 +000
 
 <br>
 
-# 커널 로그 확인하기
+운영체제의 정확한 버전을 알고 싶다면 다음과 같이 확인할 수 있습니다!
+```shell
+cat /etc/*-release
 
-`dmesg`로 아래 세 가지 내용 확인이 가능합니다.
+NAME="Arch Linux"
+PRETTY_NAME="Arch Linux"
+...
+...
+```
+
+<br>
+
+## dmesg (Display Message, Driver Message)
+
+`dmesg` 명령어를 통해서 커널이 부팅할 때 나오는 메시지와 운영 중에 발생하는 메시지를 볼 수 있어요!
 
 - 커널이 메모리를 인식하는 과정
 - 하드웨어를 인식하고 드라이브를 올리는 과정
@@ -77,11 +91,42 @@ dmesg | grep -i kernel | more
 
 <br>
 
-
-# 커널 컴파일 정보 확인하기
-
+`/boot/config-$(uname -r)` 파일 시스템 조회를 통해서 부팅 커널 컴파일 파라미터 확인도 가능해요!
 ```shell
 cat /boot/config-$(uname -r) | more
+```
+
+<br>
+
+# CPU 정보 확인하기
+
+## dmidecode -t processor
+
+`dmidecode` 명령어를 통해서 CPU(Processor) 정보를 확인할 수 있어요.
+```shell
+dmidecode -t processor
+```  
+
+`dmidecode -t processor`의 결과로 `Socket`, `Core Count`, `Thread Count` 정보를 확인할 수 있습니다.
+
+- `Socket`: 물리적 CPU
+- `Core Count`: CPU 코어 개수
+- `Thread Count`: 하어퍼스레딩 기술을 통해서 사용가능한 멀티코어 개수. 논리적 코어 개수.
+
+<br>
+
+또한 `/proc/cpuinfo` 파일 시스템을 조회하는 방법으로도 CPU에 대한 정보를 확인할 수 있어요.
+
+여기서 각각의 Processor는 위에서 확인한 Thread와 동일한 논리적 코어를 의미합니다.
+```shell
+cat /proc/cpuinfo
+```
+
+<br>
+
+추가적으로 `lscpu` 명령어를 통해서 집계된 CPU 정보를 확인할 수도 있답니다!
+```shell
+lscpu
 ```
 
 <br>
@@ -122,53 +167,85 @@ System Information
 
 <br>
 
-# 장비의 CPU 정보 확인하기
-
-```shell
-dmidecode -t processor
-```
-
-<br>
-
-위 명령어뿐만 아니라 아래 파일 및 명령으로도 확인 가능
-```shell
-cat /proc/cpuinfo
-```
-
-```shell
-lscpu
-```
-
-<br>
-
 # 메모리 정보 확인하기
+
+## dmidecode -t memory
+
+`dmidecode -t memory` 명령어를 통해서 메모리 보드와 메모리를 확인할 수 있어요.
+
+- `Physical Memory Array`: 메모리가 꽂혀있는 보드
+- `Memory Device`: 실제로 시스템에 꽂혀 있는 메모리 장비
 
 ```shell
 sudo dmidecode -t memory
+
+# ...
+Handle 0x1000, DMI type 16, 23 bytes
+Physical Memory Array
+# ...
+
+Handle 0x1100, DMI type 17, 40 bytes
+Memory Device
+# ...
+
+Handle 0x1100, DMI type 17, 40 bytes
+Memory Device
+# ...
 ```
 
 <br>
 
-# 디스크 부가적인 정보 확인하기
-
+메모리 카드가 많은 경우에는 다음과 같이 `Memory Device`만 필터링해서 확인할 수 있습니다.
 ```shell
-smartctl -a /dev/<disk_name>
+dmidecode -t memory | grep -i "size:"
 ```
 
 <br>
 
-물리 디스크 정보 확인
+# 디스크 정보 확인하기
+
+## df (Disk Free)
+
+df 명령어를 통해서 파티션과 디스크 타입을 확인할 수 있어요!
+
+<br>
+
+- `hda`: IDE(Integrated Drive Electronics, 주로 개인용 인터페이스) 방식의 디스크입니다.
+- `sda`: SCSI(Small Computer System Interface, 주로 서버용 인터페이스) 방식의 디스크와 최근에 나오는 SATA(Serial Advanced Technology Attachment), SAS(Serial Attached SCSI)와 같은 일반적인 하드디스크입니다.
+- `vda`: 가상서버에서 흔히 볼 수 있는 디스크 타입이며 하이퍼바이저 위에서 동작 중인 서버에서 볼 수 있습니다.
+
+<br>
+
+여기서 만약 내가 운영중인 시스템이 가상 서버인지 확인하는 방법은 다음과 같아요!
 ```shell
-smartctl -a /dev/sda -d [RAID 컨트롤러가 사용하는 드라이버], [디스크 베이]
-...
-smartctl -a /dev/sda -d cciss, 0
-```  
-`RAID` 컨트롤러 드라이버는 `lsmod`로 확인 가능
+# 실사
+dmidecode -s system-product-name
+> Asus Vibo...
+
+# 가상
+dmidecode -s system-product-name
+> OpenStack Nova
+```
+
+<br>
+
+## smartctl 
+
+`smartctl` 명령어를 통해서 디스크의 물리적인 정보(제조사, 시리얼번호, 펌웨어 버전)를 확인할 수 있어요.
+
+`RAID` 컨트롤러를 통해서 만들어진 논리적 볼륨의 경우에는 `RAID` 컨트롤러를 `-d` 옵션에 추가하여 디스크의 정보 확인이 가능합니다.
+```shell
+smartctl -a <디스크위치> -d <RAID_컨트롤러>,<디스크베이번호>
+smartctl -a /dev/sda -d raidname,0
+```
 
 <br>
 
 # 네트워크 정보 확인하기
 
+## lspci (List PCI)
+
+`lspci` 명령어를 통해서 네트워크 카드 정보 확인이 가능해요.
 ```shell
 lspci | grep -i ether
 ```
@@ -193,10 +270,59 @@ TX:		256
 ```  
 **maximums 값과 current 값이 같도록 설정하는걸 권장하고 있어요.**
 
+## ethtool
+
+`ethtool` 명령어를 통해서 해당 네트워크 카드가 어느정도의 속도까지 지원할 수 잇는지,
+
+연결되어 있는 속도는 얼마인지, 네트워크 연결은 정상적인지 확인이 가능합니다.
 
 <br>
 
-네트워크 성능 최적화 옵션 확인하기
+- **1000baseT/Half 1000baseT/Full** -> 최대 1000Mb/s를 지원함을 의미
+- **Speed: 1000Mb/s** -> 현재 속도
+- **Link detected**: yes -> 네트워크 연결 정상 여부
+
+<br>
+
 ```shell
-ethtool -k enp0s3
+ethtool <interface_name>
+
+Settings for ens1:
+        Supported ports: [ TP ]
+        # 지원 속도
+        Supported link modes:   10baseT/Half 10baseT/Full
+                                100baseT/Half 100baseT/Full
+                                1000baseT/Half 1000baseT/Full
+        Supported pause frame use: No
+        Supports auto-negotiation: Yes
+        # 지원 속도
+        Advertised link modes:  10baseT/Half 10baseT/Full
+                                100baseT/Half 100baseT/Full
+                                1000baseT/Half 1000baseT/Full
+# ...
+        # 현재 속도
+        Speed: 1000Mb/s
+# ...
+        # 네트워크 연결 정상 여부
+        Link detected: yes
+```
+
+<br>
+
+`ethtool -i`를 통해서 네트워크 카드의 자세한 정보를 확인할 수 있습니다. 
+
+특정 커널 드라이버에서 문제가 생겼을 경우 서버의 네트워크 카드가 어떤 커널 드라이버를 사용하는지 확인할 때 사용합니다.
+```shell
+ethtool -i
+
+driver: tg3
+version: 3.137
+firmware-version: FFV20.6.52 bc 5720-v1.39
+expansion-rom-version:
+bus-info: 0000:01:00.0
+supports-statistics: yes
+supports-test: yes
+supports-eeprom-access: yes
+supports-register-dump: yes
+supports-priv-flags: no
 ```
