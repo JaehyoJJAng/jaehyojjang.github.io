@@ -5,7 +5,7 @@ description: "Shell Script"
 section: "지식 공유"
 category: "Shell Script"
 tags: [Crontab, .bashrc]
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 ---
 
 # 개요

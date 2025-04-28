@@ -7,7 +7,7 @@ category: "Python"
 tags:
   - Python
   - discord
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 --- 
 
 # 개요
