@@ -1,12 +1,12 @@
 ---
-title:  "[Docker] LibreNMS 설치 및 네트워크 장비 등록하기"
+title:  "[Docker / 모니터링] LibreNMS 설치 및 네트워크 장비 등록하기"
 date: "2024-02-22"
 description: ""
 section: "지식 공유"
-category: "도커"
+category: "도커기반 모니터링"
 tags:
   - Docker
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 ---
 
 # LibreNMS

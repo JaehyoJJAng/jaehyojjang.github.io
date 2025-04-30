@@ -1,12 +1,12 @@
 ---
-title:  "[Docker] InfluxDB와 Grafana로 Proxmox VM 모니터링"
+title:  "[Docker / 모니터링] InfluxDB와 Grafana로 Proxmox VM 모니터링"
 date: "2024-02-20"
 description: "Influx DB, Grafana"
 section: "지식 공유"
-category: "도커"
+category: "도커기반 모니터링"
 tags:
   - Docker
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 ---
 
 # 개요

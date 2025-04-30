@@ -1,9 +1,9 @@
 ---
-title:  "[Docker] ELK + Filebeat로 로그 관리 시스템 구축"
+title:  "[Docker / 모니터링] ELK + Filebeat로 로그 관리 시스템 구축"
 date: "2024-03-10"
 description: ""
 section: "지식 공유"
-category: "도커"
+category: "도커기반 모니터링"
 tags:
   - Docker
 thumbnailImg: "../thumbnail.webp"
@@ -154,15 +154,40 @@ cd docker-elk
 
 <br>
 
-### 1-1. 환경변수 설정
+해당 폴더를 확인해보면 ELK의 구성요소가 전부 포함되어 있는 것을 확인할 수 있다.
 
-`.env` 파일을 열어서
+해당 파일들에 대해서 간략하게 설명하자면 다음과 같다.
 
-- `ELASTIC_PASSWORD`
-- `LOGSTASH_INTERNAL_PASSWORD`
-- `KIBANA_SYSTEM_PASSWORD`
+|파일명|경로|설명|
+|-----|-----|------|
+|`.env`|`/`|환경변수 정의<br>**비밀번호 설정 시 6자 이상이어야 함.**|
+|`logstash.yml`|`logstash/config/`|이 파일에는 로그 수집, 필터링, 출력 관련 설정을 포함하여 Logstash의 동작 방식 조정이 가능|
+|`logstash.conf`|`logstash/pipeline/`|로그 수집 및 처리에 대한 세부 정보 정의|
+|`elasticsearch.yml`|`elasticsearch/config/`|클러스터 이름, 노드 이름, 인덱스 설정, 보안 설정 등 다양한 설정이 포함됨.|
+|`kibana.yml`|`kibana/config/`|kibana가 Elasticsearch와 어떻게 연결될 지를 정의함.<br>Elasticsearch의 호스트 URL, 인증 정보, kibana의 기본 설정 등이 포함됨.|
 
-위 환경 변수의 값을 수정해주자.(초기값: `changeme`)
+<br>
+
+### 1-1. 환경변수 설정 (`.env`)
+
+연관된 컨테이너들에서 사용되는 환경 변수를 설정해주어야 한다.
+
+`.env` 파일을 열어보면 다음과 같은 변수들에 기본 값들이 설정되어 있을거다.  
+
+여기서 패스워드 관련 변수들에 있는 기본 값들을 지우고 원하는 값으로 변경해주면 된다.  
+```shell
+ELASTIC_VERSION=9.0.0
+
+## Passwords for stack users
+#
+
+# User 'elastic' (built-in)
+#
+# Superuser role, full access to cluster management and data indices.
+# https://www.elastic.co/guide/en/elasticsearch/reference/current/built-in-users.html
+ELASTIC_PASSWORD='changeme'
+...
+```  
 
 <br>
 
@@ -173,19 +198,68 @@ cd docker-elk
 ---
 cluster.name: docker-cluster
 network.host: 0.0.0.0
-xpack.security.enabled: false
-```
+xpack.security.enabled: true
+```  
+
+<div style="border: 2px solid black; padding: 10px; border-radius: 5px;">
+<b>X-pack</b>
+Elastic Stack의 기능을 확장하여 보안, 모니터링, 경고, 보고서 등의 관리 기능을 제공하는 모듈
+
+<b>X-pack은 ELK에서 제공하는 유료 라이센스라서 주석 처리를 해주어야 했었지만
+
+Elastic Search 7.2 버전 이상부터 X-pack을 무료로 제공하고 있기 때문에 X-pack 사용을 권장한다.</b>
+
+[라이센스 관련 정보](https://www.elastic.co/kr/subscriptions)
+</div>
+
 
 <br>
 
 ### 1-3. Kibana 설정 업데이트
 
-`kibana/config/kibana.yml` 파일의 33번째줄부터 마지막 줄(`xpack` 관련) 모두 삭제 또는 주석  
-![image](https://github.com/user-attachments/assets/a5bb4bb3-3b2a-4f38-9dcf-408b80fdbfe9)
+kibana는 `username`, `password` 외에는 수정할 게 딱히 없다.
 
 <br>
 
+참고로 `Alerting`과 같은 기능을 사용하려면 `xpack.security.encryptionKey` 키를 등록해줘야 한다.
+
+만약 `encryptionKey`를 사용할거라면 다음 작업을 참고하면 된다.
+
+<br>
+
+**1. 안전하고 예측 불가능한 암호화 키 생성하기 (최소 32바이트 길이의 키)**
+```shell
+openssl rand -hex 16 # 32자리 16진수 문자열 생성 (32바이트)
+# 또는
+openssl rand -base64 32 # 더 긴 Base64 문자열 생성 (32바이트 랜덤 데이터)
+```
+
+<br>
+
+**2. 생성된 키 값을 복사하여 `kibana/config/kibana.yml` 파일의 다음 부분에 복사해주면 된다.**
+
+```yaml
+xpack.security.encryptionKey: <생성된 암호화 키 값>
+```
+
+<br>
+
+**참고**
+
+- `xpack.security.encryptionKey:`: 세션 데이터를 암호화하는데 사용하는 키를 설정한다. 이 키는 32자 이상이어야 함.
+- `xpack.encryptedSavedObjects.encryptionKey`: 암호화된 저장 객체를 암호화하는 데 사용하는 키를 설정한다.
+- `xpack.reporting.encryptionKey`: 보고서 생성 기능을 암호화하는 데 사용하는 키를 설정한다
+
+<br>
+<br>
+
 ### 1-4. Logstash 설정 업데이트
+
+`logstash` 설정 파일로는 `yml`과 `conf` 파일 총 두 개가 있다.
+
+`yml`은 기본 설정이 되어있기 때문에 따로 수정할 내용이 없다.
+
+<br>
 
 `logstash/pipeline/logstash.conf` 파일을 아래와 같이 수정
 ```conf

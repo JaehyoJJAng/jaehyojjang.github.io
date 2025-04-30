@@ -1,12 +1,12 @@
 ---
-title:  "[Docker] Zabbix로 서버 모니터링 및 알림 보내기"
+title:  "[Docker / 모니터링] Zabbix로 서버 모니터링 및 알림 보내기"
 date: "2024-02-23"
 description: "Zabbix 모니터링 구축"
 section: "지식 공유"
-category: "도커"
+category: "도커기반 모니터링"
 tags:
   - Docker
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 ---
 
 # ▶︎ Zabbix
