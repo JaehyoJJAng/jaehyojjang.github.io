@@ -1,7 +1,7 @@
 ---
 title:  "[Linux] TCP 통신 구조 파악하기 (feat. Nginx)"
 date: "2024-12-05"
-description: "find"
+description: ""
 section: "지식 공유"
 category: "리눅스"
 tags: []
