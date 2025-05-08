@@ -201,15 +201,12 @@ network.host: 0.0.0.0
 xpack.security.enabled: true
 ```  
 
-<div style="border: 2px solid black; padding: 10px; border-radius: 5px;">
-<b>X-pack</b>
-Elastic Stack의 기능을 확장하여 보안, 모니터링, 경고, 보고서 등의 관리 기능을 제공하는 모듈
-
-<b>X-pack은 ELK에서 제공하는 유료 라이센스라서 주석 처리를 해주어야 했었지만
-
-Elastic Search 7.2 버전 이상부터 X-pack을 무료로 제공하고 있기 때문에 X-pack 사용을 권장한다.</b>
-
-[라이센스 관련 정보](https://www.elastic.co/kr/subscriptions)
+<div style="border: 2px solid #FF6347; padding: 15px; background-color: #FFF0F5; border-radius: 5px;">
+  <h3 style="color: #FF6347; margin-top: 0;">✏️ XPACK</h3>
+  <p>Elastic Stack의 기능을 확장하여 보안, 모니터링, 경고, 보고서 등의 관리 기능을 제공하는 모듈</p>
+  <p>X-pack은 ELK에서 제공하는 유료 라이센스라서 주석 처리를 해주어야 했었지만</p>
+  <p>Elastic Search 7.2 버전 이상부터 X-pack을 무료로 제공하고 있기 때문에 X-pack 사용을 권장한다</p>
+  <a href="https://www.elastic.co/kr/subscriptions">라이센스 관련 정보</a>
 </div>
 
 
@@ -267,6 +264,12 @@ input {
     beats {
         port => 5044
     }
+    tcp {
+        port => 5000
+    }
+    file {
+        path => "/수집할 로그위치/*.log" # 수집하고자 하는 로그 파일 경로
+    }
 }
 
 output {
@@ -274,10 +277,83 @@ output {
         hosts => "http://elasticsearch:9200"
         user => "elastic"
         password => "${LOGSTASH_INTERNAL_PASSWORD}"
-        index => "logstash-%{+YYYY.MM.dd}"
+        index => "logstash-%{+YYYY.MM.dd}" # 인덱스 이름
       }
 }
+```  
+
+<br>
+
+`logstash.conf` 파일을 어떻게 설정해야 할 지 잘 이해가 가지 않는다면 다음 예시를 참고해보자.
+
+<br>
+
+**예시**
+
+로그 파일들이 위치한 폴더명은 `/home/user/users_api/logs` 라고 가정해보자.
+
+로그 파일명은 당일 로그의 경우 `api.log`이고, 이전 로그는 `api.2025.01.01.log.0` 이런식으로 저장된다.
+
+위와 같이 구축되어 있는 상황이라고 할 때 아래와 같이 설정해주면 된다.  
+(**`#` 부분은 빼고 저장해주세요. 그리고 인덱스명은 소문자만 가능합니다.**)  
+```conf
+input {
+        file {
+                path => [
+                        "/home/user/users_api/logs/api.log",     # 당일 로그 파일
+                        "/home/user/users_api/logs/api.*.log.*"  # 이전 날짜 로그 파일
+                ]
+                start_position => "beginning"  # 처음부터 읽기
+                sincedb_path => "/dev/null"    # sincedb 파일 사용 안 함 (테스트용)
+        }
+}
+
+filter {
+    mutate {   # 로그 경로 제거 및 파일명만 따로 저장
+        gsub => ["[log][file][path]", ".*/", ""]
+        add_field => { "filename" => "%{[log][file][path]}" }
+    }
+        # 파일 이름에서 날짜 추출
+        grok {
+        match => {"[filename]" => "api\.%{YEAR:log_year}-%{MONTHNUM:log_month}-%{MONTHDAY:log_day}" }
+        add_field => { "log_date" => "%{log_year}.%{log_month}.%{log_day}" }
+        add_field => { "log_type" => "old" }   # 이전 로그 파일에 대한 태그
+        }
+
+        # 당일 로그 파일의 경우
+        if "API.log" in [filename] {
+                mutate {
+                        add_field => { "log_date" => "%{+YYYY.MM.dd}" }  # 현재 날짜 사용 (dd를 DD로 하면 오류 발생)
+                        add_field => { "log_type" => "current" }  # 현재 로그 파일에 대한 태그
+                }
+        }
+        # 날짜를 기반으로 인덱스 이름 설정
+        mutate {
+                add_field => { "log_index" => "api_logs_%{log_type}_%{log_date}" }
+        }
+}
+
+output {
+        elasticsearch {
+        hosts => ["elasticsearch:9200"]  # Elasticsearch 호스트
+        user => "${ELASTICSEARCH_USER}" 
+        password => "${ELASTICSEARCH_PASSWORD}"
+        index => "%{log_index}"  # 인덱스 이름
+        }
+}
 ```
+
+<br>
+
+<div style="border: 2px solid #FF6347; padding: 15px; background-color: #FFF0F5; border-radius: 5px;">
+  <h3 style="color: #FF6347; margin-top: 0;">✏️ TIP</h3>
+  <p><strong>옵션 설명</strong></p>
+  <p>start_position => "beginning"</p>
+  <p>: Logstash가 처음 실행될 때 모든 로그를 읽어들임 (테스트 단계만 실행하고, 이후에는 빼주는 걸 권장함.)</p>
+  <br>
+  <p>sincedb_path => "/dev/null"</p>
+  <p>:/dev/null로 설정하면 Logstash가 파일의 마지막 읽은 위치를 저장하지 않음.</p>
+</div>
 
 <br>
 
@@ -288,6 +364,46 @@ docker-compose up -d --build
 docker-compose up setup
 ```
 
+<br>
+
+### 1-6. Kibana 계정정보 설정
+
+부팅후 kibana 사이트에 바로 접속하게 되면 오류가 발생한다.
+
+`elastic` 계정은 있지만 kibana 계정을 따로 설정해주지 않았기 때문이다.
+
+`yaml`에 적힌 정보는, 해당 정보를 기반으로 데이터를 받는다는 의미이지 계정을 자동으로 생성해준다는 의미는 아니다.
+
+아래 API를 호출하면 계정 설정이 완료된다.
+```shell
+curl -X POST "http://localhost:9200/_security/user/유저명/_password" -H 'Content-Type: application/json' -d'
+{
+  "password" : "설정할 비밀번호"
+}
+' -u elastic:비밀번호
+```
+
+<br>
+
+`elastic` 계정에 대한 비밀번호는 `elasticpassword`이고, `kibana_system` 이라는 사용자의 비밀번호를 설정하고 싶은 경우에는 다음과 같이 적어주면 된다.  
+(초기 설정 시에는 `kibana_system` 계정의 비밀번호를 설정해줘야 사이트 접속이 가능합니다.)
+```shell
+curl -X POST "http://localhost:9200/_security/user/kibana_system/_password" -H 'Content-Type: application/json' -d'
+{
+  "password" : "testtest123"
+}
+' -u elastic:elasticpassword
+```
+
+<br>
+
+<div style="border: 2px solid #FF6347; padding: 15px; background-color: #FFF0F5; border-radius: 5px;">
+  <h3 style="color: #FF6347; margin-top: 0;">setup 컨테이너</h3>
+  <p>docker-compose up setup을 실행하면 API가 실행되어 자동으로 계정이 설정된다.</p>
+  <p>즉, 위와 같은 작업을 하지 않더라도 위 명령을 실행하면 생략 가능하다.</p>
+</div>
+
+<br>
 <br>
 
 ## 2. Filebeat 설정
