@@ -306,7 +306,7 @@ sudo mount 192.168.219.179:/home/dev/myNFS /home/client/myNFSClient
 **1. Finder를 이용하여 연결하는 방법**
 
 - Finder 실행: 맥북에서 Finder를 엽니다.
-- 서버에 연결: 메뉴 막대에서 이동 (Go) > **서버에 연결… (Connect to Server…)**을 선택합니다. (단축키: `Command + K`)
+- 서버에 연결: 메뉴 막대에서 이동 (Go) > **서버에 연결… (Connect to Server…)** 을 선택합니다. (단축키: `Command + K`)
 - 서버 주소 입력: "서버에 연결" 창이 나타나면, 서버 주소 필드에 다음과 같은 형식으로 NFS 서버 주소와 공유 폴더 경로를 입력합니다.
   - 형식: `nfs://<NFS_서버_IP_주소>/<공유폴더_절대경로>`
   - 예시: `nfs://192.168.1.100/home/share` 또는 `nfs://192.168.1.100/srv/nfs/shared_folder`
