@@ -1,9 +1,9 @@
 ---
 title: "[Linux] 리다이렉션 정리하기"
 date: "2023-04-24"
-description: "Shell Script"
+description: ""
 section: "지식 공유"
-category: 리눅스"
+category: 리눅스
 tags: []
 thumbnailImg: "../thumbnail.webp"
 ---
