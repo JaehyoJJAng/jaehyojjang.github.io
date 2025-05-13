@@ -360,3 +360,40 @@ sudo mount -t nfs -o <옵션> <NFS_서버_IP_주소>:/<공유폴더_절대경로
 **마운트 확인**: 
 
 - `df -h` 명령어나 `mount | grep nfs` 명령어로 마운트 상태를 확인합니다. 또는 Finder에서 해당 마운트 포인트로 이동하여 파일이 보이는지 확인합니다.
+
+<br>
+
+# 트러블슈팅
+
+## nfs 클라이언트 연결 여부 확인하기
+
+어떤 유저가 공유 폴더에 액세스했는지 확인하는 방법에 대해서 알아봅시다.
+
+<br>
+
+**1. `showmount -a` 명령어 사용**
+
+nfs 서버에서 현재 연결된 클라이언트와 마운트된 디렉토리 정보를 보여주는 명령어.
+```shell
+showmount -a
+
+All mount points on dev-ubuntu:
+192.168.219.108:/nfs/opsidian
+192.168.219.110:/mnt/opsidian
+192.168.219.114:/nfs/share/db
+```
+
+<br>
+
+**2. `netstat` 또는 `ss` 명령어 사용**
+
+NFS는 기본적으로 `TCP` / `UDP` 2049번을 사용합니다.
+
+`netstat`이나 최신 시스템에서는 `ss` 명령어를 사용하여 이 포트에 연결된 클라이언트가 누구인지 확인할 수 있어요.
+```shell
+# netstat
+sudo netstat -anp | grep ":2049"
+
+# ss
+sudo ss -anp | grep ":2049"
+```
