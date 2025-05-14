@@ -33,16 +33,18 @@ thumbnailImg: "../thumbnail.webp"
 <img src="https://github.com/user-attachments/assets/ba2551ea-433e-47f9-8a6d-42d804d1b7ee" alt="image description" width="1024" height="1024">  
 아키텍처 구조는 다음과 같다.  
 
-- 로그 파일들을 Promtail에서 읽어와 Loki로 전송
-- Loki에서 로그들을 수집 및 저장하고 Grafana로 전송
-- Grafana에서 로그들을 시각화
+- **Promtail**: 로그가 발생하는 서버/애플리케이션에 에이전트로 설치된다. 로그 파일을 감시하고 레이블을 첨부한 후 Loki로 전송함.
+- **Loki**: Promtail로부터 로그를 수신하여 저장하는 로그 집계 시스템이다. Prometheus와 유사하게 레이블을 기반으로 로그를 인덱싱하여 효율적인 검색을 지원한다.
+- **Grafana**: Loki에 저장된 로그를 시각화하고 대시보드를 구축하는 데 사용되는 데이터 시각화 도구.
 
 <br>
 <br>
 
-# Promtail 이란?
+# Promtail 란?
 
-Promtail은 로컬 로그의 내용을 grafana loki 또는 grafana cloud로 전송하는 에이전트이다.
+Promtail은 로컬 로그의 내용을 grafana loki 또는 grafana cloud로 전송하는 로그 수집 에이전트이다.
+
+<br>
 
 일반적으로 모니터링해야 하는 모든 머신에 배포된다.
 
@@ -87,7 +89,7 @@ prometheus로 전송할 수 있는 promtail의 메트릭 정보를 담고 있으
 
 위 세 개의 서비스 중 `Grafana`와 `Loki`는 모니터링 서버에 Docker로 배포할 것이고,
 
-`Promtail`은 클라이언트쪽에 설치할 예정이다.
+`Promtail`은 클라이언트쪽에 도커가 아닌 네이티브로 설치할 예정이다.
 
 <br>
 
@@ -104,7 +106,7 @@ prometheus로 전송할 수 있는 promtail의 메트릭 정보를 담고 있으
 
 프로젝트 디렉토리를 생성해주자.
 ```shell
-mkdir -p docker-log/loki/config
+mkdir -p docker-log/loki/{config,data}
 ```
 
 <br>
@@ -126,10 +128,12 @@ services:
     image: grafana/grafana
     container_name: grafana
     restart: always
+    environment:
+      - GF_INSTALL_PLUGINS=grafana-clock-panel,grafana-worldmap-panel # 필요시 플러그인 설치
+      # - GF_SECURITY_ADMIN_USER=admin # 기본값 admin
+      # - GF_SECURITY_ADMIN_PASSWORD=yoursecurepassword # 초기 관리자 비밀번호 설정 권장
     volumes:
-      - type: volume
-        source: grafana-data
-        target: /var/lib/grafana
+      - grafana-data:/var/lib/grafana
     ports:
       - "3000:3000"
     networks:
@@ -140,9 +144,8 @@ services:
     container_name: loki
     restart: always
     volumes:
-      - type: bind
-        source: ./loki/config/local-config.yml
-        target: /etc/loki/local-config.yml
+      - ./loki/config/loki-config.yaml:/etc/loki/loki-config.yaml # Loki 설정 파일 마운트
+      - ./loki/data:/loki # Loki 데이터 저장 볼륨 (청크, 인덱스 등)
     ports:
       - "3100:3100"
     networks:
@@ -153,46 +156,86 @@ services:
 
 ### Loki 설정 파일 업데이트
 
-**- ./loki/config/local-config.yml**
+**- ./loki/config/loki-config.yml**
 ```yaml
 auth_enabled: false
- 
+
 server:
-  http_listen_port: 3100 // 서버 리스닝 포트 설정
- 
+  http_listen_port: 3100
+  grpc_listen_port: 9096
+
 common:
-  path_prefix: /loki
+  instance_addr: 127.0.0.1
+  path_prefix: /loki # docker-compose.yml에서 ./loki/data 와 매핑된 경로
   storage:
     filesystem:
       chunks_directory: /loki/chunks
       rules_directory: /loki/rules
   replication_factor: 1
+
+query_range:
+  results_cache:
+    cache:
+      embedded_cache:
+        enabled: true
+        max_size_mb: 100
+
+schema_config:
+  configs:
+    - from: 2020-10-24 # Loki 설치 날짜보다 이전으로 설정 권장
+      store: boltdb-shipper
+      object_store: filesystem
+      schema: v11 # 또는 v12, v13 등 최신 Loki 버전에 맞는 스키마 확인
+      index:
+        prefix: index_
+        period: 24h
+
+ruler:
+  alertmanager_url: http://localhost:9093 # 필요시 Alertmanager 설정
+
+compactor:
+  working_directory: /loki/compactor # path_prefix 하위 경로
+  shared_store: filesystem
+  compaction_interval: 10m
+  retention_enabled: true
+  retention_delete_delay: 2h
+  retention_delete_worker_count: 150
+  # 테이블 기반 보존 기간 설정 (Loki 2.0+ 권장)
+  # table_manager:
+  #   retention_deletes_enabled: true
+  #   retention_period: 168h # 7일 (7 * 24h)
+
+ingester:
+  lifecycler:
+    address: 127.0.0.1
+    ring:
+      kvstore:
+        store: inmemory
+      replication_factor: 1
+  chunk_idle_period: 1h
+  max_chunk_age: 1h
+  chunk_target_size: 1048576
+  chunk_retain_period: 30s
+  max_transfer_retries: 0
+
+distributor:
   ring:
     kvstore:
       store: inmemory
- 
-schema_config:
-  configs:
-    - from: 2020-10-24
-      store: boltdb-shipper // 인덱스 저장소 유형
-      object_store: filesystem // 객체 저장소 유형
-      schema: v11
-      index:
-        prefix: index_
-        period: 24h // 인덱스 파일 생성 주기
- 
-ruler:
-  alertmanager_url: http://localhost:9093
 ```
 
+<br>
 
+**주의:** `path_prefix`, `chunks_directory`, `rules_directory`, `working_directory`는 `docker-compose.yml`에서 `loki` 서비스의 볼륨으로 마운트한 `/loki` 디렉토리 내부 경로를 사용함.
+
+<br>
 <br>
 
 ## Promtail 설치하기
 
-이번 실습에서는 `Promtail` 또한 도커로 띄울 예정입니다.
+이번 실습에서는 `Promtail`은 도커가 아닌 네이티브로 설치할 예정입니다.
 
-`APT`나 `RPM` 패키지 매니저로 설치하시고 싶다면 아래 링크를 참조해주세요.
+도커 또는 `APT`나 `RPM` 패키지 매니저로 설치하시고 싶다면 아래 링크를 참조해주세요.
 
 <br>
 
@@ -209,78 +252,123 @@ ruler:
 <br>
 <br>
 
-클라이언트에서 `docker-promtail` 이라는 디렉토리를 생성해주자.
+그럼 바로 설치해볼게요. 설치 환경은 `Ubuntu 22.04` 입니다.
+
+Promtail 설치 방법이 시간이 지남에 따라 바뀔 수 있으므로, 링크를 참고해주세요.
 ```shell
-mkdir -p docker-promtail
+# 최신 버전 확인 후 URL 변경 가능
+PROMTAIL_VERSION="3.1.2" # 예시 버전, Loki와 동일 버전 권장
+wget https://github.com/grafana/loki/releases/download/v$PROMTAIL_VERSION/promtail-linux-amd64.zip
+unzip promtail-linux-amd64.zip
+sudo mv promtail-linux-amd64 /usr/local/bin/promtail
+sudo chmod +x /usr/local/bin/promtail
 ```
-
-<br>
-<br>
-
-### 도커 컴포즈 작성
-
-`docker-compose.yaml` 파일을 아래와 같이 작성
-```yaml
-services:
-  promtail:
-    image: grafana/promtail:latest
-    container_name: promtail
-    restart: always
-    volumes:
-      - type: bind
-        source: /var/log # 원하는 로그 경로를 명시
-        target: /mnt/logs
-      - type: bind
-        source: promtail-config.yml
-        target: /etc/promtail/config.yml
-    command: -config.file=/etc/promtail/config.yml
-```  
-`promtail`의 경우 외부 접속을 허용하지 않을 것이기 때문에 `port` 속성은 따로 명시하지 않았음.
-
 
 <br>
 
 ### Promtail 설정 파일 업데이트
 
-**- ./promtail-config.yml**
+Promtail 설정 파일또한 `YAML` 파일을 사용합니다.
+```shell
+sudo mkdir -p /etc/promtail
+sudo nano /etc/promtail/promtail-config.yaml
+```
 
+<br>
+
+다음 내용을 `promtail-config.yaml` 파일에 추가해주세요.
 ```yaml
 server:
-  http_listen_port: 9080
-  grpc_listen_port: 0
+  http_listen_port: 9080 # Promtail HTTP 서버 포트 (메트릭 제공 등)
+  grpc_listen_port: 0    # 사용 안 함 (0으로 설정)
 
-positions:
-  filename: /tmp/positions.yaml
+positions: # Promtail이 마지막으로 읽은 로그 파일의 위치를 저장하는 파일 경로
+  filename: /tmp/positions.yaml # 실제 운영 환경에서는 변경 권장 (예: /var/promtail/positions.yaml)
 
-clients:
-  - url: http://모니터링서버IP:3100/loki/api/v1/push #모니터링 서버 IP
+clients: # Loki 서버 정보
+  - url: http://<LOKI_서버_IP>:3100/loki/api/v1/push # Loki 푸시 API 엔드포인트
 
-scrape_configs:
-  - job_name: [job name]
+scrape_configs: # 로그 수집 대상 설정
+  - job_name: [job_name] # 작업 이름 (임의 지정 가능 Ex. system)
     static_configs:
       - targets:
-          - localhost # 로그를 수집할 곳
+          - localhost # Promtail이 실행되는 호스트
+        labels: # 이 작업에서 수집되는 모든 로그에 적용될 기본 레이블
+          job: [label_name]  # 작업 레이블 (Grafana에서 필터링 시 사용), Ex. varlogs
+          __path__: /var/log/*log # 수집할 로그 파일 경로 패턴 (예: /var/log/syslog, /var/log/auth.log 등)
+
+  - job_name: myapp
+    static_configs:
+      - targets:
+          - localhost
         labels:
-          job: [label name]
-          __path__: [log 파일 경로]
+          job: applogs
+          app: my-sample-app
+          __path__: /path/to/your/app/logs/*.log # 애플리케이션 로그 경로 지정
+    # pipeline_stages: # 로그 파싱 및 레이블 추출 등 고급 설정 (선택 사항)
+    #   - docker: {} # Docker 로그 형식일 경우
+    #   - json:
+    #       expressions:
+    #         level: level
+    #         message: message
+    #   - labels:
+    #       level:
 ```  
-![image](https://github.com/user-attachments/assets/011e6f80-af64-45bf-a0b6-24671013d8c5)  
-`clients`의 url은 Promtail이 로그 데이터를 전송할 Loki 서버의 주소를 기입해주면 된다.
+
+**설정 알아보기**
+
+- `positions.filename`: `Promtail`이 로그 파일을 어디까지 읽었는지 기록하는 파일입니다. `Promtail` 재시작 시 이 파일을 참조하여 중복 수집을 방지합니다. `/tmp` 대신 영구적인 경로를 사용하세요.
+- `clients.url`: `Loki` 서버의 푸시 API 엔드포인트 주소입니다. Loki 설정의 `http_listen_port` (기본값 3100)를 따릅니다.
+- `scrape_configs`: 어떤 로그를 수집할지 정의하는 부분입니다.
+  - `job_name`: 수집 작업의 이름입니다. Grafana에서 이 이름으로 필터링할 수 있습니다.
+  - `static_configs`: 정적으로 로그 수집 대상을 지정합니다.
+  - `targets`: Promtail이 로그를 수집할 대상 호스트입니다. 로컬 파일을 수집하므로 localhost로 설정합니다.
+  - `labels`: 이 job에서 수집되는 모든 로그에 첨부될 기본 레이블입니다.
+    - `job`: 작업의 종류를 나타내는 레이블입니다.
+    - `__path__`: Promtail이 감시할 로그 파일의 경로 패턴입니다. 와일드카드(*)를 사용할 수 있습니다. 매우 중요합니다.
+- `pipeline_stages` (선택 사항): 로그 내용을 파싱하여 추가적인 레이블을 추출하거나 로그 메시지를 변형하는 등의 고급 처리를 할 수 있습니다. 예를 들어 JSON 형식의 로그에서 특정 필드를 레이블로 만들 수 있습니다.
 
 <br>
 
-또한, 나는 하나의 Job만 등록시켰지만 
+### Promtail 서비스 등록 (systemd)
 
-로그별로 job을 여러개 등록시킬 수도 있다.
-
-<br>
-
-그리고 `__path__`의 경우에는 [도커 컴포즈 작성](#도커-컴포즈-작성-1)에서 작성했었던 타겟 경로의 `/mnt/logs`로 잡아줘야 한다.  
-(호스트 `/var/log` 디렉토리의 파일들이 컨테이너의 `/mnt/logs`로 바인드 되니까.)
+```shell
+sudo vim /etc/systemd/system/promtail.service
+```
 
 <br>
 
-# 그라파나에서 로그 확인하기
+다음 내용을 `promtail.service` 파일에 추가해주세요.
+```shell
+[Unit]
+Description=Promtail agent for Loki
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=root # 또는 promtail 전용 유저 생성 후 지정
+Group=root # 또는 promtail 전용 그룹 생성 후 지정
+Type=simple
+ExecStart=/usr/local/bin/promtail -config.file /etc/promtail/promtail-config.yaml
+
+[Install]
+WantedBy=multi-user.target
+```
+
+<br>
+
+마지막으로 서비스 시작 및 활성화를 해줍시다.
+```shell
+sudo systemctl daemon-reload
+sudo systemctl enable promtail
+sudo systemctl start promtail
+sudo systemctl status promtail
+```
+
+<br>
+<br>
+
+## 로깅 테스트
 
 `Expolore` -> `Logs`로 들어가서 Loki로 넘어온 로그 데이터를 확인해보자!  
 ![Image](https://github.com/user-attachments/assets/d11b4b2d-a9cf-4b46-abf6-94cef7c03df7)  
@@ -289,9 +377,9 @@ scrape_configs:
 <br>
 <br>
 
-# 컨테이너 로그도 모니터링에 추가하기!
+# 컨테이너 로그도 모니터링에 추가하기 (도커 환경 기반)
 
-이번에는 컨테이너 로그를 Job에 등록하기 위해서 어떤 과정을 거쳐야하는지 알아보려고 한다.
+이 챕터는 `Promtail`을 도커 기반 환경에서 배포했을 때, 컨테이너 로그를 Job에 등록하기 위해서 어떤 과정을 거쳐야하는지 알아보기 위한 챕터라고 생각해주세요.
 
 <br>
 
