@@ -370,9 +370,90 @@ sudo systemctl status promtail
 
 ## 로깅 테스트
 
+Grafana 웹 UI에 접속하여 `Data Source`로 이동해 Loki를 추가해줍시다.  
+![image](datasource.png)
+
+<br>
+
 `Expolore` -> `Logs`로 들어가서 Loki로 넘어온 로그 데이터를 확인해보자!  
 ![Image](https://github.com/user-attachments/assets/d11b4b2d-a9cf-4b46-abf6-94cef7c03df7)  
-로그가 정상적으로 보인다.
+`job`, `filename` 별로 필터를 걸어서 로그를 확인할 수 있다.
+
+<br>
+<br>
+
+# 알림 도입하기
+
+Grafana의 경우 내장된 모듈을 통해 자체적인 알림 시스템도 제공한다.
+
+가령, 특정 서버의 메트릭 중 `CPU` 이용률이 특정 % 이상으로 몇 분 이상 지속될 시 알림을 전송한다던지,
+
+아니면 특정 서버의 로그 중 `ERROR`라는 문구가 발생한 경우 알림을 전송한다던지 등등등 ...
+
+<br>
+
+필자는 Discord로 알림을 받을 수 있도록 설정해보려고 한다.
+
+Discord의 `Incomming Webhook` 앱을 사용하여 알림 받을 채널의 주소를 확보한 뒤,
+
+`Contact Points`에 접근해 `Webhook URL`만 입력해두면 알림을 전송할 곳에 대한 설정은 완료된다!  
+![image](./contact_points.png)
+
+<br>
+
+`Alerting` - `Alert rules`에 진입하여 `New rule` 버튼을 클릭하여 룰 생성 페이지로 진입하고
+
+알림 조건을 설정해보자! 
+
+<br>
+
+**1. 쿼리 정의하기**
+
+![image](./filter1.png)  
+위 쿼리문은 1분 이내에 들어온 로그들 중 `error` 발생 횟수를 알아내는 쿼리문이다.
+
+<br>
+
+**2. 알람 조건 설정하기**
+
+이제 알림 행동에 대한 지침을 설정해보자.  
+![image](./filter2.png)  
+오류가 1분 이내에 5번이상 발생하면 알람이 오도록 설정해두었다.
+
+<br>
+
+**3. 알람 규칙 설정하기**
+
+
+Evaluataion Group 만들기  
+![image](evalutation.png)  
+설정한 알림 규칙을 검사할 주기를 설정할 수 있다.  
+
+현재 1분 동안 발생한 오류를 검사하고 있으므로 1분으로 설정하였다.
+
+<br>
+
+Pending period 설정하기  
+![image](period.png)  
+알람 조건을 만족했을 때 보류 시간을 지정할 수 있다. 해당 시간이 지나도 여전히 조건을 만족하면 알림을 보낸다.  
+
+오류에 대해서는 굳이 보류 시간을 정하지 않아도 될 것 같아 `None`으로 설정하였다.
+
+<br>
+
+## 알림 테스트
+
+이제 클라이언트쪽에서 `error` 로그를 유도하여 알림이 정상적으로 발생하는지 테스트해보겠다.
+
+먼저 아래 코드를 실행해 `ERROR` 로깅을 발생시켜주자.
+```shell
+for i in $(seq 1 10); do logger "ERROR: Critical test$i"; done
+```
+
+<br>
+
+그리고 디스코드를 확인해보면 다음과 같은 알림을 볼 수 있을거다.  
+![image](result.png)
 
 <br>
 <br>
