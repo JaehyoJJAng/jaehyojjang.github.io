@@ -1,15 +1,14 @@
 ---
-title: "[Linux] LVM 설치 및 구성하기"
+title: "[Linux] Logical Volume Manager(LVM) 설치·구성·확장 해보기"
 date: "2023-06-17"
-description: "LVM 설치하기"
+description: ""
 section: "지식 공유"
 category: "리눅스"
-tags:
-  - LVM
-thumbnailImg: "./thumbnail.webp"
+tags: []
+thumbnailImg: ",./thumbnail.webp"
 ---
 
-# ▶︎ LVM
+# LVM 이란?
 
 - 여러 개의 물리 디스크를 합쳐서 하나의 파일 시스템으로 구성
 - 서버 운영에 있어서 작은 용량의 HDD를 하나로 합쳐 대용량의 스토리지를 구성할 떄 사용
@@ -33,7 +32,7 @@ LVM은 파티션 대신 **Volume** 이라는 단위로 저장 장치를 다룬�
 
 <br>
 
-# ▶︎ 용어
+# 용어
 
 - Physical Volume: 물리적인 볼륨을 뜻하며, `/dev/sdb1`, `/dev/sdc1` 과 같은 실제 파티션을 의미
 - Volume Group: Physical Volume을 합친 그룹을 의미함
@@ -43,7 +42,11 @@ LVM은 파티션 대신 **Volume** 이라는 단위로 저장 장치를 다룬�
 
 <br>
 
-# ▶︎ LVM 설치
+# LVM 설치
+
+LVM을 설치하는 방법은 다음과 같다.
+
+<br>
 
 **Ubuntu: 18.04 기준**
 ```shell
@@ -60,24 +63,25 @@ $ rpm -qa | grep 'lvm' # 설치 되었는지 확인
 
 <br>
 
-# ▶︎ LVM 구성
+
+# LVM 구성하기
+
+그럼 이제 어떻게 LVM을 구성하는지 공부해보자.
+
+## 사전 준비
 
 - LVM을 구성하기 위해 하드디스크 1GB짜리를 3개 추가
 
-<br>
-
-
-**a. 디스크 목록**
+**디스크 확인**: `/dev/sdb`, `/dev/sdc`, `/dev/sdd`
 ```shell
-lsblk | grep "sd.*" | tail -n 3
+lsblk
 
 sdb               8:16   0    1G  0 disk
 sdc               8:32   0    1G  0 disk
 sdd               8:48   0    1G  0 disk
 
 # 또는
-
-fdisk -l | grep "Disk /dev/sd.*" | tail -n 3
+fdisk -l
 
 Disk /dev/sdd: 1073 MB, 1073741824 bytes, 2097152 sectors
 Disk /dev/sdc: 1073 MB, 1073741824 bytes, 2097152 sectors
@@ -86,67 +90,31 @@ Disk /dev/sdb: 1073 MB, 1073741824 bytes, 2097152 sectors
 
 <br>
 
-## ‣ 파티션 생성
+## LVM 설치
 
-`fdisk` 명령어를 통해 `/dev/sdb`, `/dev/sdc`, `/dev/sdd` 디스크에 대해 파티션을 생성하도록 하자
 ```shell
-# fdisk /dev/디스크이름
-$ fdisk /dev/sdb
-Welcome to fdisk (util-linux 2.23.2).
-
-Changes will remain in memory only, until you decide to write them.
-Be careful before using the write command.
-
-Device does not contain a recognized partition table
-Building a new DOS disklabel with disk identifier 0x6e621bb5.
-
-Command (m for help): n
-Partition type:
-   p   primary (0 primary, 0 extended, 4 free)
-   e   extended
-Select (default p): p
-Partition number (1-4, default 1): 1
-First sector (2048-2097151, default 2048):
-Using default value 2048
-Last sector, +sectors or +size{K,M,G} (2048-2097151, default 2097151):
-Using default value 2097151
-Partition 1 of type Linux and of size 1023 MiB is set
-
-Command (m for help): t
-Selected partition 1
-Hex code (type L to list all codes): 8e
-Changed type of partition 'Linux' to 'Linux LVM'
-
-Command (m for help): p
-
-Disk /dev/sdb: 1073 MB, 1073741824 bytes, 2097152 sectors
-Units = sectors of 1 * 512 = 512 bytes
-Sector size (logical/physical): 512 bytes / 512 bytes
-I/O size (minimum/optimal): 512 bytes / 512 bytes
-Disk label type: dos
-Disk identifier: 0x6e621bb5
-
-   Device Boot      Start         End      Blocks   Id  System
-/dev/sdb1            2048     2097151     1047552   8e  Linux LVM
-
-Command (m for help): w
-The partition table has been altered!
-
-Calling ioctl() to re-read partition table.
-Syncing disks.
+sudo apt update -y
+sudo apt install lvm2 -y
 ```
 
-|옵션|설명|
-|---|---|
-|n|새로운 파티션 분할|
-|p|primary 파티션 선택|
-|1|파티션 번호 1 선택|
-|First Cylinder|시작 실린더 번호|
-|Last Cylinder|마지막 실런더 번호|
-|t|파일시스템 유형 선택|
-|8e|Linux LVM|
-|p|설정 내용 확인|
-|w|설정 저장|
+<br>
+
+## 파티션 생성
+
+- `fdisk` 또는 `parted`로 빈 디스크에 LVM 용 파티션을 생성해줘야 한다.
+  - `type=8e`
+
+
+<br>
+
+`parted` 명령어를 통해 `/dev/sdb`, `/dev/sdc`, `/dev/sdd` 디스크에 대해 파티션을 생성하도록 하자
+```shell
+sudo parted /dev/sdb mklabel gpt
+sudo parted -a optimal /dev/sdb mkpart primary 0% 100%
+sudo parted /dev/sdb set 1 lvm on
+
+# ... /dev/sdc /dev/sdd에도 동일하게 위 작업 진행
+```  
 
 <br>
 
@@ -165,9 +133,35 @@ sdd               8:48   0    1G  0 disk
 
 <br>
 
-## ‣ 물리 볼륨 생성
+### fdisk vs parted
 
-**a. pvcreate 명령으로 `/dev/파티션이름` 에 대해 물리 볼륨 생성하기**
+실무에서는 `fdisk`, `parted` 둘 다 자주 쓰이는 명령어지만
+
+필자는 `parted` 명령어를 사용해 파티션을 구성하는 것을 더 추천한다.
+
+그 이유를 다음과 같이 정리해봤다.
+
+|구분|fdisk|parted|
+|--------|--------|--------|
+|지원하는 파티션 테이블|MBR 위주 (최신 fdisk는 GPT도 지원함)|GPT·MBR 모두 네이티브 지원|
+|대용량 디스크 지원|2TB 이하 MBR이 한계임, GPT 지원 시에도 그 사용법이 조금 복잡함|스크립트·비대화식 모드에서 대용량 디스크(GPT) 다루기 편리|
+|사용성|간단·경량, 거의 모든 리눅스에 기본 탑재|기능이 많아 약간 학습 필요하지만, 한 번 익히면 더 유연하게 사용 가능|
+|자동화·스크립트|상호작용형이 기본, 자동화하려면 sfdisk 등 별도 도구 필요|비대화식(`non-interactive`) 모드로 명령 단일화 → 배치 스크립트에 용이|
+|리사이즈|파티션 생성/삭제만 지원함, 이동·크기 조정은 별도 도구 필요|파티션 이동·크기 조정 기능 내장|
+
+<br>
+
+요즘 서버 스토리지는 4TB, 8TB 이상이 일반적이지 않나?
+
+`parted`는 GPT를 네이티브로 지원하면서 큰 디스크를 다루는데 제약이 없다.
+
+또한, 파티션 생성뿐 아니라 리사이즈, 이동, 삭제, 클래스 변경까지 통합으로 지원하고 있어 별도 유틸리티 설치 없이 `parted` 하나로 해결할 수가 있으니 `parted`를 사용하도록 하자.
+
+<br>
+
+## 물리 볼륨(PV) 생성
+
+**a. `pvcreate` 명령으로 `/dev/파티션이름` 에 대해 물리 볼륨 생성하기**
 ```shell
 pvcreate /dev/sd{b,c,d}1
 
@@ -202,10 +196,10 @@ PV         VG      Fmt  Attr PSize    PFree
 
 <br>
 
-## ‣ 볼륨 그룹 생성
+## 볼륨 그룹(VG) 생성
 
 ```shell
-vgcreate "vg_data" /dev/sdb1 /dev/sdc1 /dev/sdd1
+vgcreate vg_data /dev/sdb1 /dev/sdc1 /dev/sdd1
 
    Volume group "vg_data" successfully created
 ```
@@ -223,7 +217,7 @@ vg_data   3   0   0 wz--n-  <2.99g <2.99g
 
 <br>
 
-## ‣ 논리 볼륨 생성
+## 논리 볼륨(LV) 생성
 
 총 3GB의 디스크를 1GB, 1GB, 마지막은 전체를 사용하겠다는 의미  
 이렇게 총 3가지의 논리 볼륨을 생성하자
@@ -249,9 +243,7 @@ lv3  vg_data -wi-a----- 1012.00m
 
 <br>
 
-## ‣ 논리 볼륨 경로
-
-**a. 생성된 논리 볼륨 경로 확인하기**
+**b. 생성된 논리 볼륨 경로 확인하기**
 ```shell
 # LV 탐색
 $ find /dev -name "lv?" -type l 2>/dev/null
@@ -277,31 +269,31 @@ $ blkid
 
 <br>
 
-## ‣ 파일시스템 생성
+## 파일시스템 생성
 
 각 LV의 File System을 ext4로 포맷
 ```shell
-mkfs.xfs /dev/vg_data/lv1
-mkfs.xfs /dev/vg_data/lv2
-mkfs.xfs /dev/vg_data/lv3
+mkfs.ext4 /dev/vg_data/lv1
+mkfs.ext4 /dev/vg_data/lv2
+mkfs.ext4 /dev/vg_data/lv3
 ```
 
 <br>
 
-## ‣ 마운트
+## 마운트
 
 **a. 마운트 포인트 생성**
 ```shell
-$ mkdir /my-data{1..3}
+mkdir /my-data{1..3}
 ```
 
 <br>
 
 **b. /my-data 와 마운트**
 ```shell
-$ mount /dev/mapper/vg_data-lv1 /my-data1
-$ mount /dev/mapper/vg_data-lv2 /my-data2
-$ mount /dev/mapper/vg_data-lv3 /my-data3
+mount /dev/vg_data/lv1 /my-data1
+mount /dev/vg_data/lv2 /my-data2
+mount /dev/vg_data/lv3 /my-data3
 ```
 
 <br>
@@ -309,14 +301,14 @@ $ mount /dev/mapper/vg_data-lv3 /my-data3
 **c. 마운트 확인**
 ```shell
 $ df -h | tail -n 3
-/dev/mapper/vg_data-lv3 1009M   33M  977M   4% /my-data
-/dev/mapper/vg_data-lv1 1014M   33M  982M   4% /my-data1
-/dev/mapper/vg_data-lv2 1014M   33M  982M   4% /my-data2
+/dev/vg_data/lv1 1009M   33M  977M   4% /my-data1
+/dev/vg_data/lv2 1014M   33M  982M   4% /my-data2
+/dev/vg_data/lv3 1014M   33M  982M   4% /my-data3
 ```
 
 <br>
 
-# ▶︎ /etc/fstab 등록
+## /etc/fstab 등록
 
 서버 재시작 시 자동으로 마운트 해주기 위하여 `/etc/fstab`에 파티션 정보를 기록해주자.
 
@@ -349,16 +341,61 @@ UUID=dffgreeq-bbof-21oe-erqa-fferwrgooe33   /my-data3   xfs   defaults   0   2
 
 <br>
 
-# ▶︎ display command
 
-`Physical volume`, `Volume group`, `Logical volume` 의 상세정보를 `display`를 사용하여 확인해볼 수 있다.
+# 기존 LVM에 디스크 확장하는 방법
+
+- 서버에 새롭게 디스크 1개(`/dev/sde`)가 추가되었다고 가정.
+
+<br>
+
+**1. 새 디스크 파티션 준비**
+
 ```shell
-# PV 상세정보
-$ sudo pvdisplay
-
-# VG 상세정보
-$ sudo vgdisplay
-
-# LV 상세정보
-$ sudo lvdisplay
+sudo parted /dev/sde mklabel gpt
+sudo parted -a optimal /dev/sdd mkpart primary 0% 100%
+sudo parted /dev/sde set 1 lvm on
+sudo pvcreate /dev/sde1
 ```
+
+<br>
+
+**2. VG에 PV 추가하기**
+
+```shell
+sudo vgextend vg_data /dev/sde1
+sudo vgs   # Free PE 증가 확인
+```
+
+<br>
+
+**3. LV 확장하기**
+
+```shell
+sudo lvextend -L +20G /dev/vg_data/lv_storage
+```
+
+<br>
+
+**4. 파일시스템 크기 조정하기**
+
+- `etx4` 기준임.
+
+```shell
+sudo resize2fs /dev/vg_data/lv_storage
+df -h /mnt/storage   # 확장 확인
+```
+
+<br>
+
+# 트러블슈팅 커맨드
+
+| 상황             | 명령어 및 설명                                                                         |               |
+| -------------- | -------------------------------------------------------------------------------- | ------------- |
+| PV/VG/LV 정보 조회 | `pvs` / `vgs` / `lvs`                                                            |               |
+| 상세 정보          | `pvdisplay` / `vgdisplay` / `lvdisplay`                                          |               |
+| 볼륨 그룹 용량 확인    | `vgdisplay vg_data`                                                           | `grep 'Free'` |
+| 스냅샷 생성         | `lvcreate -L1G -s -n lv_snap /dev/vg_data/lv_storage`                            |               |
+| 스냅샷 병합/삭제      | `lvremove /dev/vg_data/lv_snap`                                                 |               |
+| LV 확장/축소       | `lvextend -L+10G /dev/vg_data/lv_storage`<br>`resize2fs /dev/vg_data/lv_storage` |               |
+| 디스크 고장 시 복구    | 하드웨어 RAID가 아닌 LVM 단독 구성일 때, 손상 PV 제거 후 `vgreduce`                                |               |
+| 파일시스템 복구       | `fsck.ext4 /dev/vg_data/lv_storage`                                              |               |
