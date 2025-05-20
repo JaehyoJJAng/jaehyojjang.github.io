@@ -318,8 +318,7 @@ filebeat.inputs:
   paths:
     - /var/log/*.log
 
-filebeat.config.modules:                                                                                                                                                                                                                                                    
-  path: ${path.config}/modules.d/*.yml
+filebeat.config.modules:                                                          path: ${path.config}/modules.d/*.yml
   reload.enabled: false
 
 setup.ilm.enabled: false
