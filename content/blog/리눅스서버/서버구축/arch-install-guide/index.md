@@ -551,7 +551,7 @@ vim -w /etc/locale.gen
 파일이 뜨면 화살표 키를 이용해 아래로 내려가 `‘en_US.UTF-8’`을 찾습니다. 'a'를 눌러 INSERT모드에 진입하시고 앞의 주석(‘#’)만 제거해주세요. 그리고 esc, :wq 입력 , ‘엔터’ 입니다.
 
 ```shell
-local-gen
+locale-gen
 ```
 
 <br>
