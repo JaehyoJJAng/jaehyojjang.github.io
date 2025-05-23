@@ -955,6 +955,166 @@ XMODIFIERS=@im=fcitx
 
 <br>
 
+# [번외] 부트로더 변경하기 (grub -> systemd-boot)
+
+초기에 부트로더를 `grub`으로 설정하였으나, 아치를 운영하면서 `systemd-boot` 부트로더로 변경하고 싶은 생각이 문득 들었습니다!
+
+<br>
+
+그래서 이번 챕터에서는 `grub` 부트로더를 `systemd-boot` 부트로더로 변경하는 방법에 대해서 알아보겠습니다.
+
+<br>
+
+**먼저 작업하기 전에 확인해야 할 목록이 있습니다.**
+
+<br>
+
+**1. UEFI 부팅 여부 확인하기**
+
+```shell
+ls /sys/firmware/efi
+```  
+`systemd-boot` 부트로더는 BIOS 모드에서 지원되지 않습니다! UEFI 모드인지 먼저 확인해주세요.
+
+<br>
+
+**2. EFI 시스템 파티션(ESP) 확인**
+
+현재 ESP가 어디에 마운트되어 있는지 확인해야 합니다.
+```shell
+findmnt /boot
+findmnt /efi
+```
+
+<br>
+
+출력에서 `TYPE=vfat`인 파티션이 ESP입니다.
+```shell
+TARGET SOURCE    FSTYPE OPTIONS
+/boot  /dev/sda1 vfat   rw,relatime,fmask=0022,dmask=0022,codepage=437,iocharset=ascii,shortname=mixed,utf8,errors=remount-ro
+```  
+저는 /`dev/sda1`에 ESP가 마운트되어 있습니다.
+
+<br>
+
+이제 사전에 확인해야 할 목록은 전부 점검이 끝났습니다.
+
+그럼 부트로더를 변경하러 가봅시다!
+
+<br>
+
+**3. GRUB 제거 (선택적)**
+
+기존에 설치한 `grub` 부트로더를 삭제할겁니다.
+
+꼭 삭제해야만 하는건 아니지만 깔끔하게 정리하기 위해서 전 삭제를 하겠습니다.
+```shell
+sudo pacman -Rns grub
+```
+
+<br>
+
+
+**4. systemd-boot 설치하기**
+
+`systemd-boot`는 `systemd` 패키지에 설치되어 있으므로, 별도로 설치할 필요는 없습니다. 
+
+단순히 `bootctl` 명령어를 통해 설치를 진행합니다.
+```shell
+sudo bootctl install
+```  
+위 명령어는 `/boot/EFI/systemd` 아래에 부트로더 파일을 설치하고, EFI 부트 항목을 생성합니다.
+
+<br>
+
+성공하면 이런 메시지가 나올거에요!
+```shell
+Created "/boot/EFI/systemd/systemd-bootx64.efi".
+Created "/boot/loader/loader.conf".
+```
+
+<br>
+
+**5. `/boot/loader/loader.conf` 설정하기**
+
+```shell
+sudo vim /boot/loader/loader.conf
+```
+
+아래 내용을 입력하세요.
+```shell
+default arch
+timeout 3
+editor no
+```
+
+<br>
+
+**6. 부팅 항목 entry 파일 생성**
+
+```shell
+sudo vim /boot/loader/entries/arch.conf
+```
+
+<br>
+
+아래 내용처럼 작성하기.
+```shell
+title   Arch Linux
+linux   /vmlinuz-linux
+initrd  /initramfs-linux.img
+options root=UUID=루트UUID rw
+```  
+여기서 `루트UUID`는 루트 디렉토리의 UUID를 입력하셔야 해요!
+
+<br>
+
+루트 UUID는 다음 명령어로 확인 가능합니다!
+```shell
+lsblk -f
+
+NAME   FSTYPE  FSVER            LABEL       UUID                                 FSAVAIL FSUSE% MOUNTPOINTS
+sda
+├─sda1 vfat    FAT32                        xx-xx-xx                             335.4M    31% /boot
+├─sda2 swap    1                            xx-xx-xx-9399-5988bb656157                [SWAP]
+├─sda3 ext4    1.0                          xx-xx-xx-8d6d-ec32b8863287   11.1G    13% /
+└─sda4 ext4    1.0                          xx-xx-xx-86a8-23f2a29559f8     31G     0% /home
+sr0    iso9660 Joliet Extension ARCH_202406 2024-06-01-09-07-18-00
+```  
+제 경우에는 `sda3`이 루트 파티션이네요! 해당 파티션의 UUID를 위 설정 파일에 입력하시면 되겠습니다~
+
+<br>
+
+**7. 재부팅 및 확인**
+
+```shell
+sudo reboot
+```  
+재부팅 후 `systemd-boot` 메뉴가 뜨고, 정상적으로 Arch linux로 부팅된다면 성공입니다~
+
+<br>
+
+부팅이 성공되고 나서 아래 명령어를 실행해 부트로더가 정상적으로 변경되었는지 확인해보세요!
+```shell
+bootctl status
+```
+
+```shell
+System:
+     Firmware: UEFI 2.70 (American Megatrends 5.17)
+  Secure Boot: disabled
+ TPM2 Support: yes
+ Boot Loader: systemd-boot 256
+...
+
+Default Boot Loader Entry:
+        title: Arch Linux
+           id: arch.conf
+       source: /boot/loader/entries/arch.conf
+```
+
+<br>
+
 # 트러블슈팅
 
 ## Proxmox Secure boot 이슈
