@@ -18,7 +18,7 @@ module.exports = {
     description: `WTT 블로그 `,
     siteUrl: `https://jaehyojjang.dev`,
     social: {
-      email: `yshrim12@naver.com`,
+      email: `#`,
       github: `https://github.com/jaehyojjang`,
       portfolioK: ``,
       portfolioE: ``,
