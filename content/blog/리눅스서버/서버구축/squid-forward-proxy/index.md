@@ -1,11 +1,11 @@
 ---
-title: "[Ubuntu] Squid forward proxy(프록시) 서버 구축해보기"
+title: "[Ubuntu] Squid forward proxy(정방향 프록시) 서버 구축해보기"
 date: "2024-07-27"
 description: ""
 section: "지식 공유"
 category: "서버구축"
 tags:
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 ---
 
 # 사전 학습
@@ -196,3 +196,129 @@ Squid proxy의 access.log(`/var/log/squid/access.log`)를 확인하여, 403 응�
 
 그 외 요청(`www.naver.com`)을 보내서 200 응답이 반환되는지 확인해보자.  
 ![image](https://github.com/user-attachments/assets/6a4c61ab-5b9d-4f4d-b827-0dde10d0ad76)
+
+<br>
+
+
+# 시나리오별 설정 가이드
+
+이번에는 `squid` 설정 방법에 대해 더 익숙해지기 위해서 여러 시나리오를 구상한 후,
+
+각 시나리오에 필수적으로 기입해야 할 설정들을 알아볼 것이다. 
+
+<br>
+
+## 시나리오 1: 모든 클라이언트의 웹사이트 접속 현황 기록하기
+
+해당 시나리오는 어떤 클라이언트가 어떤 웹사이트에 언제 접속했는지 파악하여 내부 네트워크 사용 현황을 모니터링하는 것을 목표로 함.
+
+<br>
+
+**1. 기본 설정 확인**
+
+Squid 설정 파일 (`squid.conf`)은 일반적으로 `/etc/squid/squid.conf` 또는 `/usr/local/squid/etc/squid.conf` 경로에 있다. 
+
+먼저 이 파일이 존재하는지 확인하자.
+
+<br>
+
+**2. 접근 허용 설정 (ACL - Access Control List)**
+
+내부 네트워크 사용자들이 프록시를 통해 인터넷에 접속할 수 있도록 허용해야 한다.
+
+- `acl localnet src 192.168.1.0/24`: 내부 네트워크 IP 대역을 정의. 
+  - `192.168.1.0/24`는 예시이며, 실제 환경에 맞게 수정해야 함. 여러 대역이 있다면 여러 줄로 추가할 수 있다.
+- `http_access allow localnet`: localnet으로 정의된 클라이언트의 HTTP 요청을 허용.
+- `http_access deny all`: 위에서 허용되지 않은 모든 요청은 차단. (보안상 중요)
+
+<br>
+
+**3. 로그 설정**
+
+Squid는 기본적으로 접속 로그를 기록하지만, 로그 형식이나 경로를 변경할 수 있다.
+
+- `access_log daemon:/var/log/squid/access.log squid`: 접속 로그를 `/var/log/squid/access.log` 파일에 squid 기본 형식으로 기록한다. 
+  - 로그 파일 경로와 이름은 원하는 대로 변경 가능함. 더 자세한 정보를 원하면 `logformat` 지시어를 사용하여 사용자 정의 로그 형식을 만들 수 있음.
+
+<br>
+
+**4. 설정 적용 및 Squid 재시작**
+
+설정 파일을 수정한 후에는 Squid를 재시작하여 변경 사항을 적용해야 한다.
+
+```shell
+sudo systemctl restart squid
+# 또는
+sudo service squid restart
+```
+
+<br>
+
+**5. 로그 확인**
+
+설정이 적용되면 `/var/log/squid/access.log` 파일에 클라이언트 접속 기록이 쌓이는 것을 확인할 수 있습니다. 로그에는 시간, 클라이언트 IP, 접속한 URL 등의 정보가 포함된다.
+
+
+<br>
+
+## 2. 특정 불법 사이트 접속 차단하기
+
+이 시나리오는 업무에 불필요하거나 유해한 것으로 판단되는 특정 웹사이트 및 특정 키워드가 포함된 URL 접속을 차단하는 것을 목표로 함.
+
+<br>
+
+**1. 차단할 사이트 목록 파일 생성**
+
+차단할 도메인 목록을 담은 파일을 생성하자. 
+
+예를 들어, `/etc/squid/blocked_sites.txt` 파일을 만들고 
+
+각 줄에 차단할 도메인(예: example-illegal-site.com)을 입력해주면 된다.
+```shell
+# /etc/squid/blocked_sites.txt 예시
+badsite1.com
+anotherbadsite.org
+```
+
+<br>
+
+**2. 차단할 URL 키워드 목록 파일 생성 (선택 사항)**
+
+URL에 특정 키워드가 포함된 경우 차단하고 싶다면, 
+
+해당 키워드 목록 파일을 생성해주자. 
+
+예를 들어, `/etc/squid/blocked_keywords.txt` 파일을 만들고 각 줄에 차단할 키워드(예: gambling)를 입력하자.
+```shell
+# /etc/squid/blocked_keywords.txt 예시
+gambling
+adult
+```
+
+<br>
+
+
+**3. ACL 설정**
+
+`squid.conf` 파일에 차단 목록을 참조하는 ACL을 추가하자.
+```shell
+# blocked_sites.txt 파일에 있는 도메인으로의 접근을 blocked_domains라는 ACL로 정의합니다.
+acl blocked_domains dstdomain "/etc/squid/blocked_sites.txt" 
+
+# blocked_keywords.txt 파일에 있는 키워드가 URL에 포함된 경우 (대소문자 구분 없음 -i) blocked_urls라는 ACL로 정의합니다.
+acl blocked_urls url_regex -i "/etc/squid/blocked_keywords.txt"
+
+# blocked_domains ACL에 해당하는 요청을 차단합니다.
+http_access deny blocked_domains
+
+# blocked_urls ACL에 해당하는 요청을 차단합니다.
+http_access deny blocked_urls 
+
+# 중요: http_access deny 규칙은 http_access allow localnet 규칙 앞에 위치해야 효과적으로 차단할 수 있습니다. Squid는 http_access 규칙을 위에서부터 순서대로 평가합니다.
+```
+
+<br>
+
+**4. 설정 적용 및 Squid 재시작**
+
+위와 동일하게 Squid를 재시작.

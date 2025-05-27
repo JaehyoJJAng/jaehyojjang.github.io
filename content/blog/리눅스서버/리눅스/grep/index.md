@@ -6,7 +6,7 @@ section: "지식 공유"
 category: "리눅스"
 tags:
   - grep
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 ---
 
 # 머리말

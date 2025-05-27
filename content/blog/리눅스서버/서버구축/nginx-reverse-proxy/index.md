@@ -1,11 +1,11 @@
 ---
-title: "[Ubuntu] Nginx reverse proxy(프록시) 서버 구축해보기"
+title: "[Ubuntu] Nginx reverse proxy(역방향 프록시) 서버 구축해보기"
 date: "2024-07-28"
 description: ""
 section: "지식 공유"
 category: "서버구축"
 tags:
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 ---
 
 
