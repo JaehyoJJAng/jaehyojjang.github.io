@@ -83,7 +83,8 @@ prometheus로 전송할 수 있는 promtail의 메트릭 정보를 담고 있으
 <br>
 <br>
 
-# PLG 설치해보기!
+
+# PLG 스택 설치하기
 
 이제 본격적으로 PLG(`Promtail`, `Loki`, `Grafana`)를 설치해보도록 하자.
 
@@ -93,7 +94,7 @@ prometheus로 전송할 수 있는 promtail의 메트릭 정보를 담고 있으
 
 <br>
 
-## Grafana, Loki 설치하기
+## Grafana / Loki 설치하기
 
 - **해당 작업은 모니터링 서버에서 진행됩니다.**
 
@@ -104,16 +105,17 @@ prometheus로 전송할 수 있는 promtail의 메트릭 정보를 담고 있으
 
 <br>
 
-프로젝트 디렉토리를 생성해주자.
+**1. 프로젝트 디렉토리를 생성해주자.**
 ```shell
 mkdir -p docker-log/loki/{config,data}
 ```
 
+
 <br>
 
-### 도커 컴포즈 작성
+**2. 도커 컴포즈 작성하기**
 
-`docker-log` 하위에 `docker-compose.yaml` 파일의 내용을 아래와 같이 작성해주자.
+위에서 생성해줬던 `docker-log` 디렉토리 하위에다가 `docker-compose.yaml` 파일의 내용을 아래와 같이 작성해주자.
 ```yaml
 networks:
   log-net:
@@ -154,81 +156,17 @@ services:
 
 <br>
 
-### Loki 설정 파일 업데이트
+**3. Loki 설정 파일 다운로드**
 
-**- ./loki/config/loki-config.yml**
-```yaml
-auth_enabled: false
-
-server:
-  http_listen_port: 3100
-  grpc_listen_port: 9096
-
-common:
-  instance_addr: 127.0.0.1
-  path_prefix: /loki # docker-compose.yml에서 ./loki/data 와 매핑된 경로
-  storage:
-    filesystem:
-      chunks_directory: /loki/chunks
-      rules_directory: /loki/rules
-  replication_factor: 1
-
-query_range:
-  results_cache:
-    cache:
-      embedded_cache:
-        enabled: true
-        max_size_mb: 100
-
-schema_config:
-  configs:
-    - from: 2020-10-24 # Loki 설치 날짜보다 이전으로 설정 권장
-      store: boltdb-shipper
-      object_store: filesystem
-      schema: v11 # 또는 v12, v13 등 최신 Loki 버전에 맞는 스키마 확인
-      index:
-        prefix: index_
-        period: 24h
-
-ruler:
-  alertmanager_url: http://localhost:9093 # 필요시 Alertmanager 설정
-
-compactor:
-  working_directory: /loki/compactor # path_prefix 하위 경로
-  shared_store: filesystem
-  compaction_interval: 10m
-  retention_enabled: true
-  retention_delete_delay: 2h
-  retention_delete_worker_count: 150
-  # 테이블 기반 보존 기간 설정 (Loki 2.0+ 권장)
-  # table_manager:
-  #   retention_deletes_enabled: true
-  #   retention_period: 168h # 7일 (7 * 24h)
-
-ingester:
-  lifecycler:
-    address: 127.0.0.1
-    ring:
-      kvstore:
-        store: inmemory
-      replication_factor: 1
-  chunk_idle_period: 1h
-  max_chunk_age: 1h
-  chunk_target_size: 1048576
-  chunk_retain_period: 30s
-  max_transfer_retries: 0
-
-distributor:
-  ring:
-    kvstore:
-      store: inmemory
+다음 명령어를 실행하여 최신 Loki 설정 파일을 다운로드하자.
+```shell
+wget https://raw.githubusercontent.com/grafana/loki/v3.4.1/cmd/loki/loki-local-config.yaml -O loki-config.yaml
 ```
 
 <br>
 
 **주의:** `path_prefix`, `chunks_directory`, `rules_directory`, `working_directory`는 `docker-compose.yml`에서 `loki` 서비스의 볼륨으로 마운트한 `/loki` 디렉토리 내부 경로를 사용함.
 
-<br>
 <br>
 
 ## Promtail 설치하기
@@ -266,54 +204,14 @@ sudo chmod +x /usr/local/bin/promtail
 
 <br>
 
-### Promtail 설정 파일 업데이트
+**Promtail 설정 파일 업데이트**
 
-Promtail 설정 파일또한 `YAML` 파일을 사용합니다.
+Promtail 설정 파일 또한 아래 명령어를 실행하여 최신 파일로 다운로드해주자.
 ```shell
-sudo mkdir -p /etc/promtail
-sudo nano /etc/promtail/promtail-config.yaml
+wget https://raw.githubusercontent.com/grafana/loki/v3.4.1/clients/cmd/promtail/promtail-docker-config.yaml -O promtail-config.yaml
 ```
 
 <br>
-
-다음 내용을 `promtail-config.yaml` 파일에 추가해주세요.
-```yaml
-server:
-  http_listen_port: 9080 # Promtail HTTP 서버 포트 (메트릭 제공 등)
-  grpc_listen_port: 0    # 사용 안 함 (0으로 설정)
-
-positions: # Promtail이 마지막으로 읽은 로그 파일의 위치를 저장하는 파일 경로
-  filename: /tmp/positions.yaml # 실제 운영 환경에서는 변경 권장 (예: /var/promtail/positions.yaml)
-
-clients: # Loki 서버 정보
-  - url: http://<LOKI_서버_IP>:3100/loki/api/v1/push # Loki 푸시 API 엔드포인트
-
-scrape_configs: # 로그 수집 대상 설정
-  - job_name: [job_name] # 작업 이름 (임의 지정 가능 Ex. system)
-    static_configs:
-      - targets:
-          - localhost # Promtail이 실행되는 호스트
-        labels: # 이 작업에서 수집되는 모든 로그에 적용될 기본 레이블
-          job: [label_name]  # 작업 레이블 (Grafana에서 필터링 시 사용), Ex. varlogs
-          __path__: /var/log/*log # 수집할 로그 파일 경로 패턴 (예: /var/log/syslog, /var/log/auth.log 등)
-
-  - job_name: myapp
-    static_configs:
-      - targets:
-          - localhost
-        labels:
-          job: applogs
-          app: my-sample-app
-          __path__: /path/to/your/app/logs/*.log # 애플리케이션 로그 경로 지정
-    # pipeline_stages: # 로그 파싱 및 레이블 추출 등 고급 설정 (선택 사항)
-    #   - docker: {} # Docker 로그 형식일 경우
-    #   - json:
-    #       expressions:
-    #         level: level
-    #         message: message
-    #   - labels:
-    #       level:
-```  
 
 **설정 알아보기**
 
@@ -330,7 +228,7 @@ scrape_configs: # 로그 수집 대상 설정
 
 <br>
 
-### Promtail 서비스 등록 (systemd)
+**Promtail 서비스 등록 (systemd)**
 
 ```shell
 sudo vim /etc/systemd/system/promtail.service
@@ -371,7 +269,7 @@ sudo systemctl status promtail
 ## 로깅 테스트
 
 Grafana 웹 UI에 접속하여 `Data Source`로 이동해 Loki를 추가해줍시다.  
-![image](datasource.png)
+![image](./datasource.png)
 
 <br>
 
