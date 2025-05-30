@@ -204,7 +204,7 @@ sudo apt-get install telegraf
 #                            OUTPUT PLUGINS                                   #
 ###############################################################################
 
-[[outputs.prometheus_client]]  # <<<< 이 두 라인을 입력해야해요. 9215 포트 열기
+[[outputs.prometheus_client]]  # <<<< 이 두 라인을 입력해야해요. 8080 포트 열기
     listen = "0.0.0.0:8080"    # <<<< 이 포트로 프로메테우스가 telegraf를 호출합니다.
 
 # Configuration for sending metrics to InfluxDB
