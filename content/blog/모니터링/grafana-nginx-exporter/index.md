@@ -116,6 +116,57 @@ Reading: 0 Writing: 1 Waiting: 1
 
 <br>
 
+# nginx-prometheus-exporter 설치하기
+
+[nginx-prometheus-exporter](https://github.com/nginx/nginx-prometheus-exporter)의 역할을 nginx에서 노출시킨 메트릭 정보를 `Prometheus`가 수집할 수 있도록 하는 에이전트입니다.
+
+<br>
+
+저희는 위에서 nginx의 `stub_status`를 활성화하여 메트릭 정보가 수집된 것을 볼 수 있었어요!
+
+여기서 `nginx-prometheus-exporter`를 설치하면 해당 에이전트가 자동으로 nginx 메트릭을 수집하여 줍니다!
+
+<br>
+
+
+그럼 이제 해당 exporter 설치해보도록 할게요  
+(최신 릴리즈 정보는 [nginx-prometheus-exporter Release](https://github.com/nginx/nginx-prometheus-exporter/releases/)를 참고해주세요.)
+```shell
+# exporter 다운로드
+wget -O nginx-prometheus-exporter-1-4-2.tar.gz https://github.com/nginx/nginx-prometheus-exporter/releases/download/v1.4.2/nginx-prometheus-exporter_1.4.2_linux_386.tar.gz
+
+# 압축 해제
+tar -xvf nginx-prometheus-exporter-1-4-2.tar.gz
+```  
+
+<br>
+
+압축을 해제하면 `nginx-prometheus-exporter` 라는 실행파일이 생깁니다.
+
+실행파일 사용 방법은 다음과 같습니다.    
+(실행 관련 문서는 [여기](https://github.com/nginx/nginx-prometheus-exporter?tab=readme-ov-file#running-the-exporter-binary)에 더 자세하게 공지되어 있습니다.)
+```shell
+nginx-prometheus-exporter --nginx.scrape-uri=http://<nginx_ip>:8080/stub_status
+```
+
+<br>
+
+저희는 이전에 `/metrics` 라는 로케이션으로 `stub_status`를 활성화하였고, 앤드포인트는 `http://<nginx_서버_ip>/metrics` 입니다.
+```shell
+nginx-prometheus-exporter --nginx.scrape-uri=http://<nginx_ip>/metrics
+```  
+위 명령을 실행하면 포트 번호 `9113`이 부여된 프로그램이 백그라운드로 실행됩니다.
+
+<br>
+
+만약 기본 포트 번호를 변경하고 싶다면
+```shell
+-web.listen-address=<원하는_포트_번호>
+```  
+`-web.listen-address` 옵션을 추가하시면 됩니다.
+
+<br>
+
 # Telegraf 설치 및 설정하기
 
 Telegraf는 다양한 소스에서 데이터를 수집하고 InfluxDB에 전송하는 에이전트입니다.
@@ -138,7 +189,7 @@ sudo apt-get install telegraf
 ```shell
 #nginx-metrics and logs
 [[inputs.nginx]]
-     urls = ["http://localhost/metrics"] # 앞서 nginx 설정에서 endpoint를 적어주세요.
+     urls = ["http://localhost:9113/metrics"] # 앞서 nginx exporter endpoint를 넣어주세요.
      response_timeout = "5s"
 [[inputs.tail]]
     name_override = "nginxlog"
@@ -154,7 +205,7 @@ sudo apt-get install telegraf
 ###############################################################################
 
 [[outputs.prometheus_client]]  # <<<< 이 두 라인을 입력해야해요. 9215 포트 열기
-    listen = "0.0.0.0:9215"    # <<<< 이 포트로 프로메테우스가 telegraf를 호출합니다.
+    listen = "0.0.0.0:8080"    # <<<< 이 포트로 프로메테우스가 telegraf를 호출합니다.
 
 # Configuration for sending metrics to InfluxDB
 # [[outputs.influxdb]]           <<< 이 라인을 주석처리해야함
@@ -167,7 +218,7 @@ telegraf를 재시작 해주겠습니다.
 sudo systemctl restart telegraf && systemctl status telegraf
 
 # 메트릭이 수집되는지 확인해볼게요.
-curl localhost:9215/metrics
+curl localhost:8080/metrics
 
 # 아래 내용이 출력되면 완료입니다.
 cpu_usage_guest{cpu="cpu-total",host="dev-ubuntu"} 0
@@ -213,23 +264,23 @@ scrape_configs:
     static_configs:
       - targets: ["아이피주소:포트번호"]
    ...
-```
+```  
+`nginx-exporter`의 target IP와 포트 번호를 적어주시면 됩니다.
 
 <br>
 
 설정한 뒤에 프로메테우스를 재시작 해주겠습니다.
 ```shell
 # 8080포트로 실행
-nohup /home/ubuntu/prometheus-2.39.0.linux-arm64/prometheus --web.enable-lifecycle --config.file=/home/ubuntu/prometheus-2.39.0.linux-arm64/prometheus.yml --web.listen-address=:9215 > prometheus.log 2>&1 &
+nohup /home/ubuntu/prometheus-2.39.0.linux-arm64/prometheus --web.enable-lifecycle --config.file=/home/ubuntu/prometheus-2.39.0.linux-arm64/prometheus.yml --web.listen-address=:8080 > prometheus.log 2>&1 &
 
 # prometheus.yml 리로드
-curl -X POST http://localhost:9215/-/reload
+curl -X POST http://localhost:8080/-/reload
 ```
 
 <br>
 
 재시작 한 후에 브라우저에서 프로메테우스 포트로 접근하면 다음과 같은 정보 확인이 가능합니다.  ![image](./prometheus.png)
-
 
 <br>
 
