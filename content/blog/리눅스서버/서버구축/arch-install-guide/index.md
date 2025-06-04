@@ -1,6 +1,6 @@
 ---
 title: "[Arch] Arch Linux(아치 리눅스) 설치하기"
-date: "2024-07-10"
+date: "2025-01-25"
 description: ""
 section: "지식 공유"
 category: "서버구축"
@@ -512,6 +512,62 @@ genfstab -U /mnt >> /mnt/etc/fstab
 
 <br>
 
+
+## 11. (선택) `/` 파티션을 LVM으로 구성 시
+
+`/` 파티션을 LVM으로 구성하고자 한다면 이번 챕터를 꼭 참고해주세요!
+
+
+<br>
+
+
+[디스크 파티션 구성](#4-디스크-파티션-구성)에서는 루트 파티션(`/`)의 파티션 타입을 `Linux Filesystem`으로 설정했었습니다.
+
+<br>
+
+LVM을 구성한다면 `Linux Filesystem`이 아닌 `Linux LVM`으로 설정해주세요.  
+
+이전과 동일하게 `/dev/sda3` 파티션이 LVM 파티션이라고 가정하겠습니다.
+
+- `/dev/sda3`: LVM PV
+  - Type: 8E00 (Linux LVM)
+
+<br>
+
+그리고 다음과 같이 LVM을 구성해주세요.
+```shell
+# LVM PV 초기화
+pvcreate /dev/sda3
+
+# VG 생성
+vgcreate arch-vg /dev/sda3
+
+# LV 생성
+lvcreate -L 30G arch-vg -n root
+lvcreate -L 100%FREE arch-vg -n home   # 나머지 공간
+
+# 파일시스템 생성
+mkfs.ext4 /dev/arch-vg/root
+mkfs.ext4 /dev/arch-vg/home
+```
+
+<br>
+
+그리고 마운트를 해주시면 되는데요.
+
+이 때 마운트는 생성된 각각의 lv(`root`, `home`)에 대해서 진행해주시면 됩니다.
+```shell
+mount /dev/arch-vg/root /mnt
+mkdir /mnt/home
+mount /dev/arch-vg/home /mnt/home
+
+mkdir /mnt/boot
+mount /dev/sda1 /mnt/boot
+```  
+그리고 그 이후는 [미러 리스트](#8-미러-리스트)를 참고하여 그대로 진행하시면 돼요!
+
+<br>
+
 # 아치 리눅스 진입
 
 ## 11. 루트로 아치 리눅스 진입하기
@@ -654,6 +710,37 @@ root ALL=(ALL) ALL
 
 <br>
 
+### [필독] LVM 구성 시 mkinitcpio.conf 수정
+
+루트 파티션(`/`)을 LVM으로 구성하셨다면 반드시 `mkinitcpio.conf` 파일을 업데이트하고
+
+`initramfs`을 재생성해줘야 합니다!
+
+아래 과정을 꼭 참고해주세요.
+
+<br>
+
+**`/etc/mkinitcpio.conf`에서 LVM2 포함 확인**
+```shell
+vim /etc/mkinitcpio.conf
+```
+
+<br>
+
+이 줄을 찾아주세요.
+```shell
+HOOKS=(base udev autodetect modconf block filesystems keyboard fsck)
+```
+
+<br>
+
+`block` 뒤에 `lvm2`를 추가해주시면 됩니다. (어느 위치든 상관은 없어요.)
+```shell
+HOOKS=(base udev autodetect modconf block lvm2 filesystems keyboard fsck)
+```
+
+<br>
+
 ### grub 사용
 
 설치 전에 레포지토리(아치리눅스 측 패키지 저장소)와 로컬 레포지토리(설치 중인 컴퓨터가 가진 패키지들의 정보)를 업데이트 및 동기화해줍시다.
@@ -727,6 +814,14 @@ title ArchLinux
 linux /vmlinuz-linux
 initrd /initramfs-linux.img
 options root=/dev/sda3 rw
+```
+
+<br>
+<br>
+
+**만약, 루트 파티션(`/`)을 lvm으로 구성했다면 `options root`의 경로를 LVM 루트 경로로 명시하셔야 합니다.**
+```shell
+options root=/dev/mapper/arch--vg-root rw
 ```
 
 <br>
