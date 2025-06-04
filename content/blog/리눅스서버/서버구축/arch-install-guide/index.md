@@ -741,6 +741,13 @@ HOOKS=(base udev autodetect modconf block lvm2 filesystems keyboard fsck)
 
 <br>
 
+마지막으로 `initramfs`을 재생성 해주도록 할게요!
+```shell
+sudo mkinitcpio -P
+```
+
+<br>
+
 ### grub 사용
 
 설치 전에 레포지토리(아치리눅스 측 패키지 저장소)와 로컬 레포지토리(설치 중인 컴퓨터가 가진 패키지들의 정보)를 업데이트 및 동기화해줍시다.
