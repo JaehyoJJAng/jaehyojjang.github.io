@@ -399,3 +399,76 @@ df -h /mnt/storage   # 확장 확인
 | LV 확장/축소       | `lvextend -L+10G /dev/vg_data/lv_storage`<br>`resize2fs /dev/vg_data/lv_storage` |               |
 | 디스크 고장 시 복구    | 하드웨어 RAID가 아닌 LVM 단독 구성일 때, 손상 PV 제거 후 `vgreduce`                                |               |
 | 파일시스템 복구       | `fsck.ext4 /dev/vg_data/lv_storage`                                              |               |
+
+<br>
+
+# lvm 경로에 대해서 자세하게 파헤쳐보기
+
+**LVM의 기본 동작**
+
+LVM을 사용할 때 논리 볼륨(Logical Volume)은 내부적으로 **device-mapper (커널 서브시스템)** 를 통해 생성된다.
+
+이 때, 실제 커널이 인식하는 **블록 디바이스 노드** 는 다음과 같은 형식으로 만들어진다.
+```shell
+/dev/mapper/<volume-group-name>-<logical-volume-name>
+```
+
+예시
+```shell
+/dev/mapper/arch--vg-root
+```
+
+<br>
+
+그렇다면 블록 디바이스 노드는 위와 같은 경로로 지정이 이미 되어있는데
+
+`lvdisplay`를 하면 나오는 LV의 논리 볼륨 경로는 뭘까?
+```shell
+# 논리 볼륨 예시
+/dev/vg_data/lv3
+/dev/vg_data/lv2
+/dev/vg_data/lv1
+```
+
+<br>
+
+해당 경로는 `udev`가 만들어주는 **사용자 친화적인 심볼릭 링크** 이다.
+
+사실은 `/dev/mapper/vg_data-lv1`, `/dev/mapper/vg_data-lv2`, `/dev/mapper/vg_data-lv3`로 연결되어 있는거다.
+
+<br>
+
+즉, `/dev/vg_data/lv{1..3}`는 **편의상 제공되는 symlink** 일 뿐이고, 실제 커널이 직접 사용하는 경로는 `/dev/mapper/...`라는 뜻이다.
+
+<br>
+
+**LVM 장치 이름 규칙**
+
+LVM에서 **하이픈 `-`은 내부적으로 특별한 의미를 가지기** 때문에, 이중 하이픈 `--`으로 **escape** 처리한다.
+
+<br>
+
+만약 다음과 같은 `vg`와 `lv`가 있다고 가정해보자.
+
+- VG: `arch-vg`
+- LV: `root`
+
+<br>
+
+기본적으로 논리 디바이스는
+```shell
+/dev/mapper/<VG>-<LV>
+```  
+이지만, `arch-vg`처럼 **VG 이름에 하이픈(`-`)이 있으면**
+
+```shell
+arch-vg  →  arch--vg
+```  
+처럼 **이중 하이픈** 처리가 된다.
+
+<br>
+
+따라서 최종 장치 이름은 다음과 같이 되는 것이다.
+```shell
+/dev/mapper/arch--vg-root
+```
