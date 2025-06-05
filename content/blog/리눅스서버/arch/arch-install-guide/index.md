@@ -3,9 +3,9 @@ title: "[Arch] Arch Linux(아치 리눅스) 설치하기"
 date: "2025-01-25"
 description: ""
 section: "지식 공유"
-category: "서버구축"
+category: "아치리눅스"
 tags: []
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 ---
 
 # Arch Linux
