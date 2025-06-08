@@ -950,7 +950,7 @@ GUI를 설치하고 싶다면 다음 단계들을 따라와주세요!
 - 이유: Linux Mint의 기본 DE로, 전통적인 Windows와 유사한 인터페이스를 제공하여 Windows 사용자에게 친숙합니다. GNOME 3 기반이지만 사용 편의성에 중점을 둡니다.
 - 패키지: cinnamon
 
-<br.
+<br>
 
 ### WM (Window Manager)
 
@@ -971,7 +971,7 @@ GUI를 설치하고 싶다면 다음 단계들을 따라와주세요!
 - 이유: i3wm과 호환되는 Wayland 기반 타일링 컴포지터입니다. i3wm의 장점을 그대로 가져오면서 Wayland의 이점을 누릴 수 있습니다.
 - 패키지: sway
 
-<br.
+<br>
 
 **AwesomeWM**
 
