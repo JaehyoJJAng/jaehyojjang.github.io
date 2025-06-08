@@ -131,12 +131,22 @@ dns-server   technitium/dns-server:latest   "/usr/bin/dotnet /op…"   dns-serve
 
 로그인을 하면 메인 페이지로 리다이렉트되고 여러 설정을 할 수 있는 탭이 존재한다.  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/a037a52a-2dca-4b40-8195-7a0d73107ac7)  
-테스트를 위해 `arch-home.com` 이라는 zone을 만들었고
+테스트를 위해 `arch-home.com` 이라는 zone을 만들었다.
 
 <br>
 
-아래와 같은 레코드가 지정되어 있다.  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/5e1d07b0-56d0-4efb-85f3-4cf26e98d6dc)
+생성한 Zone에 레코드를 추가할건데 
+
+제일 첫 번째로 DNS 서버의 IP 주소를 가리키도록 A 레코드를 추가해야 한다.
+
+<br>
+
+예를 들어, 현재 technitium가 생성된 서버의 IP 주소가 `192.168.219.110`이라면 A 레코드를 다음과 같이 추가해주면 된다.  
+![image](./technitium.png)
+
+`Host Name`에 비워두면 도메인(`arch-home.com`) 자체를 의미한다.
+
+만약 `www.arch-home.com`과 같이 서브 도메인을 사용하려면 `www`를 입력해주자.
 
 <br>
 
