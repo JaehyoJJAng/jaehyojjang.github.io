@@ -1,6 +1,6 @@
 ---
 title: "[Arch] Arch Linux(아치 리눅스) 네트워크 인터페이스 수정 일대기"
-date: "2025-02-01"
+date: "2025-02-10"
 description: ""
 section: "지식 공유"
 category: "아치리눅스"

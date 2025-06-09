@@ -146,6 +146,7 @@ yay -SsA spotify
 | `yay -S 패키지명`    | AUR 또는 공식 저장소에서 설치         |
 | `yay -Ss 키워드`    | 공식 + AUR 통합 검색             |
 | `yay -Syu`       | 전체 업데이트 (공식 + AUR 포함)      |
+| `yay -Syy`       | 미러리스트 캐시 새로고침      |
 | `yay -Rns 패키지명`  | 패키지 제거                     |
 | `yay -Yc`        | 불필요한 의존성 제거                |
 | `yay -P`         | 설치된 AUR 패키지 목록             |
