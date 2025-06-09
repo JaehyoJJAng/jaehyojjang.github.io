@@ -98,7 +98,7 @@ DN- S 앱 기능을 사용하여 Split Horizon 및 지리적 위치 기반 응�
 
 <br>
 
-# 설치
+# Technitium 설치
 
 - [https://hub.docker.com/r/technitium/dns-server](https://hub.docker.com/r/technitium/dns-server)
 
@@ -121,13 +121,15 @@ dns-server   technitium/dns-server:latest   "/usr/bin/dotnet /op…"   dns-serve
 
 <br>
 
-# 설정
+# 도메인 설정
 
 정상적으로 컨테이너가 생성되었다면 `http://<서버주소>:5380`으로 접속해보도록 하자  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/a62a6004-a28c-455f-bf6b-afc9553906d0)  
 처음 접속 시 패스워드를 지정하는 창이 하나 뜰 것이다. 본인의 경우 이미 지정했기에 위와 같은 로그인 창이 뜬다.
 
 <br>
+
+## 새로운 Zone 생성
 
 로그인을 하면 메인 페이지로 리다이렉트되고 여러 설정을 할 수 있는 탭이 존재한다.  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/a037a52a-2dca-4b40-8195-7a0d73107ac7)  
@@ -137,36 +139,51 @@ dns-server   technitium/dns-server:latest   "/usr/bin/dotnet /op…"   dns-serve
 
 생성한 Zone에 레코드를 추가할건데 
 
-제일 첫 번째로 DNS 서버의 IP 주소를 가리키도록 A 레코드를 추가해야 한다.
+제일 첫 번째로 `arch-home.com` 도메인이 DNS 서버의 IP 주소를 가리키도록 A 레코드를 추가해야 한다.
 
 <br>
 
-예를 들어, 현재 technitium가 생성된 서버의 IP 주소가 `192.168.219.110`이라면 A 레코드를 다음과 같이 추가해주면 된다.  
+예를 들어, 현재 technitium 컨테이너가 생성된 서버의 IP 주소가 `192.168.219.110`이라면 A 레코드를 다음과 같이 추가해주면 된다.  
 ![image](./technitium.png)
 
-`Host Name`에 비워두면 도메인(`arch-home.com`) 자체를 의미한다.
+<br>
 
-만약 `www.arch-home.com`과 같이 서브 도메인을 사용하려면 `www`를 입력해주자.
+`Host Name`을 비워두면 도메인(`arch-home.com`) 자체를 의미한다.
 
 <br>
 
-테스트를 위해 서버의 `/etc/resolv.conf` 파일에 dns 서버 주소를 추가해주자.
-```shell
-sudo sh -c 'echo "nameserver 192.168.219.113" >> /etc/resolv.conf'
-```  
+위에서 언급한 A 레코드 설정이 끝났다면 이후에는 `CNAME`이나 `A` 레코드를 운영 환경에 맞게 추가해주면 된다.
+
+<br>
+<br>
+
+# DNS 설정 변경
+
+이제 방금 구축한 Technitium DNS 서버를 사용하도록 DNS 설정을 변경해야 한다.
+
+이는 주로 `/etc/resolv.conf` 파일을 수정하는 방식으로 이루어지지만, 네트워크 매니저에 따라 방법이 다를 수는 있다.
 
 <br>
 
-그리고 서버를 재부팅하자.
+**`/etc/resolv.conf` 직접 수정**
+
 ```shell
-sudo reboot
+# 예시
+sudo sh -c 'echo "nameserver {DNS 서버 IP}" >> /etc/resolv.conf'
 ```
 
 <br>
 
-다시 서버에 접속하여 `nslookup`으로 도메인을 테스트해보면
+**DNS 동작 확인**
+
+DNS 서버 또는 DNS 설정을 변경한 다른 기기에서 `arch-home.com`이 올바르게 해석되는지 테스트하면 된다.
+```shell
+ping arch-home.com
+```
+
+<br>
+
 ```shell
 nslookup technitium.arch-home.com
 ```  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/f228eab2-8e1d-441d-8167-3f889d5d4a1f)  
-정상적으로 응답이 오는 것을 볼 수 있다.
