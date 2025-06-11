@@ -1,94 +1,14 @@
 ---
-title: "[Shell Script] 메모리(memory) 사용량, 리붓(reboot) 횟수 점검 스크립트 작성하기"
+title: "[Shell Script] 최근 리붓(reboot) 횟수 디스코드(Discord) 알림 전송 스크립트"
 date: "2024-05-05"
 description: "Shell Script"
 section: "지식 공유"
 category: "Shell Script"
-tags:
-  - Shell Script
+tags: []
 thumbnailImg: "./thumbnail.webp"
 ---
 
-# ▶︎ 메모리 점검
-
-- 전체 메모리에서 남는 free 메모리 용량이 12% 미만일 때, 도커 컨테이너 재시작
-
-<br>
-
-memory_container_restart.sh
-```shell
-#!/usr/bin/bash
-
-CONTAINER_NAME="bdodb"
-LOG_FILE="/var/log/$CONTAINER_NAME"
-
-# Set the threshold for free memory percentage (12%)
-THRESHOLD=12
-
-TOTAL_MEMORY="$(free -m | awk '/Mem/{print $2}')"
-FREE_MEMORY="$(free -m | awk '/Mem/{print $4}')"
-TOTAL_MEMORY_GiB="$(free -g | awk '/Mem/{print $2}')"
-FREE_MEMORY_GiB="$(free -m | awk '/Mem/{print $4}')"
-CURRENT_TIME="$(date +"%H:%M:%S")"
-
-# Calculate the free memory percentage
-# RSS: 실제 점유하고 있는 물리 메모리 크기
-FREE_PERCENTAGE="$(awk "BEGIN {printf \"%.2f\", $FREE_MEMORY / $TOTAL_MEMORY * 100}")"
-
-# Calculate the total memoryt usage by mysqld GiB
-MYSQLD_MEMORY=$(ps aux | grep 'mysqld' | grep -v 'grep' | awk '{sum += $6} END {printf "Total Memory Usage: %.2fGib\n", sum / (1024 * 1024)}')
-
-exec 3>> "$LOG_FILE"
-# Compare with the threshold
-if (( $(echo "$FREE_PERCENTAGE < $THRESHOLD" | bc -l) ));
-then
-    echo "============" >&3
-    echo "Current time: $CURRENT_TIME" >&3
-    echo "Total memory is $TOTAL_MEMORY_GiB GiB" >&3
-    echo "Free memory: $FREE_MEMORY_GiB GiB" >&3
-    echo "Free percentage is $FREE_PERCENTAGE %" >&3
-    echo "Mysqld memory usage: $MYSQLD_MEMORY MB" >&3
-    echo "Free memory is below $THRESHOLD% of total." >&3
-    echo "Mysqld was restarted due to insufficient memory." >&3
-    echo "============" >&3
-    echo " " >&3
-    echo " " >&3
-
-    # Execute the restart
-    docker restart "$CONTAINER_NAME"
-else
-    echo "Free memory is above $THRESHOLD% of total." 
-    echo "Total memory is $TOTAL_MEMORY_GiB GiB"
-    echo "Free memory is $FREE_MEMORY_GiB GiB"
-    echo "Free percentage is $FREE_PERCENTAGE %"
-    echo "Apache memory usage is $APACHE_MEMORY"
-fi
-```
-
-|코드|설명|
-|----------|------------|
-|`THRESHOLD=12`||빈 메모리가 이 값(12%) 미만으로 떨어지면 MySQL 컨테이너를 재시작합니다.|
-|`TOTAL_MEMORY="$(free -m \| awk '/Mem/{print $2}')"`|시스템의 총 메모리를 MB 단위로 가져옵니다.|
-|`FREE_MEMORY="$(free -m \| awk '/Mem/{print $4}')"`|시스템의 사용 가능한 메모리를 MB 단위로 가져옵니다.|
-|`TOTAL_MEMORY_GiB="$(free -g \| awk '/Mem/{print $2}')"`|시스템의 총 메모리를 GB 단위로 가져옵니다.|
-|`FREE_MEMORY_GiB="$(free -m \| awk '/Mem/{print $4}')"`|시스템의 사용 가능한 메모리를 GB 단위로 가져옵니다.|
-|`CURRENT_TIME="$(date +"%H:%M:%S")"`|현재 시간을 가져옵니다.|
-|`FREE_PERCENTAGE="$(awk "BEGIN {printf \"%.2f\", $FREE_MEMORY / $TOTAL_MEMORY * 100}")"`|사용 가능한 메모리의 백분율을 계산합니다.|
-|`MYSQLD_MEMORY=$(ps aux \| grep 'mysqld' \| grep -v 'grep' \| awk '{sum += $6} END {printf "Total Memory Usage: %.2fGib\n", sum / (1024 * 1024)}')`|MySQL 서버 프로세스의 메모리 사용량을 계산합니다.|
-
-<br>
-
-## ‣ 실행 결과
-
-해당 스크립트 실행
-```shell
-sudo bash memory_container_restart.sh
-```  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/bdb13ef2-9db4-4345-b3c4-1ff109a08f84)
-
-<br>
-
-# ▶︎ 서버 리부팅 점검
+# 개요
 
 - 비정상적인 서버 리부팅 모니터링 점검을 위해 서버에서 발생하는 리부팅 횟수 확인
 - 스크립트 구조
@@ -98,6 +18,7 @@ sudo bash memory_container_restart.sh
 
 <br>
 
+# 스크립트 작성
 
 reboot_check.sh
 ```shell
@@ -155,7 +76,7 @@ send_discord_notification "$output" "45973"
 
 <br>
 
-## ‣ 실행 결과
+## 실행 결과
 
 해당 스크립트 실행
 ```shell
@@ -165,7 +86,7 @@ bash reboot_check.sh
 
 <br>
 
-## ‣ rc.local 등록
+## rc.local 등록: Debian/Ubuntu 환경인 경우
 
 - rc.local 활성화 방법
   - [https://jaehyojjang.dev/linux/rc-local/](https://jaehyojjang.dev/linux/rc-local/)
@@ -183,4 +104,55 @@ sudo vim /etc/rc.local
 
 bash /home/dev/serverChecking/02_reboot_check.sh
 exit 0
+```
+
+<br>
+
+## systemd 서비스 유닛 등록: Arch 환경인 경우
+
+아치 리눅스는 `rc.local`을 기본적으로 지원하지 않기 때문에, `rc.local` 방식은 권장되지 않고, 동작하지도 않습니다.
+
+<br>
+
+아치 환경에서는 `systemd` 서비스 유닛을 이용해 부팅 시 스크립트를 실행하는 것이 표준입니다.
+
+<br>
+
+스크립트를 부팅 시 실행하려면 다음과 같이 처리해주세요.
+
+<br>
+
+**1. 스크립트 위치 이동**
+
+```shell
+sudo mv reboot_check.sh /usr/local/bin/reboot_check.sh
+sudo chmod +x /usr/local/bin/reboot_check.sh
+```
+
+<br>
+
+**2. systemd 서비스 유닛 파일 생성**
+
+
+`/etc/systemd/system/reboot_check.service` 파일을 만들어서 다음과 같이 작성해줍시다.
+```init
+[Unit]
+Description=Show recent reboot count
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/reboot_check.sh
+
+[Install]
+WantedBy=multi-user.target
+```
+
+<br>
+
+**3. 서비스 활성화 및 테스트**
+
+```shell
+sudo systemctl daemon-reexec
+sudo systemctl enable reboot_check.service
 ```
