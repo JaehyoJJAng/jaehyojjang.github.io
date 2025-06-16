@@ -145,8 +145,9 @@ services:
     image: grafana/loki
     container_name: loki
     restart: always
+    command: -config.file=/etc/loki/local-config.yaml
     volumes:
-      - ./loki/config/loki-config.yaml:/etc/loki/loki-config.yaml # Loki 설정 파일 마운트
+      - ./loki/config/local-config.yaml:/etc/loki/local-config.yaml # Loki 설정 파일 마운트
       - ./loki/data:/loki # Loki 데이터 저장 볼륨 (청크, 인덱스 등)
     ports:
       - "3100:3100"
@@ -160,7 +161,7 @@ services:
 
 다음 명령어를 실행하여 최신 Loki 설정 파일을 다운로드하자.
 ```shell
-wget https://raw.githubusercontent.com/grafana/loki/v3.4.1/cmd/loki/loki-local-config.yaml -O loki-config.yaml
+wget https://raw.githubusercontent.com/grafana/loki/v3.4.1/cmd/loki/loki-local-config.yaml -O local-config.yaml
 ```
 
 <br>
@@ -208,7 +209,7 @@ sudo chmod +x /usr/local/bin/promtail
 
 Promtail 설정 파일 또한 아래 명령어를 실행하여 최신 파일로 다운로드해주자.
 ```shell
-wget https://raw.githubusercontent.com/grafana/loki/v3.4.1/clients/cmd/promtail/promtail-docker-config.yaml -O promtail-config.yaml
+sudo wget https://raw.githubusercontent.com/grafana/loki/v3.4.1/clients/cmd/promtail/promtail-docker-config.yaml -O /etc/promtail/promtail-config.yaml
 ```
 
 <br>
