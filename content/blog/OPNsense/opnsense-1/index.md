@@ -1,6 +1,6 @@
 ---
 title:  "[OPNsense 가이드] 오픈 소스 방화벽(OPNsense) 가이드 [1] - 규칙 설정하기"
-date: "2025-05-10"
+date: "2025-01-15"
 description: ""
 section: "지식 공유"
 category: "OPNsense 방화벽"
