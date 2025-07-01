@@ -3,7 +3,7 @@ title: "[Linux] VPN 오픈소스 소프트웨어 OpenVPN으로 VPN 서버 구축
 date: "2024-12-01"
 description: ""
 section: "지식 공유"
-category: "리눅스"
+category: "VPN"
 tags: []
 thumbnailImg: "./thumbnail.webp"
 ---

@@ -1,14 +1,14 @@
 ---
 title:  "[Docker] wg-easy(wireguard-easy) VPN 도커로 구축하기"
-date: "2024-03-20"
-description: "WireGuard"
+date: "2024-12-25"
+description: ""
 section: "지식 공유"
-category: "도커"
+category: "VPN"
 tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-# ▶︎ VPN ?
+# VPN ?
 
 VPN(Virtual Private Network)는 인터넷을 통해 디바이스 간에 사설 네트워크 연결을 생성해요.
 
@@ -33,7 +33,7 @@ VPN 제공사들 또한 성능에 제한을 걸어두기 위해 여러 유료 �
 
 <br>
 
-# ▶︎ Wireguard ?
+# Wireguard ?
 
 - [https://www.wireguard.com/](https://www.wireguard.com/)
 - [https://github.com/wg-easy/wg-easy](https://github.com/wg-easy/wg-easy)
@@ -51,7 +51,7 @@ Wireguard는 리눅스 커널 5.6 버전부터 포함되어 동작하며 UDP 기
 
 <br>
 
-## ‣ 특징
+## 특징
 
 |특징|설명|
 |---|---|
@@ -60,9 +60,9 @@ Wireguard는 리눅스 커널 5.6 버전부터 포함되어 동작하며 UDP 기
 
 <br>
 
-# ▶︎ 서버 구축
+# 서버 구축
 
-## ‣ 사전 준비
+## 사전 준비
 
 - 마운트 디렉토리 생성
 - 도커 및 도커 컴포즈가 설치되어 있어야 함.
@@ -111,7 +111,7 @@ NPM 설정은 아래와 같습니다.
 
 <br>
 
-## ‣ Compose 작성
+## 도커 컴포즈 작성
 
 - [https://github.com/wg-easy/wg-easy](https://github.com/wg-easy/wg-easy)
 
@@ -221,7 +221,7 @@ volumes:
 
 <br>
 
-## ‣ 관리 방법
+## 관리 방법
 
 관리페이지(`http://[서버주소]:51821`) 접속 후 PASSWORD를 입력하여 들어가면
 
@@ -237,7 +237,7 @@ volumes:
 
 <br>
 
-## ‣ 접속 방법
+## 접속 방법
 
 이후 WireGuard 클라이언트를 [다운로드](https://www.wireguard.com/install/)하여 설치를 진행합시다.  
 ![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/94a8c1be-d674-448d-96e4-7baa8832b0cb)  
