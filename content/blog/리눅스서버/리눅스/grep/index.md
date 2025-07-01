@@ -92,7 +92,7 @@ grep 'apple'[0-9] 파일명
 
 <br>
 
-## 3. -A (=after) 옵션
+## 3. `-A` (=after) 옵션
 
 - `-A5`: 일치하는 패턴 다음에 나오는 5줄까지의 텍스트를 출력하는 옵션
 
@@ -108,7 +108,7 @@ Conditions:
 
 <br>
 
-### 4. -B (=before) 옵션
+### 4. `-B` (=before) 옵션
 
 `-A` 옵션은 `After`의 약자로 매칭되는 줄 **아래쪽** 을 출력한다.
 
@@ -117,18 +117,10 @@ Conditions:
 grep -B 3 "에러" log.txt
 ```
 
-<br>
-
-## 5. 실시간 로그 보기
-
-```shell
-tail -f error.log | grep '192.168.56.101'
-```
-위의 명령어를 사용하면 error.log 파일을 실시간으로 액세스하고 IP 주소가 192.168.56.101인 행만 추출할 수 있다.
 
 <br>
 
-## 6. 최대 검색 결과 제한
+## 5. 최대 검색 결과 제한
 
 ```shell
 $ grep -m 100 '192.168.56.101' error.log
@@ -139,7 +131,7 @@ grep한 결과가 너무 많은 경우 스크롤이 내려가는 경우가 생�
 
 <br>
 
-## 7. 여러 조건 필터링 걸기
+## 6. 여러 조건 필터링 걸기
 
 `rpcinfo -p` 명령을 사용하여 출력된 결과에서 'status', 'mountd', 'nfs' 라는 스트링이 있는 행만 필터링 해보자.
 ```shell
@@ -165,4 +157,72 @@ rpcinfo -p | grep -E 'status|mountd|nfs'
 만약 정확히 'status', 'mountd', 'nfs' 단어로만 일치하는 행을 출력하려면 다음과 같이 단어 경계를 지정하여 검색하면 된다.
 ```shell
 rpcinfo -p | grep -wE 'status|mountd|nfs'
+```
+
+<br>
+
+## 7. `-P` Perl 정규표현식
+
+`-P` 옵션은 `grep`이 기본적으로 사용하는 정규표현식(BRE,ERE)대신, 훨씬 강력하고 다양한 패턴을 지원하는 Perl 호환 정규표현식을 사용하도록 만들 수 있다.
+
+<br>
+
+PCRE를 사용하면 다음과 같은 유용한 패턴 사용이 가능하다.
+
+- `\d`: 숫자 한 개 ([0-9]와 동일)
+- `\s`: 공백 문자 한 개 (스페이스, 탭 등)
+- `\w`: 단어를 구성하는 문자 한 개 ([a-zA-Z0-9_]와 동일)
+- `\K`: '여기까지 일치했지만, 결과에는 포함하지 말 것'을 의미. 특정 문자열 바로 뒤에 오는 내용만 추출할 때 매우 유용함.
+- 전방탐색 (Lookarounds): (`?=...`), (`?!...`) 등 특정 패턴의 앞이나 뒤에 다른 패턴이 있는지 확인만 하고, 실제 결과에는 포함하지 않는 기능.
+
+<br>
+
+샘플 파일 만들기
+```shell
+cat << EOF > data.txt
+Log entry for user_one@email.com. Status: OK.
+IP Address: 192.168.1.10, Port: 8080.
+Error from backup@corp.site.co.uk on device_id=ABC.
+Access granted to 10.0.0.25.
+Config value for Key: SECRET_VALUE.
+EOF
+```
+
+<br>
+
+**1. 이메일 주소만 추출하기**
+
+```shell
+grep -oP '\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b' data.txt
+
+# 결과
+user_one@email.com
+backup@corp.site.co.uk
+```
+
+<br>
+
+**2. IP 주소만 추출하기**
+
+```shell
+grep -oP '\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}' data.txt
+
+# 결과
+192.168.1.10
+10.0.0.25
+```
+
+<br>
+
+## 8. `-o`: 일치하는 부분만 출력
+
+`-o` 옵션은 정규표현식에 일치하는 내용이 포함된 줄 전체를 출력하는 대신, 정확히 일치한 부분만 잘라서 보여줌.
+```shell
+# -o 옵션이 없을 때
+$ echo "내 이메일은 user@example.com 입니다." | grep "user@example.com"
+> 내 이메일은 user@example.com 입니다.  # 줄 전체가 출력됨
+
+# -o 옵션이 있을 때
+$ echo "내 이메일은 user@example.com 입니다." | grep -o "user@example.com"
+> user@example.com                 # 패턴과 일치한 부분만 출력됨
 ```
