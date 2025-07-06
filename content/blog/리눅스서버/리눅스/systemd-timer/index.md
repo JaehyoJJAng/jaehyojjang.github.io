@@ -1,5 +1,5 @@
 ---
-title:  "[Linux] 작성한 스크립트 systemd 서비스 등록 및 타이머 지정하는 방법"
+title:  "[Linux] systemd 기반 서비스 등록 및 timer 지정해보기"
 date: "2025-02-15"
 description: ""
 section: "지식 공유"
