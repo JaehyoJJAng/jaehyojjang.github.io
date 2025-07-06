@@ -7,7 +7,7 @@ category: "리눅스"
 tags:
   - HAProxy
   - 로드 밸런싱
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 ---
 
 # 개요
