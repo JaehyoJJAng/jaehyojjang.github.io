@@ -4,7 +4,7 @@ date: "2025-01-10"
 description: ""
 section: "지식 공유"
 category: "리눅스"
-tags: ["HAProxy", "Keepalived", "고가용성]
+tags: ["HAProxy", "Keepalived", "고가용성"]
 thumbnailImg: "../thumbnail.webp"
 ---
 
