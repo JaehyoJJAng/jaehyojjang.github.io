@@ -5,7 +5,7 @@ description: ""
 section: "지식 공유"
 category: "리눅스"
 tags: []
-thumbnailImg: "./thumbnail.webp"
+thumbnailImg: "../thumbnail.webp"
 ---
 
 # 개요
