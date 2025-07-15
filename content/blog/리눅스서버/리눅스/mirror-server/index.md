@@ -1,5 +1,5 @@
 ---
-title: "[Linux] Ubuntu 22.04에서 미러(Mirror) 서버 구축하는 방법"
+title: "[Linux] 미러(Mirror) 서버 구축하는 방법"
 date: "2024-12-18"
 description: ""
 section: "지식 공유"
@@ -8,83 +8,47 @@ tags: []
 thumbnailImg: "../thumbnail.webp"
 ---
 
-# 개요
+# 미러 서버, 왜 필요할까? 🤔
 
-오늘 게시글에서는 22.04 서버에서 미러 서버를 운영하는 방법에 대해서 기록해보려고 합니다.
+사내에 수십, 수백 대의 Ubuntu 서버가 있다고 가정해보겠습니다.
 
-미러 서버는 현재 다양한 용도로 사용되고 있어요.
-
-<br>
-
-내부망에서 사용하기 위한 **비공개 미러** 와 커뮤니티에 공유하여 많은 사람들이 이용할 수 있도록 하는 **공개 미러** 가 있죠.
-
-이번 포스팅에서는 두 상황에서 모두 사용 가능한 방법으로 미러를 구축해보려고 합니다.
+각 서버가 패키지를 설치하거나 업데이트할 때마다 공식 Ubuntu 아카이브 서버에 접속해서 파일을 다운로드하겠죠?
 
 <br>
 
-# 미러 서버란 무엇일까?
-
-미러 서버는 원본 서버의 데이터를 복제해서 사용자에게 제공하는 서버에요.
-
-예를 들어, Proxmox 공식 서버에서 ISO 파일이나 패키지를 내려받아 로컬 서버에 저장한 뒤, 이를 다른사람들에게 배포하는 방식이죠!
+물론 공식 Ubuntu 아카이브 서버가 아닌 국내에 미러링하는 사이트에서 파일을 다운로드 받을 수도 있을겁니다.
 
 <br>
 
-예를 들어볼까요?
-
-Ubuntu를 설치하기 위해서는 `iso` 파일을 다운로드 받아야 해요.
-
-그 `iso` 파일은 당연히 우분투 [공식 홈페이지](https://ubuntu.com/download/desktop)에 있구요.  
-![image](ubuntu1.png)  
-여기서 다운로드 버튼을 클릭하면 우분투 사이트에서는 사용자의 접속 국가를 기반으로 우분투 공식 미러로 등록된 사이트 중 한국 서버 아무 곳으로 보내 다운로드 하도록 처리됩니다.
+하지만 이는 상당한 인터넷 대역폭을 소모하며, 특히 대규모 업데이트 시에는 네트워크에 엄청난 부하를 줄 수 있어요.
 
 <br>
 
-## 왜 이런 방식으로 다운로드 되는가?
+만약 이러한 미러 서버를 사내에 구축한다면 어떨까요?
 
-보통 해외에 서버를 두고 있는 오픈소스 프로젝트나 기타 프로젝트의 경우
-
-패키지 파일이나, 기타 설치 파일 등을 받을 때 다운로드 속도가 상당히 느린 것을 경험해본 적이 있을거에요!
+외부 인터넷을 이용할 필요 없이 사내망에서 바로 다운로드가 가능하지 않을까요?
 
 <br>
 
-그 이유는 여러 국가의 인터넷 회선을 거쳐 목적지 서버에 도달하기 때문에 느려지기 때문이에요.
-
-조금 더 극단적인 예를 들면, 하나의 파일을 다운로드 받는데 걸리는 시간이 1시간이 넘게 걸릴 수도 있는거죠.
+**미러 서버** 는 이러한 문제를 해결하기 위해 내부에 **공식 저장소의 복제본** 을 만들어두는 것입니다.
 
 <br>
 
-이러한 문제를 해결하기 위해,
-
-국내에 서버를 두고 해당 서버가 원본 서버에 있는 모든 파일을 다 받아서 파일을 뿌려주도록 하는거에요.
-
-이렇게 하면 국내에 있는 인터넷 망을 통해 빠른 속도로 파일을 받아갈 수 있겠죠?
+내부 서버들은 더 이상 멀리 있는 공식 서버가 아닌, 가까운 내부 네트워크의 미러 서버를 통해 패키지를 다운로드하므로 속도가 매우 빠르고 안정적이겠죠.
 
 <br>
 
-이러한 이점 때문에 우분투에서는 커뮤니티 미러를 허용해서 자신들의 기준에 충족되면 공식 미러로 인정해주게 되고,
+# 준비물 🛠️
 
-사람들의 다운로드 요청을 해당 미러(국내 미러)들로 보내 빠르게 받아갈 수 있도록 합니다!
-
-<br>
-<br>
-
-# 미러 서버를 위한 준비가 어떻게 되나요?
-
-<div style="border: 2px solid #FF6347; padding: 15px; background-color: #FFF0F5; border-radius: 5px;">
-  <p>이 문서에서 기준으로 하는 운영체제는 Ubuntu 22.04를 기준으로 합니다.</p>
-  <p>그 외 배포판의 경우에도 명령어가 크게 달라지지는 않아요.</p>
-</div>
+미러 서버를 구축하기 위해서는 다음과 같은 준비물이 있어야 해요!
 
 <br>
-
-미러 서비스를 하려면 다음과 같은 조건이 충족되어야 합니다.  
 
 **저장 공간**
 
-- 대략 1TB ~ 5TB 정도의 여유 공간이 있으면 좋아요!
-- Proxmox 미러는 약 600GB 정도의 공간이 필요해요.
-- Rocky 미러는 약 1.2TB 정도 공간을 요구해요.
+- **미러 서버를 수행할 리눅스 서버**: 미러링을 수행할 서버가 있어야겠죠?
+- **꽤 충분한 저장 공간**: 아시는 분은 아시겠지만 배포판별 아카이브만해도 용량이 정말 꽤 됩니다. 최소 **500GB** 이상의 여유 공간은 확보되어야 합니다. 또 시간이 지남에 따라 더 늘어날 수도 있어요.
+- **웹 서버**: 미러링된 파일을 다른 서버에 제공하기 위한 웹 서버입니다. 이 가이드에서는 Nginx를 기준으로 설명할게요.
 
 <br>
 
@@ -108,272 +72,272 @@ Ubuntu를 설치하기 위해서는 `iso` 파일을 다운로드 받아야 해�
 
 # 미러 서버 본격적으로 구축해보기
 
-## 1. 서버 준비
+먼저 아래 작업은 모두 `root` 권한으로 수행할 것이기 때문에
 
-Ubuntu 22.04 서버가 준비되어 있어야겠죠?
-
-준비 되었다면 최신 상태로 업데이트 해줍시다.
+아래 명령어를 실행해 `root`로 전환해주세요.
 ```shell
-sudo apt update && sudo apt upgrade -y
+sudo -i
 ```
 
 <br>
 
-업데이트가 끝났다면 각종 필수 패키지를 설치해주세요.
+## 1. 필수 패키지 설치
+
+미러 서버를 구축하는 데 필요한 패키지들을 먼저 다운로드 해주겠습니따!
 ```shell
-sudo apt install rsync wget curl nginx -y
+apt install -y rsync wget curl nginx
+```  
+
+<br>
+
+
+## 2. 데이터 저장 폴더 생성
+
+설치가 끝나셨나요?
+
+그럼 이제 원본 서버로부터 복제한 데이터를 저장할 폴더를 생성해야 해요!
+```shell
+mkdir -p /mirror
 ```
 
 <br>
 
-그리고 원본 서버로부터 복제한 데이터를 저장할 폴더를 생성해줄게요.
+## 3. 데이터 복제할 도구 준비하기 🛠️
+
+[필수 패키지 설치](#1-필수-패키지-설치)에서 `rsync`를 설치했었죳?
+
+저는 `rsync`를 이용해서 데이터를 복제해볼겁니다.
+
+데이터는 어디서 복제하냐구요? 
+
+<br>
+
+바로 유일무이한 국내 미러링 사이트인 [krfoss.org](https://krfoss.org)에서 제공하는 rsync 소스 URL을 참고해서 배포판별 데이터를 복제해올겁니다.  
+![image](./rsync-source.png)  출처: [리눅스 미러 구축하기 (krfoss)](https://docs.krfoss.org/mirror/%EB%A6%AC%EB%88%85%EC%8A%A4%20%EB%AF%B8%EB%9F%AC%20%EC%84%9C%EB%B2%84%20%EA%B5%AC%EC%B6%95%ED%95%98%EA%B8%B0/#%F0%9F%93%9C-Rsync-%EC%8A%A4%ED%81%AC%EB%A6%BD%ED%8A%B8%EB%A5%BC-%ED%86%B5%ED%95%B4%EC%84%9C-%EC%A7%84%ED%96%89%ED%95%98%EA%B8%B0)
+
+<br>
+
+이제 데이터를 복제해오는 스크립트를 작성해보겠습니다.
+
+참고로 해당 스크립트는 `/mirror` 폴더에 저장하지 말고 다른 곳에 저장해주세요.
+
+데이터가 동기화되면서 스크립트가 삭제될 수 있답니다.
+
+<br>
+
+저는 다음과 같은 경로에 스크립트를 생성해주고 작성해보겠습니다.
 ```shell
-mkdir -p /mirror/proxmox/iso
+mkdir -p ~/rsync-scripts; cd ~/rsync-scripts
+vim rsync.sh
+```
+
+```shell
+# rsync.sh
+
+# Rokfoss rsync 서버 주소
+REMOTE_HOST="rsync://mirror.funami.tech"
+
+# 미러링할 원본 디렉토리
+REMOTE_DIR="arch"
+
+# 데이터 저장할 로컬 디렉토리
+LOCAL_DIR="/mirror/arch"
+
+# 로그 파일 경로
+LOG_FILE="/tmp/mirror/$REMOTE_DIR/$REMOTE_DIR.log"
+
+# 로그 시작 시간 기록
+echo "=========================================" >> ${LOG_FILE}
+echo "Rsync Start: $(date '+%Y-%m-%d %H:%M:%S')" >> ${LOG_FILE}
+
+# rsync 명령어 실행
+rsync -avH --delete \
+      --timeout=600 \
+      rsync://${REMOTE_HOST}/${REMOTE_DIR} ${LOCAL_DIR} >> ${LOG_FILE} 2>&1
+
+# 로그 종료 시간 기록
+echo "Rsync End: $(date '+%Y-%m-%d %H:%M:%S')" >> ${LOG_FILE}
+echo "=========================================" >> ${LOG_FILE}
+
+exit 0
+```  
+
+<br>
+
+스크립트에 실행 권한을 부여하고 파일 복제를 시작해보세요.
+
+복제하려는 데이터의 용량이 크면 클수록 상당한 시간이 걸립니다.
+
+<br>
+
+## 4. 웹 서버 설정
+
+미러링이 완료되었다면, 이제 다른 사용자들이 파일에 접근할 수 있도록 nginx를 설정해야겠죠?
+
+<br>
+
+**1. nginx 설정 파일 생성**
+
+nginx의 설정 디렉토리로 이동해서 미러 서버를 위한 새로운 설정 파일을 생성해주세요.
+```shell
+sudo vi /etc/nginx/sites-available/arch-mirror
 ```
 
 <br>
 
-## 2. 데이터 동기화
+**2. 설정 파일 내용 작성** 
 
-**주기적으로 원본 서버로부터 최신 데이터를 받아와야 해요!**
+생성한 파일에 아래 내용을 입력합니다.
 
-<br>
-
-저는 Proxmox ISO를 가져오기 위해 `wget` 모듈을 사용해보려고 해요!
-
-또한 데이터를 동기화하는 작업을 쉘 스크립트로 작성해 볼 겁니다!
-
-<br>
-
-참고로 데이터를 동기화할 때 `rsync` / `wget` 두 가지 방법을 사용해서 동기화해 볼 수 있는데요!
-
-<br>
-
-Proxmox의 경우에는 미러 서버에서 Rsync를 지원하지 않아서 `rsync`로 데이터를 동기화할 수 없었는데요!
-
-그래서 `wget`을 사용해서 데이터를 동기화하는 방법에 대해서 중점적으로 정리해봤습니다.
-
-`rsync` 방법도 정리하였으니 환경에 맞게 참고해보세요.
-
-<br>
-
-### wget
-
-**전체 코드**
-
-```shell
-#!/usr/bin/bash
-
-# 기본 변수 설정
-SyncBase="http://download.proxmox.com" # Proxmox mirror page
-baseDIR="/mirror/proxmox" # 미러 데이터를 저장할 부모 디렉토리
-
-# 디렉토리 확인 및 생성
-if [ ! -d "$baseDIR" ]; then
-    echo "$baseDIR 존재하지 않습니다. 폴더를 생성합니다."
-    mkdir -p "$baseDIR" || { echo "폴더 생성 실패!"; exit 1; }
-fi
-
-# 다운로드할 하위 디렉토리 목록
-folders=("iso" "debian" "images")
-
-# 각 폴더를 순회하며 다운로드
-for folder in "${folders[@]}"; do
-    target_dir="$baseDIR/$folder"
-    mkdir -p "$target_dir"
-    
-    echo "다운로드 중: $SyncBase/$folder -> $target_dir"
-    wget -r -np -nH --cut-dirs=1 -P "$target_dir" -R "index.html*" "$SyncBase/$folder/"
-done
-
-echo "미러링 완료!"
-```
-
-<br>
-<br>
-
-### rsync
-
-**전체 코드**
-
-```shell
-#!/usr/bin/bash
-
-SyncSource="rsync://download.proxmox.com"
-baseDIR="/mirror/proxmox"
-
-if [ ! -d "$baseDIR" ]; then
-        echo "$baseDIR 존재하지 않습니다. 폴더를 생성합니다."
-        mkdir -p "$baseDIR" || echo "폴더 생성 실패!"; exit 1
-fi
-
-rsync --verbose --recursive --times --links --safe-links --hard-links \
-        --stats --delete-after \
-        $SyncSource $baseDIR || echo "Failed to rsync from $SyncSource."
-date -u > "$baseDIR/.trace/$(hostname -f)"
-```
-
-<br>
-
-**Rsync 명령어 정리**
-
-- `rsync`: 파일 동기화를 위한 도구입니다. 여기서 사용된 옵션들을 하나씩 설명하겠습니다!
-  - `--verbose`: 진행 상황을 자세히 출력합니다(상태 메시지 확인 가능).
-  - `--recursive`: 하위 디렉토리까지 재귀적으로 동기화합니다.
-  - `--times`: 파일의 수정 시간을 유지합니다.
-  - `--links`: 심볼릭 링크를 그대로 보존합니다.
-  - `--safe-links`: 외부로 연결된 심볼릭 링크는 무시해 보안을 강화합니다.
-  - `--hard-links`: 하드 링크를 유지합니다(동일한 파일의 여러 참조를 보존).
-  - `--stats`: 동기화 후 통계 정보를 출력합니다(전송된 파일 수 등).
-  - `--delete-after`: 소스에 없는 파일을 대상에서 삭제합니다(동기화 후 실행).
-- `$SyncSource $baseDIR`: 소스(`rsync://download.proxmox.com/iso`)에서 대상(`mirror/proxmox/iso`)로 데이터를 전송합니다.
-- `|| echo "Failed to rsync from $SyncSource."`: rsync가 실패하면 오류를 보고하고 종료합니다.
-
-<br>
-<br>
-
-### cron 설정 
-
-**그리고 주기적으로 데이터를 동기화하기 위해서 cron을 설정해 볼건데요!**
-
-<br>
-
-그 전에 스크립트에 실행 권한을 부여해줄게요!
-```shell
-chmod u+x /mirror/sync.sh
-```
-
-<br>
-
-마지막으로 매일 새벽 3시에 자동으로 동기화되도록 `cron`도 아래와 같이 설정해볼게요.
-```shell
-crontab -e
-# 추가
-0 3 * * * bash /mirror/sync.sh 1>/dev/null 2>&1
-```
-
-<br>
-
-## 3. 웹 서버 설정
-
-이제 Nginx를 설치하고 미러 데이터를 제공할 준비를 해줄게요!
-```shell
-sudo apt install nginx -y
-```
-
-<br>
-
-Nginx 설정 파일을 만들어 디렉토리 목록을 표시하도록 설정할게요.  
-
-<br>
-
-참고로 `nginx-extra`를 설치해서 사용 중이라면 `/etc/nginx/conf.d/default.conf` 파일을 수정해주면 됩니다.
-
-<br>
-
-/etc/nginx/sites-available/default
+이 설정은 `/arch` 경로로 들어오는 요청을 미러링된 파일이 있는 디렉토리로 연결하고, 파일 목록을 볼 수 있게해줘요!
 ```conf
 server {
-        listen 80;
-        listen [::]:80;
+    listen 80;
+    # listen [::]:80; # IPv6를 사용한다면 주석 해제
 
-        server_name mirror.example.com;
-        root /mirror/output/;
+    # 서버 이름. 도메인이나 IP 주소를 입력합니다.
+    server_name _;
 
-        location / {
-        }
+    # 미러 데이터가 저장된 최상위 경로
+    root /mirror;
 
-        location /proxmox {
-                alias /mirror/proxmox/;
-                fancyindex on;
-                fancyindex_exact_size off;
-                fancyindex_localtime on;
-                fancyindex_header "/theme/header.html";
-                fancyindex_footer "/theme/footer.html";
-        }
+    location / {
+        # 디렉터리 리스팅을 활성화하여 패키지 매니저가 파일을 찾을 수 있게 함
+        autoindex on;
+
+        # 파일 크기를 사람이 읽기 쉽게 (KB, MB, GB) 표시
+        autoindex_exact_size off;
+
+        # 파일 시간을 서버의 로컬 시간으로 표시
+        autoindex_localtime on;
+    }
+
+    # 접근 로그 비활성화 (선택 사항)
+    # access_log off;
 }
 ```  
-`/mirror/output` 디렉토리는 커스텀된 `index.html` 파일이 존재하는 경로예요!
 
-사용자에게 조금 더 친화적인 미러 페이지를 제공하기 위해서 오픈 소스를 사용하였습니다.  
-![Image](https://github.com/user-attachments/assets/f7cacba9-4d0a-4590-8876-7b811edf37be)  
-<[오픈소스 원작자 깃허브](https://github.com/funamitech/yuruverse)>
-
-<br>
-
-그리고 `nginx-extra`를 사용하지 않는 분들은 `fancyindex` 부분을 지우고 사용해주시면 됩니다!
+- `listen 80;`: 80번 포트로 들어오는 HTTP 요청을 처리합니다.
+- `location /`: `http://<서버IP>/` 형식의 요청을 처리하는 블록입니다.
+- `autoindex on;`: 웹 브라우저로 접속했을 때 디렉토리의 파일 목록을 보여주는 기능입니다.
 
 <br>
-<br>
 
-설정을 활성화하고 Nginx를 재시작해요!
+**3. 설정 활성화 및 재시작**
+
+작성한 설정을 Nginx가 읽을 수 있도록 sites-enabled 디렉토리에 심볼릭 링크를 생성하고, 
+
+기본 설정 파일과의 충돌을 막기 위해 default 링크는 삭제합니다.
 ```shell
-sudo ln -s /etc/nginx/sites-available/default /etc/nginx/sites-enabled/
+# 기본 설정 링크 삭제
+sudo rm /etc/nginx/sites-enabled/default
+
+# 새로 만든 설정 파일 링크 생성
+sudo ln -s /etc/nginx/sites-available/arch-mirror /etc/nginx/sites-enabled/
+
+# Nginx 재시작하여 설정 적용
 sudo systemctl restart nginx
-```
-
-<br>
-
-## 4. 방화벽 오픈
-
-방화벽을 사용하는 환경이라면 `HTTP` 포트를 오픈해줘야겠죠?
-```shell
-sudo ufw allow 80
-sudo ufw enable
-```
+```  
+이제 웹 브라우저나 다른 서버에서 `http://<미러서버_IP>/` 로 접속했을 때 파일 목록이 보이면 성공입니다!
 
 <br>
 
 ## 5. 테스트
 
-브라우저에서 `http://<서버_IP>`로 접속해서 ISO 파일이 잘 보이는지 확인해봐요!!  
+브라우저에서 `http://<서버_IP>`로 접속해서 ISO 파일이 잘 보이는지 확인해봐요!  
 ![Image](https://github.com/user-attachments/assets/5c030f50-ede7-448f-aa8f-985412ae8ebe)
 
-<br>
-<br>
-
-# 도메인 연결하기
-
-**도메인이 왜 필요할까요?**
-
-`mirror.yourdomain.com` 같은 도메인을 설정하면 사용자 접근이 매우 편리해지죠!
 
 <br>
 
-가령, 카카오는 미러 서버를 `mirror.kakao.com`로 제공해주고 있죠?
+# [번외] rsync 서버 개방하기
+
+`rsync`를 개방해서 다른 사람들이 제가 복제한 파일들을 다시 복제해갈 수 있도록 설정할 수 있습니다.
+
+어떻게 설정하는지 차근차근 기록해볼게요!
 
 <br>
 
+**rsync 데몬 설정하기**
 
-## 설정 방법
+`rsync` 데몬을 설정해서 제가 복제해온 파일들을 다른 사람들이 읽기 전용으로 접근해 다운로드 해갈 수 있도록 설정해보겠습니다.
 
-- **1. 도메인 구매**: `Gabia`, `GoDaddy` 등에서 도메인을 구입해요!
-- **2. DNS 설정**: A 레코드를 추가해 서버 IP와 연결하면 됩니다!
-
-<br>
-
-그리고 `HTTPS` 적용도 하는걸 권장해요!
-
+먼저 `rsync` 설정 파일을 열어 편집하겠습니다.
 ```shell
-sudo apt install certbot python3-certbot-nginx -y
-sudo certbot --nginx -d mirror.yourdomain.com
+vim /etc/rsyncd.conf
+```
+
+```conf
+# 전역 설정
+uid = nobody
+gid = nogroup
+use chroot = yes
+max connections = 25
+timeout = 600
+socket options = SO_KEEPALIVE
+
+# 미러 디렉토리 설정
+[debian]
+path = /mirror/debian
+comment = Debian Mirror
+read only = true
+host allow = 192.168.1.0/24
+host deny = *
+
+[ubuntu]
+path = /mirror/ubuntu
+comment = Ubuntu Mirror
+read only = true
+```
+
+- `uid`, `gid`: rsync 데몬이 실행될 사용자 및 그룹. 보안을 위해 권한이 낮은 사용자로 설정하는 것이 좋습니다.
+- `use chroot`: yes로 설정하면 지정된 경로(path)를 최상위 디렉터리로 인식하게 하여 보안을 강화할 수 있습니다.
+- `read only`: yes로 설정하면 미러 서버가 원본 서버의 파일을 변경하는 것을 막습니다.
+- `hosts allow`: 접속을 허용할 미러 서버의 IP를 지정합니다.
+- `[web_source]`: 모듈의 이름입니다. 미러 서버에서 이 이름을 사용하여 데이터에 접근합니다.
+- `path`: 실제 동기화할 원본 서버의 디렉터리 경로입니다.
+
+<br>
+
+이후에는 `rsync` 데몬을 실행해야 합니다.
+
+서버가 재부팅 되어도 스스로 실행될 수 있도록 아래 명령어를 실행해주세요.
+```shell
+systemctl enable --now rsync
+```
+
+<br>
+
+**rsync 테스트하기**
+
+rsync 서버가 정상적으로 구축되었습니다.
+
+이제 정상적으로 동작하는지 테스트해보겠습니다.
+```shell
+rsync rsync://서버주소/ --list-only
+```
+
+<br>
+
+위 명령어 입력 시 다음과 같은 문제가 발생하면 설정한 부분에 문제가 있는 것이니 시스템 로그를 한 번 확인해보세요.
+```shell
+journalctl -u rsync
 ```  
-인증서 만료같은 부분은 자동화 스크립트를 작성해서 만료일자가 다가오면 자동으로 연장되도록 설정하는 방법도 있어요.
+로그 확인 후 문제를 해결하셨으면 서비스를 재시작해주세요 `systemctl restart rsync`
 
 <br>
 
+혹은 서버에 방화벽을 활성화했다면 다음 명령어를 사용해 `rsync` 포트를 허용해주세요.
+```shell
+# UFW
+ufw allow 873/tcp
+ufw status
 
-# 알아두면 좋은 팁
+# Firewalld
+firewall-cmd --permanent --add-service=rsyncd
+firewall-cmd --reload
 
-- **저장 공간**: 전체 저장소를 미러링하는 경우 용량이 매우 커질 수 있으니 모니터링이 필수에요!
-- **네트워크**: 동기화와 다운로드 트래픽을 고려해서 미러 서버를 운영하세요!
-- **유지보수**: 동기화 로그를 주기적으로 보는게 좋겠죠? (`/var/log/rsync.log`)
-
-<br>
-<br>
-
-# 마무리
-
-**미러 서버를 운영하는 방법에 대해서 학습해봤습니다!**
-
-만약 **공개 미러** 로 운영을 하고자 한다면 각 배포판별 공식 미러로 등록해보시는 건 어떤가요?
+# IPtables
+iptables -A INPUT -p tcp --dport 873 -j ACCEPT
+iptables-save
+```
