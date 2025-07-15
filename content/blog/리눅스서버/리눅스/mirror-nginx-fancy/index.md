@@ -1,5 +1,5 @@
 ---
-title: "[Linux] Nginx FancyIndex를 사용하여 미러 페이지 예쁘게 정렬하는 방법?"
+title: "[Linux] Nginx FancyIndex를 사용하여 미러(Mirror) 페이지 예쁘게 표시해보기"
 date: "2024-12-17"
 description: ""
 section: "지식 공유"
