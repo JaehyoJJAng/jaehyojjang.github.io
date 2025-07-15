@@ -101,6 +101,22 @@ sudo systemctl restart nginx
 
 <br>
 
+## 도커로 설치하기
+
+FancyIndex는 Nginx 모듈이므로 nginx를 컴파일할 때 해당 모듈을 포함시켜야 합니다.
+
+그러나 도커 기반의 기본 nginx 이미지에는 FancyIndex 모듈이 포함되지 않으므로 직접 커스텀 이미지를 빌드해야 하죠.
+
+<br>
+
+굳이 커스텀으로 빌드를 해도 되나, 이미 누군가가 그런 귀찮은 작업을 대신 해줬습니다.
+
+도커 환경에서 `FancyIndex`를 사용하고 싶다면 이분이 만드신 [byjg/docker-nginx-extras](https://github.com/byjg/docker-nginx-extras) 도커 이미지를 기반으로,
+
+nginx를 배포하시면 됩니다.
+
+<br>
+
 # nginx 설정 파일에서 FancyIndex 적용하기
 
 설치가 끝났으니 이제 nginx 설정 파일을 수정해서 FancyIndex를 활성화하고,
