@@ -240,3 +240,10 @@ server {
 - 보안 주의: 디렉토리 목록을 공개하면 파일이 노출되니, 민감한 데이터가 있는 경로는 autoindex off;로 비활성화하세요.
 - 성능 최적화: 대용량 디렉토리의 경우 FancyIndex가 약간 느려질 수 있으니, 캐싱을 고려해 보세요.
 - 테마 사용: ngx-fancyindex GitHub에서 제공하는 테마를 다운로드해 더 멋진 디자인을 적용할 수도 있어요.
+
+<br>
+
+# [번외] 오픈소스 활용하기
+
+사용자친화적인 미러 페이지를 구축하고 싶다면 [yuruverse](https://github.com/funamitech/yuruverse) 님의 오픈소스 프로젝트를 활용해보세요.  
+![image](https://github-production-user-asset-6210df.s3.amazonaws.com/91415701/421242573-f7cacba9-4d0a-4590-8876-7b811edf37be.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAVCODYLSA53PQK4ZA%2F20250715%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Date=20250715T081706Z&X-Amz-Expires=300&X-Amz-Signature=f0ab3101d15d672a9dfdeaeb25fc1d8d61bea873e1c2140182eed896bd1ee957&X-Amz-SignedHeaders=host)
