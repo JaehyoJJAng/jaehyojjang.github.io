@@ -1,5 +1,5 @@
 ---
-title:  "[Ansible] 앤서블 기본 사용방법"
+title:  "[Ansible] 앤서블 기본 구조 이해하기 (인벤토리, 플레이북, 변수, Facts, Role, 제어문)"
 date: "2023-04-02"
 description: "Ansible 기본 사용방법"
 section: "지식 공유"
@@ -266,11 +266,11 @@ become_ask_pass = false
 
 앤서블 작업을 위한 기본값을 설정.
 
-|매개 변수|설명|
-|------|--------|
-|inventory|인벤토리 파일 경로 지정|
-|remote_user|앤서블이 관리 호스트에 연결할 때 사용하는 사용자 이름 지정. 이 때 사용자 이름을 지정하지 않으면 현재 사용자 이름으로 지정됨|
-|ask_pass|SSH 암호를 묻는 메시지 표시 여부 지정. SSH 공개 키 인증 사용하는 경우 기본 값은 false|
+| 매개 변수   | 설명                                                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------- |
+| inventory   | 인벤토리 파일 경로 지정                                                                                                     |
+| remote_user | 앤서블이 관리 호스트에 연결할 때 사용하는 사용자 이름 지정. 이 때 사용자 이름을 지정하지 않으면 현재 사용자 이름으로 지정됨 |
+| ask_pass    | SSH 암호를 묻는 메시지 표시 여부 지정. SSH 공개 키 인증 사용하는 경우 기본 값은 false                                       |
 
 <br>
 
@@ -280,12 +280,12 @@ become_ask_pass = false
 
 이 경우 해당 권한은 `[privilege_escalation]` 섹션에 설정할 수 있다.
 
-|매개 변수|설명|
-|------|--------|
-|become|기본적으로 권한 에스컬레이션을 활성화할 때 사용하며, 연결 후 관리 호스트에서 자동으로 사용자를 전환할지 여부 지정. 일반적으로는 root로 전환되며, 플레이북에서도 지정 가능|
-|become_method|권한을 에스컬레이션하는 사용자 전환 방식. 일반적으로 기본 값은 sudo를 사용.|
-|become_user|관리 호스트에서 전환할 사용자 지정. 일반적으로 root|
-|become_ask_pass|become_method 매개 변수에 대한 암호를 묻는 메시지 표시 여부 지정. 기본 값은 false|
+| 매개 변수       | 설명                                                                                                                                                                      |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| become          | 기본적으로 권한 에스컬레이션을 활성화할 때 사용하며, 연결 후 관리 호스트에서 자동으로 사용자를 전환할지 여부 지정. 일반적으로는 root로 전환되며, 플레이북에서도 지정 가능 |
+| become_method   | 권한을 에스컬레이션하는 사용자 전환 방식. 일반적으로 기본 값은 sudo를 사용.                                                                                               |
+| become_user     | 관리 호스트에서 전환할 사용자 지정. 일반적으로 root                                                                                                                       |
+| become_ask_pass | become_method 매개 변수에 대한 암호를 묻는 메시지 표시 여부 지정. 기본 값은 false                                                                                         |
 
 <br>
 
@@ -881,16 +881,16 @@ ok: [ubuntu2] => {
 
 다음 표는 주로 사용되는 팩트를 정리한 표이다.
 
-|팩트|ansible_facts.* 표기법|
-|----|------------------|
-|호스트명|ansible_facts.hostname|
-|도메인 기반 호스트명|ansible_facts.fqdn|
-|기본 IPv4 주소|ansible_facts.default_ipv4.address|
-|네트워크 인터페이스 이름 목록|ansible_facts.interfaces|
-|/dev/sda1 디스크 파티션 크기|ansible_facts.sda.partitions.sda1.size|
-|DNS 서버 목록|ansible_facts.nameservers|
-|현재 실행중인 커널명|ansible_facts.kernel|
-|운영체제 종류|ansible_facts.distribution|
+| 팩트                          | ansible_facts.* 표기법                 |
+| ----------------------------- | -------------------------------------- |
+| 호스트명                      | ansible_facts.hostname                 |
+| 도메인 기반 호스트명          | ansible_facts.fqdn                     |
+| 기본 IPv4 주소                | ansible_facts.default_ipv4.address     |
+| 네트워크 인터페이스 이름 목록 | ansible_facts.interfaces               |
+| /dev/sda1 디스크 파티션 크기  | ansible_facts.sda.partitions.sda1.size |
+| DNS 서버 목록                 | ansible_facts.nameservers              |
+| 현재 실행중인 커널명          | ansible_facts.kernel                   |
+| 운영체제 종류                 | ansible_facts.distribution             |
 
 <br>
 
@@ -1184,19 +1184,19 @@ when 문을 사용할때는 true 또는 false 값을 갖는 `Bool` 변수 외에
 
 다음 표는 앤서블 when 문에서 사용할 수 있는 조건 연산자 예시이다.
 
-|연산 예시|설명|
-|-------|-----------|
-|`ansible_facts['machine'] == 'x86_64'`|ansible_facts['machine']의 값이 'x86_64'와 같으면 true|
-|max_memory == 512|max_memory 값이 512와 같으면 true|
-|min_memory < 128|min_memory 값이 128보다 작으면 true|
-|min_memory > 256|min_memory 값이 256보다 크면 true|
-|max_memory >= 256|max_memory 값이 256보다 크거나 같으면 true|
-|min_memory != 512|min_memory 값이 512와 같지 않으면 true|
-|min_memory is defined|min_memory 라는 변수가 존재하면 true|
-|min_memory is not defined|min_memory 라는 변수가 존재하지 않으면 true|
-|memory_available|memory 값이 true 이면 true, 해당 값이 1이거나 True 또는 yes면 true| 
-|not memory_available|memory 값이 false면 true, 이 때 해당 값이 0이거나 false 또는 no이면 true|
-|ansible_facts['machine'] in supported_distros|ansible_facts['machine']의 값이 supported_distory 라는 변수에 있으면 true|
+| 연산 예시                                     | 설명                                                                      |
+| --------------------------------------------- | ------------------------------------------------------------------------- |
+| `ansible_facts['machine'] == 'x86_64'`        | ansible_facts['machine']의 값이 'x86_64'와 같으면 true                    |
+| max_memory == 512                             | max_memory 값이 512와 같으면 true                                         |
+| min_memory < 128                              | min_memory 값이 128보다 작으면 true                                       |
+| min_memory > 256                              | min_memory 값이 256보다 크면 true                                         |
+| max_memory >= 256                             | max_memory 값이 256보다 크거나 같으면 true                                |
+| min_memory != 512                             | min_memory 값이 512와 같지 않으면 true                                    |
+| min_memory is defined                         | min_memory 라는 변수가 존재하면 true                                      |
+| min_memory is not defined                     | min_memory 라는 변수가 존재하지 않으면 true                               |
+| memory_available                              | memory 값이 true 이면 true, 해당 값이 1이거나 True 또는 yes면 true        |
+| not memory_available                          | memory 값이 false면 true, 이 때 해당 값이 0이거나 false 또는 no이면 true  |
+| ansible_facts['machine'] in supported_distros | ansible_facts['machine']의 값이 supported_distory 라는 변수에 있으면 true |
 
 <br>
 
