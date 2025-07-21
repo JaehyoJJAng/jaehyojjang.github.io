@@ -197,7 +197,8 @@ ansible all -m ping
     "ping": "pong"
 }
 ```  
-서바가 `pong`하고 대답을 돌려줬죠? `SUCCESS` 메시지는 제어 노드와 관리 노드 간의 통신이 완벽하게 이루어졌다는 뜻입니다.
+서바가 `pong`하고 대답을 돌려줬죠? `SUCCESS` 메시지는 제어 노드와 관리 노드 간의 통신이 완벽하게 이루어졌다는 뜻입니다.  
+![image](./ansible_result.png)
 
 <br>
 
