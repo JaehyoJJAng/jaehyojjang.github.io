@@ -9,7 +9,7 @@ tags:
 thumbnailImg: "./thumbnail.webp"
 ---
 
-# ▶ 개요
+# 개요
 
 **IaC(Infrastructure as Code)는 코드형 인프라** 라고 불리며, 
 
@@ -37,7 +37,7 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
-# ▶ Ansible 도입의 이점
+# Ansible 도입의 이점
 
 
 만약 관리자가 인프라를 아래와 같이 수동으로 관리하고 있다고 가정해보자.  
@@ -154,63 +154,8 @@ db2.example.com
 
 <br>
 
-# ▶ 설치하기
-
-## Docker
-
-우선 아래와 같은 `Dockerfile`을 작성해주자.  
-```dockerfile
-FROM ubuntu:latest
-USER root
-
-RUN apt-get update -y && apt-get upgrade
-RUN apt-get install -y apt-transport-https wget gnupg software-properties-common
-RUN apt-add-repository ppa:ansible/ansible
-RUN apt-get install -y ansible
-RUN useradd -m -s /bin/bash ansible
-```
-
-<br>
-
-이미지를 빌드하고
-```shell
-docker build --tag yshrim12/ansible .
-```
-
-<br>
-
-실행해주자.
-```shell
-docker run -d -it --name ansible \
--p 2222:22 \
---restart=always \
---hostname ansible \
-yshrim12/ansible
-```
-
-<br>
-
-컨테이너로 접속하여 ansible이 정상적으로 실행되는지 확인해보자.  
-```shell
-docker exec -it ansible /bin/bash
-
-ansible# ansible --version
-```  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/9614b293-ec85-4942-b850-1a68a64e7b33)  
-이로써 ubuntu 컨테이너에 ansible 설치가 완료되었다.
-
-<br>
-
-
-마지막으로 SSH Key를 만들어주자. (접속중인 ansible 컨테이너에서 진행)
-```shell
-ssh-keygen -t rsa -f ~/.ssh/id_rsa
-```  
-
-<br>
-
-## Linux
-
+# 설치하기
+  
 **Arch**
 ```shell
 yay -S ansible
