@@ -1,5 +1,5 @@
 ---
-title: "[Python] 디스코드(Discord) Select를 활용하여 콤보박스 구현하기"
+title: "[Python] 디스코드(discord.py) Select를 활용하여 콤보박스 구현하기"
 date: "2024-09-20"
 description: "Python"
 section: "지식 공유"

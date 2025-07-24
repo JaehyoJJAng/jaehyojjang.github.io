@@ -1,5 +1,5 @@
 ---
-title: "[Python] 디스코드(Discord) 모달(Form)과 콤보박스(Select) 활용법"
+title: "[Python] 디스코드(discord.py) 모달(Form)과 콤보박스(Select) 활용법"
 date: "2024-09-21"
 description: "Python"
 section: "지식 공유"

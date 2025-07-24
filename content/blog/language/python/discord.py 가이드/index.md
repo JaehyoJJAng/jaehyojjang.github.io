@@ -1,5 +1,5 @@
 ---
-title: "[Python] 디스코드(Discord) 봇 구현하기 - discord.py"
+title: "[Python] 디스코드(discord.py) 봇 구현하기"
 date: "2024-09-17"
 description: "Python"
 section: "지식 공유"
