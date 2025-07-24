@@ -324,3 +324,130 @@ def main() -> None:
 if __name__ == "__main__":
     main()
 ```
+
+<br>
+
+## 3. OOP 구조에서의 코드 작성법
+
+기존의 함수들을 `MyBot` 이라는 클래스 안으로 가져와 메서드로 만들고, 봇의 상태(토큰, 채팅 ID 등)는 인스턴스 변수로 관리하려고 합니다!
+
+<br>
+
+**MyBot 클래스 구조 표로 살펴보기**
+
+| 구조                                                           | 설명                                                                                                                                                                                                        |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `__init__(self, token, chat_id)`                               | - 클래스의 인스턴스가 생성될 때 가장 먼저 호출됩니다.<br>- 봇의 토큰과 기본 채팅 ID를 인스턴스 변수(self.token, self.chat_id)로 저장합니다.<br>- Application 객체를 생성하여 self.application에 저장합니다. |
+| `_start_command(self, update, context)` (명령어 핸들러 메서드) | - `/start` 명령어에 대한 로직을 담고 있는 메서드입니다.<br>- 클래스 내부의 다른 메서드나 변수에 접근해야 할 경우 self를 통해 접근할 수 있습니다.                                                            |
+| `_send_periodic_message(self, context)` (주기적 실행 메서드)   | - `job_queue`가 주기적으로 호출할 메서드입니다.                                                                                                                                                             |
+| `run(self)` (봇 실행 메서드)                                   | 핸들러 등록, job_queue 설정 등 봇을 실행하기 위한 모든 준비 과정을 담당하고, 마지막에 run_polling()을 호출하여 봇을 시작시킵니다.                                                                           |
+
+<br>
+
+**전체 예제 코드**
+
+```python
+import logging
+import datetime
+from telegram import Update
+from telegram.ext import Application, CommandHandler, ContextTypes
+
+# 로깅 설정 (디버깅에 유용)
+logging.basicConfig(
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s", level=logging.INFO
+)
+
+class MyBot:
+    def __init__(self, token: str, chat_id: str):
+        """봇 생성자: 초기 설정 담당"""
+        self.chat_id = chat_id
+        self.application = Application.builder().token(token).build()
+
+        # 핸들러와 Job을 등록합니다.
+        self._register_handlers()
+        self._register_jobs()
+
+    def _register_handlers(self):
+        """명령어 핸들러를 등록합니다."""
+        self.application.add_handler(CommandHandler("start", self._start_command))
+
+    def _register_jobs(self):
+        """주기적인 작업을 JobQueue에 등록합니다."""
+        self.application.job_queue.run_repeating(
+            self._send_periodic_message,
+            interval=15,  # 15초 간격
+            first=1,      # 1초 후 첫 실행
+            chat_id=self.chat_id
+        )
+
+    async def _start_command(self, update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """/start 명령어 수신 시 호출될 메서드"""
+        user_name = update.effective_user.first_name
+        await update.message.reply_html(
+            f"🤖 안녕하세요, {user_name}님!\n객체지향 구조의 봇이 성공적으로 시작되었습니다."
+        )
+
+    async def _send_periodic_message(self, context: ContextTypes.DEFAULT_TYPE) -> None:
+        """주기적으로 메시지를 보내는 메서드"""
+        current_time = datetime.datetime.now().strftime("%H:%M:%S")
+        message = f"⏰ [OOP Bot] 주기적인 알림입니다. 현재 시각: {current_time}"
+        await context.bot.send_message(chat_id=context.job.chat_id, text=message)
+
+    def run(self):
+        """봇을 실행합니다."""
+        logging.info("객체지향 봇을 시작합니다...")
+        self.application.run_polling()
+        logging.info("봇이 종료되었습니다.")
+
+
+if __name__ == "__main__":
+    # --- 설정 ---
+    TOKEN = "YOUR_TELEGRAM_BOT_TOKEN"  # 텔레그램 봇 토큰
+    CHAT_ID = "YOUR_CHAT_ID"           # 메시지를 받을 채팅 ID
+
+    # 1. MyBot 클래스의 인스턴스를 생성합니다.
+    bot_instance = MyBot(token=TOKEN, chat_id=CHAT_ID)
+    
+    # 2. 봇을 실행합니다.
+    bot_instance.run()
+```
+
+<br>
+
+### 3-1. 트러블슈팅
+
+코드 실행 시 아래와 같은 에러가 발생하였습니다!
+```shell
+File "/home/dev/git/resource/resource_script.py", line 18, in __init__
+
+self._register_jobs()
+
+File "/home/dev/git/resource/resource_script.py", line 25, in _register_jobs
+
+self.application.job_queue.run_repeating(
+
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+AttributeError: 'NoneType' object has no attribute 'run_repeating'
+```
+
+<br>
+
+확인해보니 다음 오류는 `python-telegram-bot` 라이브러리의 `JobQueue` 기능에 필요한 추가 패키지가 설치되지 않아서 발생하는 문제였습니다.
+
+<br>
+
+v20 버전부터 `JobQueue`는 선택적 기능으로 분리되어, 사용하려면 별도로 설치해 주어야 합니다. 
+
+오류 메시지에 나온 `AttributeError: 'NoneType' object has no attribute 'run_repeating'`은 
+
+`self.application.job_queue`가 None으로 설정되었음을 의미하며, 이는 관련 패키지가 없기 때문입니다.
+
+<br>
+
+**해결 방법 🛠️**
+
+터미널에서 아래 명령을 실행해 `JobQueue`를 포함한 패키지를 설치해주세요.
+```shell
+pip install --upgrade "python-telegram-bot[job-queue]"
+```
