@@ -51,8 +51,6 @@ thumbnailImg: "./thumbnail.webp"
 
 이제부터 쿠버네티스 클러스터를 본격적으로 설치해보겠습니다.
 
-- <b style="color:blue;">마스터와 워커 노드에서 1~8번 작업 진행</b>
-
 <br>
 
 ## 1. Swap 비활성화
