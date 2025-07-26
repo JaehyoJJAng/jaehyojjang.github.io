@@ -174,9 +174,14 @@ sudo apt-get install ansible -y
 
 # Managed hosts 명시
 
-호스트명만으로 managed node 서버에 접근할 수 있도록`/etc/hosts` 파일에 managed node 별 호스트를 지정해주도록 하자.
+- managed hosts: [`192.168.219.181`, `192.168.219.182`]
+
+<br>
+
+호스트명만으로 managed node 서버에 접근할 수 있도록 `/etc/hosts` 파일에 managed node 별 호스트를 지정해주도록 하자.
 ```shell
-for i in {1..5}; do echo "192.168.219.18$i mnode$i" | sudo tee -a /etc/hosts ;done
+echo "192.168.219.181 mnode1" | sudo tee -a /etc/hosts
+echo "192.168.219.182 mnode2" | sudo tee -a /etc/hosts
 ```
 
 <br>
@@ -197,46 +202,6 @@ ssh-keygen -t rsa -N "" -f /root/.ssh/forAnsible_id_rsa
 다음으로 각 Managed node에 Public key를 복사해주자.
 ```shell
 # 공개 키를 관리 노드에 복사
-for i in {1..5}; do ssh-copy-id root@mnode$i; done
-
-# 복사 확인
-for i in {1..5}; do echo "HOST [$i]"; ssh mnode$i cat ~/.ssh/authorized_keys; echo; done
+ssh-copy-id -i /root/.ssh/forAnsible_id_rsa root@mnode1
+ssh-copy-id -i /root/.ssh/forAnsible_id_rsa root@mnode2
 ```
-
-<br>
-
-# ▶ 간단한 테스트
-
-ansible 서버에서 간단한 Inventory, Playbook을 만들어 테스트해보자.
-
-<br>
-
-## ▸ inventory 파일 작성
-
-먼저 Inventory 파일을 작성하자. 이 파일에는 Ansible이 관리할 호스트들의 정보가 포함된다.
-```ini
-[my_servers]
-server1 ansible_host=192.168.219.150
-```  
-여기서 `server`은 각 서버의 별칭이며, `ansible_host`는 각 서버의 real ip 주소이다. 
-
-<br>
-
-## ▸ playbook 파일 작성
-
-다음으로 Ansible Playbook을 작성하여 서버 ping을 테스트해보자.  
-```yaml
----
-- name: Ping test
-  hosts: my_servers
-  gather_facts: false
-
-  tasks:
-    - name: Ping servers
-      ping:
-```  
-![image](https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/67911924-5677-4513-ae0d-858bdef71a37)  
-정상적으로 테스트 완료 되었음.
-
-- `hosts`항목에는 방금 생성한 Inventory 파일에서 정의한 `[my_servers]` 그룹을 지정한다. 
-- `ping` 모듈은 Ansible이 대상 서버에 접속하여 ping을 실행하고, 응답을 확인한다.
