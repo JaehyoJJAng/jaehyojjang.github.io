@@ -18,32 +18,42 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
-이번 포스팅에서는 쿠버네티스 내에서 서비스 디스커버리가 어떻게 동작하는지와 그 구현 예제를 살펴보도록 할게요!
+이번 글에서는 서비스 디스커버리의 기본 개념부터 시작해서, 실제 시나리오, 테스트 방법, 그리고 현업에서 마주칠 수 있는 골치 아픈 오류와 해결 방법까지 기록해보겠습니다!
 
 <br>
 
-# 서비스 디스커버리란?
+# 🧐 서비스 디스커버리, 왜 필요할까요?
 
-서비스 디스커버리는 **네트워크 상에서 서비스의 위치(주로 IP 주소와 포트)를 자동으로 찾아내는 메커니즘을 의미합니다.** 
 
-특히 마이크로서비스 아키텍처에서는 여러 서비스가 동적으로 생성되고 소멸되기 때문에, 
-
-서비스 위치를 수동으로 관리하는 것은 비효율적이고 거의 불가능에 가깝습니다. 
-
-그래서 서비스 디스커버리가 꼭 필요합니다!
-
-쿠버네티스에서는 이를 매우 간편하고 효율적으로 지원하는데요, 이제 쿠버네티스에서 서비스 디스커버리가 어떻게 동작하는지 자세히 살펴보겠습니다.
+쿠버네티스 환경에서 파드(Pod)는 언제든지 생성되고, 삭제되고, 또 새로운 IP를 할당받으며 끊임없이 변합니다.
 
 <br>
 
-## DNS 기반 디스커버리
+만약 프론트엔드 파드가 백엔드 파드와 통신해야 하는데, 백엔드 파드의 IP 주소를 하드코딩해놨다면 어떨까요?
 
-쿠버네티스는 클러스터 내부에 DNS 서버를 운영하여 서비스 디스커버리를 지원해요.
+백엔드 파드가 재시작되어 IP가 바뀌는 순간, 프론트엔드는 백엔드를 찾지 못하고 서비스는 장애로 이어질 것입니다. 😱
 
-각 서비스는 고유한 DNS 이름을 가지며, 형식은 다음과 같습니다!
-```shell
-<service-name>.<namespace>.svc.cluster.local
-```
+<br>
+
+서비스 디스커버리는 이처럼 동적으로 변하는 환경에서 서비스(파드의 논리적인 그룹)들이 서로의 위치(IP 주소와 포트)를 자동으로 찾아낼 수 있게 해주는 매커니즘입니다.
+
+<br>
+
+덕분에 개발자는 개별 파드의 IP 주소에 신경 쓸 필요 없이, '서비스 이름'만으로 안정적으로 통신이 가능한거죠.
+
+<br>
+
+쿠버네티스는 크게 두 가지 방식으로 서비스 디스커버리를 구현합니다.
+
+<br>
+
+**1. DNS 기반 서비스 디스커버리**
+
+클러스터 내부에 자체 DNS 서버(대부분 CoreDNS)를 운영하는 방식입니다.
+
+새로운 서비스가 생성되면, 쿠버네티스는 `서비스명.네임스페이스명.svc.cluster.local`과 같은 형태의 완전 정규 도메인 이름(FQDN)을 자동으로 생성해줍니다.
+
+<br>
 
 예를 들어, `my-service`라는 서비스가 `default`라는 네임스페이스에 있다면,
 
@@ -51,108 +61,117 @@ thumbnailImg: "./thumbnail.webp"
 
 <br>
 
-**그렇다면 DNS 방식의 디스커버리는 어떤 장점이 있을까요?**
-
-- 서비스의 IP 주소를 동적으로 확인 가능
-- 서비스 이름만 알면 되므로 애플리케이션 코드가 간단해짐
-- 서비스가 변경되더라도 DNS를 통해 최신 IP를 가져옴
-
-**DNS 방식이 더 유연하고 실시간 업데이트가 가능하기 때문에, 대부분의 경우 이 방식을 사용하는 것을 권장하고 있어요!**
-
+파드는 이 DNS 이름을 통해서 원하는 서비스의 IP(ClusterIP)를 얻어 통신합니다. **가장 보편적이고 권장되는 방식** 입니다.
 
 <br>
 
-**2. 환경변수 기반 디스커버리스**
+**2. 환경 변수 기반 서비스 디스커버리**
 
-Pod가 생성될 때, 쿠버네티스는 해당 네임스페이스 내의 모든 서비스에 대한 환경 변수를 자동으로 주입합니다. 
+파드가 생성될 때, 해당 파드가 속한 네임스페이스에 이미 존재하는 모든 서비스의 정보를 환경 변수로 주입해줍니다.
 
-이 환경 변수에는 서비스의 IP 주소와 포트 정보가 포함됩니다.
+예를 들어, `redis-master`라는 서비스가 있다면
 
-예를 들어, `my-service`라는 서비스가 있다고 가정하면, 
-
-Pod 내에서 아래와 같은 환경 변수를 확인할 수 있습니다:
-
-- `MY_SERVICE_SERVICE_HOST`: 서비스의 IP 주소
-- `MY_SERVICE_SERVICE_PORT`: 서비스의 포트 번호
+`{서비스명}_SERVICE_HOST`와 `{서비스명}_SERVICE_PORT` 형태의 환경 변수(`REDIS_MASTER_SERVICE_HOST`, `REDIS_MASTER_SERVICE_PORT`)가 파드에 자동으로 설정됩니다.
 
 <br>
 
-**단점**
-
-- 환경 변수는 Pod 생성 시점에 주입되므로, Pod 실행 중에 서비스가 변경되면 업데이트되지 않습니다.
-- 네임스페이스 내 모든 서비스의 정보가 주입되므로 불필요한 데이터가 포함될 수 있습니다.
-
-따라서 환경 변수 방식은 주로 레거시 애플리케이션과의 호환성을 위해 사용되며, 
-
-최신 애플리케이션에서는 DNS 방식을 권장해요!
-
+하지만 이 방식은 **파드보다 서비스가 먼저 생성되어 있어야만** 환경 변수가 주입된다는 단점이 있습니다.
 
 <br>
 
-# 서비스 디스커버리 예제
+# 🎬 시나리오: 웹 애플리케이션 배포
 
-아래는 간단한 웹 서버(nginx)를 대상으로 한 `Deployment`와 이를 외부에 노출하기 위한 `Service` 객체의 YAML 예제입니다.
+개념만으로는 와닿지 않으시죠? 간단한 웹 애플리케이션 시나리오를 통해 서비스 디스커버리가 어떻게 작동하는지 살펴보겠습니다.
 
 <br>
 
-**1. Deployment 생성 예제**
+사용자의 요청을 받는 **프론트엔드(`frontend`)** 와, 비즈니스 로직을 처리하고 데이터베이스와 통신하는 **백엔드(`backend-api`)** 가 있다고 가정해봅시다.
 
-```yaml
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: nginx-deployment
-spec:
-  replicas: 3
-  selector:
-    matchLabels:
-      app: nginx
-  template:
-    metadata:
-      labels:
-        app: nginx
-    spec:
-      containers:
-      - name: nginx
-        image: nginx:latest
-        ports:
-        - containerPort: 80
+<br>
+
+**1. `backend-api` Deployment와 이를 외부에 노출할 `backend-api-svc`라는 이름의 ClusterIP 타입 서비스를 생성합니다.**
+
+<br>
+
+**2. `frontend` Deployment를 생성합니다. `frontend` 애플리케이션 코드에서는 백엔드 API를 호출할 때, IP 주소 대신 `http://backend-api-svc:8080`와 같이 서비스의 DNS 이름을 사용합니다.**
+
+<br>
+
+**3. `frontend` 파드 내의 애플리케이션이 `backend-api-svc`라는 도메인으로 HTTP 요청을 보냅니다.**
+
+<br>
+
+**4. 파드 내의 DNS 리졸버는 이 요청을 클러스터의 CoreDNS에 전달합니다.**
+
+<br>
+
+**5. CoreDNS는 `backend-api-svc`에 해당하는 ClusterIP(예: 10.10.10.1)를 `frontend` 파드에 응답으로 보내줍니다.**
+
+<br>
+
+**6. `frontend` 파드는 응답받은 ClusterIP로 실제 요청을 보내고, `kube-proxy`가 이 요청을 받아 `backend-api-svc`에 연결된 실제 `backend-api` 파드 중 하나로 트래픽을 전달합니다.**
+
+<br>
+
+이 과정에서 backend-api 파드의 IP가 바뀌거나, 파드 개수가 늘어나도 `frontend`는 오직 `backend-api-svc`라는 고정된 이름만 바라보기 때문에 아무런 영향을 받지 않고 안정적인 통신을 이어갈 수 있습니다.
+
+<br>
+
+# ✅ 서비스 디스커버리 테스트하기
+
+"정말 잘 동작하고 있을까" 궁금하다면 직접 해봐야겠죠?
+
+<br>
+
+간단한 방법은 테스트용 파드를 하나 띄워서, 그 안에서 다른 서비스와 통신을 시도하는 것입니다.
+
+<br>
+
+**1. 테스트용 파드 실행**
+
+디버깅에 유용한 `busybox` 이미지를 사용해 임시 파드를 실행하고 셸에 접속합니다.
+```shell
+kubectl run -it --rm --image=busybox:1.28 test-pod --restart=Never -- sh
 ```
 
-**설명**
-
-- 위의 Deployment는 nginx 이미지를 기반으로 3개의 파드를 생성하며, 각 파드는 `app: nginx` 라벨을 가지고 있습니다.
-
 <br>
 
+**2. DNS 이름으로 통신 확인 (`nslookup`, `curl`)**
 
-**2. Service 객체 생성 예제**
+위에서 만든 `backend-api-svc` 서비스가 정상적으로 등록되었는지 `nslookup` 명령어로 확인합니다.
+```shell
+# test-pod 셸 내부에서 실행
+# nslookup <서비스명>
+nslookup backend-api-svc
 
-```yaml
-apiVersion: v1
-kind: Service
-metadata:
-  name: nginx-service
-spec:
-  selector:
-    app: nginx
-  ports:
-  - protocol: TCP
-    port: 80
-    targetPort: 80
-  type: ClusterIP
+# 정상 응답 예시
+# Server:    10.96.0.10  (CoreDNS의 IP)
+# Address 1: 10.96.0.10 kube-dns.kube-system.svc.cluster.local
+#
+# Name:      backend-api-svc.default.svc.cluster.local
+# Address 1: 10.10.10.1 (backend-api-svc의 ClusterIP)
 ```
 
-**설명**
+<br>
 
-- `selector` 필드는 Deployment에서 생성된 `app: nginx` 라벨을 가진 파드를 선택합니다.
-- 클러스터 내부에서만 접근 가능한 ClusterIP 타입의 서비스로 생성되며, 클러스터 내 다른 파드들은 `nginx-service`라는 DNS 이름을 통해 nginx 파드에 접근할 수 있습니다.
+DNS 조회가 성공했다면, `curl`이나 `wget`으로 실제 통신을 테스트합니다.
+```shell
+# curl <서비스명>:<포트>
+curl http://backend-api-svc:8080
+```
 
 <br>
 
+**3. 환경 변수 확인**
 
-**3. 예제 활용**
+환경 변수 방식이 잘 동작하는지 확인하려면 `env` 명령어로 주입된 변수 목록을 보면 됩니다.
+```shell
+# test-pod 셸 내부에서 실행
+env | grep BACKEND_API_SVC
 
-이제 다른 파드나 애플리케이션은 내부 네트워크에서 `nginx-service`라는 이름으로 nginx 웹 서버에 접근할 수 있습니다. 
-
-예를 들어, 별도의 테스트 파드에서 `curl http://nginx-service` 명령어를 실행하면 해당 서비스로 라우팅되어 응답을 받을 수 있습니다!
+# 정상 출력 예시
+# BACKEND_API_SVC_SERVICE_HOST=10.10.10.1
+# BACKEND_API_SVC_SERVICE_PORT=8080
+# BACKEND_API_SVC_PORT=tcp://10.10.10.1:8080
+# ...
+```
