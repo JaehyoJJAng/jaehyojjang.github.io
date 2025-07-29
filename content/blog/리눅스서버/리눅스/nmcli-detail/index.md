@@ -138,6 +138,105 @@ nmcli connection delete MyNewEthernet
 
 <br>
 
+## 5. Connection 설정 값 수정하기
+
+이미 설정된 네트워크 연결(`Connection`)의 IP, 게이트웨이, DNS 등을 변경하는 방법에 대해 익혀보겠습니다.
+
+<br>
+
+**1. 전체 연결 목록 보기**
+
+가장 먼저, 현재 설정된 연결의 상세 정보를 확인해야 합니다.
+
+어떤 연결을 수정할지 정확히 알아야 하니까요.
+```shell
+nmcli connection show
+```
+
+<br>
+
+
+### 5-1. IP 주소 변경하기
+
+서버 IP를 `192.168.219.10`에서 `192.168.219.50`으로 변경해 보겠습니다.
+
+<br>
+
+**1. IP 주소 수정 (`modify`)**
+
+`modify` 또는 `mode` 명령어로 `ipv4.addresses` 속성값을 변경해주면 됩니다.
+```shell
+nmcli connection modify my-eth0 ipv4.addresses 192.168.219.50/24
+```
+
+<br>
+
+**2. 설정 적용**
+
+설정을 변경했다고 해서 바로 적용되지 않습니다.
+
+연결을 비활성화(`down`)했다가 다시 활성화(`up`)해야 새로운 설정이 적용됩니다.
+```shell
+nmcli con down my-eth0
+nmcli con up my-eth0
+```
+
+<br>
+
+### 5-2. 게이트웨이 및 DNS 서버 변경/추가
+
+이번에는 게이트웨이를 변경하고, 보조 DNS 서버를 추가해 보겠습니다.
+
+- 변경할 게이트웨이: `192.168.219.2`
+- 추가할 DNS 서버: `1.1.1.1`
+
+<br>
+
+**1. 게이트웨이와 DNS 동시 수정**
+
+여러 속성을 한 번에 변경할 수 있어 매우 편리합니다.
+
+DNS 서버가 여러 개일 경우, 따옴표(`""`)로 묶고 띄어쓰기로 구분합니다.
+```shell
+nmcli connection modify my-eth0 ipv4.gateway 192.168.219.2 ipv4.dns "1.1.1.1 8.8.1.1"
+```
+
+<br>
+
+**2. 설정 적용**
+
+마찬가지로 연결을 재시작하여 설정을 적용합니다.
+```shell
+nmcli con down my-eth0
+nmcli con up my-eth0
+```
+
+<br>
+
+### 5-3. 고정 IP에서 DHCP로 전환하기
+
+서버 정책이 변경되어 고정 IP가 아닌, DHCP 서버로부터 IP를 자동으로 할당받도록 변경해 보겠습니다.
+
+<br>
+
+**1. IP 할당 방식을 `auto (DHCP)`**로 변경
+
+IP 설정 방식 자체를 의미하는 `ipv4.method` 속성을 `manual`에서 `auto`로 변경합니다.
+```shell
+nmcli connection modify my-eth0 ipv4.method auto
+```
+
+<br>
+
+**2. 기존 고정 IP 정보 초기화 (권장)**
+
+`auto`로 변경하면 기존의 고정 IP, 게이트웨이, DNS 설정은 무시되지만, 나중에 다시 `manual`로 변경할 때 혼동을 주지 않도록 깔끔하게 지워주는 것이 좋습니다.
+```shell
+nmcli con mod my-eth0 ipv4.addresses "" ipv4.gateway "" ipv4.dns ""
+```
+
+<br>
+
 # `nmcli` 설정 어디에 저장될까요?
 
 `nmcli`로 생성하거나 수정한 네트워크 연결 프로필은 파일로 저장됩니다. 
