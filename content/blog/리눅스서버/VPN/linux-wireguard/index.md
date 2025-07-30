@@ -10,11 +10,9 @@ thumbnailImg: "./thumbnail.webp"
 
 # 개요
 
-이번 포스팅에서는 Wireguard의 기본 개념, VPN 피어(Peer), 내부 IP 주소의 이해
+이번 포스팅에서는 Wireguard의 기본 개념, VPN 피어(Peer), 내부 IP 주소에 대해서 간략하게 알아보고,
 
-그리고 리눅스 서버 및 Windows 클라이언트에서의 구축 방법과 함께
-
-도커 기반의 `wireguard-ui`를 사용하여 클라이언트 키를 쉽게 생성하는 방법에 대해서 기록해보려고 합니다!
+리눅스 기반의 환경에서 Wireguard를 설치하고 구축하는 방법에 대해서 자세하게 기록해볼겁니다!
 
 <br>
 
@@ -407,3 +405,25 @@ sudo wg-quick up wg0
 `Windows` / `MacOS` / 모바일 클라이언트의 경우에는 클라이언트 앱을 설치해주시고 앱을 실행해서
 
 '터널 추가' 또는 `import tunnel(s) from file` 메뉴를 선택해 위에서 작성한 `client.conf` 파일을 불러와서 연결해주면 됩니다!
+
+<br>
+
+# 마무리
+
+지금까지 리눅스 환경에서 Wireguard를 설치하고 설정하는 방법에 대해서 익혔습니다!
+
+<br>
+
+근데 이제 매번 클라이언트별 설정 파일을 CLI로 생성해주는게 너무 귀찮다고 생각이 들지 않으시나요?
+
+물론 이러한 과정을 해결하기 위해 제 스스로 `fzf` 도구를 사용하여 [쉘 스크립트](https://github.com/JaehyoJJAng/fzf-scripts/blob/main/wireguard/manage.sh)를 나름 구축도 했었습니다만,
+
+역시 UI가 있어야 편하겠더라구요!
+
+<br>
+
+그래서 이러한 고민을 단번에 해결할 수 있는 유익한 게시글을 추가로 작성하였습니다!
+
+바로 `wireguard-ui`라는 프로젝트를 활용하는건데
+
+자세한 내용은 [해당 게시글](https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/VPN/linux-wireguard-web-ui/)을 참고해주세요!
