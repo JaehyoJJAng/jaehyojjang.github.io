@@ -367,7 +367,7 @@ exec /sbin/init
 
 <br>
 
-# 4. 로컬 YUM/DNF 레포지토리 설정
+# 4. YUM/DNF 레포지토리 설정
 
 **문제 01: `/mnt` 디렉토리에 마운트된 RHEL-9 ISO 이미지를 사용하여서 로컬 YUM/DNF 레포지토리를 설정하세요.**
 
