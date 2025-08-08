@@ -206,9 +206,27 @@ tailscale status
 
 ![image](./tailscale_06.png)
 
+
 <br>
 
-## 6. 다른 기기에 Tailscale 설치 및 연결해보기
+
+## 6. 서버에 IP Forwarding 활성화하기
+
+- [https://tailscale.com/kb/1019/subnets?tab=linux#enable-ip-forwarding](https://tailscale.com/kb/1019/subnets?tab=linux#enable-ip-forwarding)
+
+<br>
+
+Tailscale 서버에 IP 포워딩을 활성화해줘야 합니다.  
+```shell
+# 이 마법의 주문들!
+echo 'net.ipv4.ip_forward = 1' | sudo tee -a /etc/sysctl.d/99-tailscale.conf
+echo 'net.ipv6.conf.all.forwarding = 1' | sudo tee -a /etc/sysctl.d/99-tailscale.conf
+sudo sysctl -p /etc/sysctl.d/99-tailscale.conf
+```
+
+<br>
+
+## 7. 다른 기기에 Tailscale 설치 및 연결해보기
 
 이제 외부에서 사용할 스마트폰, 노트북 등에도 테일스케일을 설치할 차례입니다. 이 과정은 훨씬 간단합니다.
 
