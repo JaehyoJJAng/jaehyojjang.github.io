@@ -1,5 +1,5 @@
 ---
-title: "[Python] 자주 쓰는 쿼리 정리"
+title: "[MySQL] 자주 쓰는 쿼리 정리"
 date: "2025-09-19"
 description: ""
 section: "지식 공유"
