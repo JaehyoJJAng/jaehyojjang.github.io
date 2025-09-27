@@ -472,3 +472,293 @@ subscription-manager clean
 dnf repolist
 ```  
 ![image](./rhcsa-06.png)
+
+<br>
+<br>
+
+**문제 02: 아래 제공되는 링크로 YUM 레포지토리를 설정하세요.**
+
+- `BaseOS`: `http://content.example.com/rhel8.0/x86_64/dvd`
+- `AppStream`: `http://content.example.com/rhel8.0/x86_64/dvd/AppStream`
+
+<br>
+
+`/etc/yum.repos.d/rhcsa-test.repo` 파일에 다음과 같이 입력하고 저장하기.
+```shell
+[BaseOS]
+name=BaseOS
+baseurl=http://content.example.com/rhel9.0/x86_64/dvd/BaseOS
+enabled=1
+gpgcheck=0
+
+[AppStream]
+name=AppStream
+baseurl=http://content.example.com/rhel9.0/x86_64/dvd/AppStream
+enabled=1
+gpgcheck=0
+```
+
+<br>
+
+`yum repo` 리스트 확인하기
+```shell
+yum clean all
+yum repolist -v
+```
+
+<br>
+
+# 5. SELinux PORT 설정
+
+**문제 1: 비표준 포트 83번에서 실행 중인 웹 서버가 서비스 제공 시 문제를 겪고 있습니다. 다음 조건을 충족하도록 문제를 해결하세요.**
+
+- **1. 시스템의 웹 서버가 `/var/www/html`에 있는 모든 기존 HTML 파일을 제공할 수 있어야 합니다.**
+- **2. 웹 서버가 포트 83로 서비스가 되도록 하세요.**
+- **3. 웹 서버가 시스템이 시작될 때 자동으로 시작되어야 합니다.**
+
+<br>
+
+현재 테스트 중인 VM 서버에 아파치(`httpd`) 패키지를 설치해주도록 하겠습니다.
+```shell
+dnf install -y httpd
+```
+
+<br>
+
+그리고 문제 요구사항에 맞게 `httpd` 서비스의 `LISTEN` 포트를 83번으로 변경해주도록 합시다.
+
+관련 설정 파일은 `/etc/httpd/conf/httpd.conf` 입니다.
+
+<br>
+
+해당 파일에서 `LISTEN 82`를 `LISTEN 83`으로 변경해주시면 됩니다.
+
+<br> 
+
+변경사항 적용을 위해 서비스를 재시작하겠습니다.
+```shell
+systemctl restart httpd
+```
+
+<br>
+
+## 5-1. could not bind
+
+httpd 서비스의 `LISTEN` 포트를 83번으로 변경하고 서비스를 재시작하니 다음과 같은 에러가 발생합니다.
+```shell
+$ journalctl -xeu httpd
+
+9월 27 12:32:08 localhost.localdomain httpd[1005]: (13)Permission denied: AH00072: make_sock: could not bind to address [::]:83
+9월 27 12:32:08 localhost.localdomain httpd[1005]: (13)Permission denied: AH00072: make_sock: could not bind to address 0.0.0.0:83
+```  
+
+<br>
+
+리눅스에서 `1024` 이하 포트는 `root`만 바인딩할 수 있고, 
+
+`httpd`는 보통 `apache` 사용자로 실행되기 때문에 `SELinux` 보안 정책 때문에 차단이 되어버린 것 같습니다.
+
+<br>
+
+RHEL 계열에서 `httpd`는 기본적으로  `80`, `82`, `443` 같은 몇 개의 포트만 허용이 되니까,
+
+다른 포트를 사용하려면 `SELinux` 설정에 `83`번 포트를 추가해줘야 합니다.
+
+<br>
+
+현재 SELinux 설정을 확인해볼까요?
+```shell
+$ semanage port -l | grep http_port_t
+http_port_t                    tcp      82, 80, 81, 443, 488, 8008, 8009, 8443, 9000
+```  
+역시나 `83`번 포트는 허용되어 있지 않네요.
+
+<br>
+
+아래 명령을 실행하여 포트를 추가해주겠습니다.
+```shell
+semanage port -a -t http_port_t -p tcp 83
+```
+
+<br>
+
+그리고 다시 httpd 서비스를 재시작 해주세요.
+```shell
+systemctl restart httpd
+```
+
+<br>
+<br>
+
+그럼 이제 문제 요구사항에 맞게 실습을 진행해보겠습니다.
+
+<br>
+
+`83`번 포트 추가하기
+```shell
+# 허용 포트 확인
+semanage port -l | grep http_port_t
+
+# 83번 포트 추가
+semanage port -a -t http_port_t -p tcp 83
+
+# 추가됐는지 다시 확인
+semanage port -l | grep http_port_t
+```
+
+<br>
+
+방화벽(`firewalld`) 추가 및 재시작
+```shell
+firewall-cmd --permanent --add-port=83/tcp
+firewall-cmd --reload
+```
+
+<br>
+
+테스트
+```shell
+curl http://localhost:83
+```
+
+<br>
+
+# 6. 사용자 계정 생성
+
+**문제 1: 아래 요구사항에 맞게 사용자 및 그룹을 생성하세요.**
+
+- `sysadms`라는 그룹을 생성하시오.
+- `natasha`와 `harry`라는 사용자를 생성하고, 이들은 보조 그룹 `sysadms`의 멤버가 되도록 하시오.
+- `sarah`라는 사용자를 생성하되, 이 사용자는 비대화형(non-interactive) 셸을 사용해야 하며, `sysadms` 그룹의 멤버가 아니어야 한다.
+- 모든 사용자의 비밀번호는 `trootent`로 설정하시오.
+- `sysadms` 그룹은 서버에서 useradd 명령을 사용할 수 있는 권한을 가져야 한다.
+- `harry` 사용자는 sudo 비밀번호 입력 없이 다른 사용자의 비밀번호를 설정할 수 있어야 한다.
+
+<br>
+
+
+`sysadms` 그룹 생성하기.
+```shell
+groupadd sysadms
+```
+
+<br>
+
+`natasha`와 `harry` 유저 생성하고 해당 유저를 `sysadms`에 소속시키기.
+```shell
+useradd -G sysadms natasha
+useradd -G sysadms harry
+```
+
+<br>
+
+`sarah` 사용자 생성
+```shell
+useradd -s /sbin/nologin sarah
+```
+
+<br>
+
+유저 패스워드 설정
+```shell
+$ passwd <user name>
+
+# 또는
+$ echo "trootent" | passwd --stdin natasha
+$ echo "trootent" | passwd --stdin harry
+$ echo "trootent" | passwd --stdin sarah
+```
+
+<br>
+
+`sysadms` 그룹에 및 `harry` 사용자에 대한 `sudo` 권한 설정
+```shell
+$ visudo
+
+# 다음 내용 추가
+%sysadms ALL=(ALL) NOPASSWD:ALL
+harry ALL=(ALL) NOPASSWD:/usr/bin/passwd
+```
+
+
+<br>
+
+# 7. Crontab
+
+**문제 1: natasha 사용자로서, 2분마다 실행되며 logger "EX200 in progress" 명령을 수행하는 크론 잡을 설정하시오.**
+
+<br>
+
+`crond` 서비스 활성화 중인지 확인
+```shell
+systemctl status crond
+
+# 없으면 설치
+dnf install -y cronie
+systemctl enable --now cronie
+```
+
+<br>
+
+crontab 정책 설정
+```shell
+crontab -u natasha -e
+
+# 아래 내용 추가
+*/2 * * * * logger "EX200 in progress"
+```
+
+- `*(분)` `*(시)` `*(일)` `*(월)` `*(요일)`
+
+<br>
+
+로그 확인해보기
+```shell
+tail /var/log/messages
+```
+
+<br>
+
+# 8. 협업 디렉토리
+
+**문제 1: 협업 디렉토리를 아래 요구사항에 맞게 설정 하시오.**
+
+- `/home/manager` 디렉터리를 다음과 같은 조건으로 생성하시오.
+- `/home/manager`의 그룹 소유권은 `sysadms` 그룹으로 설정되어야 한다.
+- `sysadms` 그룹의 모든 구성원은 해당 디렉터리에 대해 전체 권한을 가져야 하지만, `root`를 제외한 다른 사용자들은 접근할 수 없어야 한다.
+- 앞으로 `/home/manager` 하위에 생성되는 모든 파일은 동일한 그룹 소유권(`sysadms`)을 가져야 한다.
+
+<br>
+
+`/home/manager` 디렉토리 생성
+```shell
+mkdir /home/manager
+```
+
+<br>
+
+그룹 소유권 변경
+```shell
+chgrp sysadms /home/manager
+```
+
+<br>
+
+디렉토리 권한 수정
+```shell
+chmod 2770 /home/manager
+```
+
+<br>
+
+검증
+```shell
+$ ls -ld /home/manager
+drwxrws---. 2 root sysadms 6  9월 27일  13:20 /home/manager/
+
+# 파일 생성해보기
+$ touch /home/manager/test.txt
+-rw-r--r--. 1 root sysadms 0  9월 27일  13:49 test.txt
+```  
+보면 `test.txt` 파일의 그룹이 `sysadms`로 자동 적용되어 생성되는 것을 볼 수 있다.
+
