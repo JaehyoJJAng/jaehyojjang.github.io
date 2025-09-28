@@ -762,3 +762,66 @@ $ touch /home/manager/test.txt
 ```  
 보면 `test.txt` 파일의 그룹이 `sysadms`로 자동 적용되어 생성되는 것을 볼 수 있다.
 
+<br>
+
+# 9. NTP 설정
+
+**문제 1: 아래 요구사항에 맞게 NTP를 설정하시오.**
+
+- 시스템의 시간을 `ntp.example.com` 서버와 동기화하세요.
+
+<br>
+
+RHEL 7 버전부터는 시간 동기화를 위해 기본적으로 Chrony 데몬(`chronyd`)을 사용합니다.
+
+<br>
+
+**1-1. Chrony 패키지 설치 확인**
+```shell
+rpm -q chrony
+
+# 없으면 설치
+yum install -y chrony
+```
+
+<br>
+
+**1-2. chrony 설정 파일 수정**
+
+NTP 서버 지정을 위해 Chrony 설정 파일을 다음과 같이 수정해주세요.  
+```shell
+vim /etc/chrony.conf
+
+# 기본 서버 주소 ntp.example.com로 변경
+# Please consider joining the pool (https://www.pool.ntp.org/join.html).
+# pool 2.centos.pool.ntp.org iburst # 수정 전
+server ntp.example.com iburst # 수정 후
+```
+
+- `iburst`
+  - 시스템 부팅 시 시간 동기화 속도 높여주는 옵션입니다.
+
+<br>
+
+**1-3. Chrony 서비스 재시작 및 활성화**
+
+```shell
+systemctl enable --now chronyd
+systemctl status chronyd
+```
+
+<br>
+
+**1-4. 동기화 상태 확인 및 시간 동기화**
+
+`chronyc sources` 명령어 사용 시 현재 동기화 중인 시간 서버의 상태 확인이 가능합니다.
+```shell
+$ chronyc sources
+
+MS Name/IP address         Stratum Poll Reach LastRx Last sample
+===============================================================================
+^* ntp.example.com              2   6   377    11   -480us[-483us] +/- 15ms
+
+# 시간 동기화 활성화
+timedatectl set-ntp true
+```
