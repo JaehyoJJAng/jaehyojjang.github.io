@@ -825,3 +825,348 @@ MS Name/IP address         Stratum Poll Reach LastRx Last sample
 # 시간 동기화 활성화
 timedatectl set-ntp true
 ```
+
+<br>
+<br>
+
+# 10. Autofs 설정
+
+**문제 1: Autofs를 설정해야 합니다. 다음 요구사항을 기반으로 Autofs을 설정해주세요.**
+
+- **1. materials.example.com (172.25.254.254) 에는 NFS 공유 드렉토리 `/rhome` 있습니다. 이 파일 시스템에는 사용자 remoteuser1 대해 사전 구성된 홈 디렉터리가 포함됩니다.**
+- **2. remoteuser1의 홈 디렉터리는 `materials.example.com:/rhome/remoteuser1`입니다.**
+- **3. remoteuser1의 홈 디렉터리는 로컬의 /rhome 디렉토리 하위의 /rhome/remoteuser1로 자동으로 마운트 되어야 합니다.**
+- **4. 홈 디렉토리는 해당 사용자가 쓰기(`writable`) 가능해야 합니다.**
+- `remoteuser1`의 비밀번호는 flectrag입니다.
+
+<br>
+
+해당 문제의 핵심은 사용자가 `/rhome/remoteuser1` 디렉토리에 접근하려고 할 때, 
+
+시스템이 자동으로 `materials.example.com` 서버의 `/rhome/remoteuser1` 디렉토리를 NFS로 연결(마운트)하도록 설정하는 것입니다.
+
+<br>
+
+아래 단계를 차근차근 따라하여 `Autofs`을 설정합시다.
+
+<br>
+
+## 10-1. [서버] 설정
+
+시험 환경에서는 NFS 서버 설정이 되어 있을 것으로 예상이 됩니다만,
+
+저는 전체적인 구성에 대해 이해하기 위하여 서버 설정까지 해보기로 하였습니다.
+
+<br>
+
+**1. nfs 서버 설정하기**
+
+먼저 원격 사용자의 홈 디렉토리를 제공할 NFS 서버를 설정해야 합니다.
+
+
+**1-1. nfs 서버 설치**
+```shell
+dnf install -y nfs-utils
+```
+
+<br>
+
+**1-2. 공유할 디렉토리 및 사용자 홈 디렉토리 생성**
+
+```shell
+# 공유할 최상위 디렉토리 생성
+mkdir /rhome
+
+# 문제의 사용자인 remoteuser1의 홈 디렉토리 생성
+mkdir /rhome/remoteuser1
+
+# 테스트를 위해 해당 사용자를 서버에 생성해주고, 홈 디렉토리 소유권 부여
+useradd remoteuser1
+chown -R remoteuser1:remoteuser1 /rhome/remoteuser1
+
+# 비밀번호 설정
+echo "flectrag" | passwd --stdin remoteuser1
+```
+
+<br>
+
+**1-3. NFS 공유 설정 파일 수정 (`/etc/exports`)**
+
+```shell
+vim /etc/exports
+
+# 맨 아래에 다음 내용을 추가합니다. 클라이언트가 읽고 쓸 수 있도록(rw) 허용하는 설정입니다.
+/rhome *(rw,sync)
+```
+
+<br>
+
+**1-4. NFS 서비스 시작 및 활성화**
+
+```shell
+systemctl enable --now nfs-server
+```
+
+<br>
+
+**1-5. 방화벽 설정**
+
+```shell
+firewall-cmd --permanent --add-service=nfs
+firewall-cmd --permanent --add-service=mountd
+firewall-cmd --permanent --add-service=rpcbind
+firewall-cmd --reload
+```
+
+<br>
+
+이제 서버 준비는 끝났습니다!
+
+<br>
+<br>
+
+## 10-2. [클라이언트] 설정
+
+**1. Autofs 설치**
+
+```shell
+dnf install -y autofs
+systemctl enable --now autofs
+```
+
+<br>
+
+**2. 메인 설정 파일 수정 (`/etc/auto.master`)**
+
+`auto.master` 파일은 Autofs의 "총괄 지도"라고 보면 됩니다.
+
+"어떤 경로에 접근하면, 어떤 세부 지도를 참고해라" 라고 알려주는 역할을 합니다.
+```shell
+vim /etc/auto.master
+```
+
+<br>
+
+위 파일 맨 아래에 다음 내용을 추가해주세요.
+```shell
+# [마운트 포인트] [세부 설정 파일(맵 파일)]
+/rhome  /etc/auto.rhome
+```  
+
+- **의미**: `/rhome` 이라는 디렉토리 하위의 어떤 경로로든 접근이 시도되면, `/etc/auto.rhome` 파일을 참고해서 처리해라!
+
+<br>
+
+**3. 세부 설정 파일(맵 파일) 생성 및 수정 (`/etc/auto.rhome`)**
+
+`auto.rhome` 파일은 `/rhome` 경로에 대한 "세부 지도"입니다.
+
+실제 어떤 서버의 어떤 디렉토리를 연결할 지 상세 규칙을 정합니다.
+```shell
+vim /etc/auto.rhome
+```
+
+<br>
+
+위 파일 맨 아래에 다음 내용을 추가해주세요.
+```shell
+# [키(하위 디렉터리명)] -[마운트 옵션]      [서버:/원격/경로]
+remoteuser1           -fstype=nfs,rw,sync materials.example.com:/rhome/remoteuser1
+```
+
+- `remoteuser1` (키): `/rhome` 바로 밑에 생성될 하위 디렉터리 이름입니다.
+  - 즉, `/rhome/remoteuser1`에 접근할 때 이 규칙이 적용됩니다. `*` (와일드카드)를 사용하면 모든 사용자에게 일괄 적용할 수도 있습니다.
+  - `* -fstype=nfs,rw,sync materials.example.com:/rhome/&`
+
+<br>
+
+- `-fstype=nfs,rw,sync` (옵션)
+  - `fstype=nfs`: 파일 시스템 타입은 NFS입니다. (nfs4도 가능)
+  - `rw`: 읽고 쓰기(Read/Write)가 가능해야 합니다. (문제 요구사항)
+  - `sync`: 데이터 변경 시 즉시 서버에 기록합니다. 안정적이지만 약간 느릴 수 있습니다.
+
+<br>
+
+- `materials.example.com:/rhome/remoteuser1` (위치): 연결할 NFS 서버의 주소와 공유 디렉터리 경로입니다.
+
+<br>
+
+**4. Autofs 재시작**
+
+설정 파일을 변경했으니 Autofs 서비스에 다시 읽어오라고 알려줘야 합니다.
+```shell
+systemctl restart autofs
+```
+
+<br>
+
+**5. 검증**
+
+이제 모든 설정이 끝났습니다. Autofs가 마법을 부리는 순간을 확인해 봅시다.
+
+<br>
+
+① 접근 전 확인: `/rhome` 디렉토리로 가보면 **아무것도 없습니다.** 아직 `remoteuser1` 디렉토리는 보이지 않는 것이 정상!
+```shell
+ls -l /rhome
+```
+
+<br>
+
+② 자동 마운트 트리거: 이제 해당 디렉토리를 사용하기 위한 시도를 하면 됩니다.
+```shell
+ls -l /rhome/remoteuser1
+```
+
+위 명령을 실행하는 순간! `Autofs`가 `/etc/auto.rhome` 규칙을 보고 `materials.example.com` 서버에 접속하여 디렉토리를 마운트합니다.  
+
+<br>
+
+③ 마운트 확인: `mount`로 현재 마운트된 목록을 확인해 보면, 방금 우리가 설정한 내용이 마운트된 것을 볼 수 있습니다.
+```shell
+mount | grep remoteuser1
+
+# 결과 예시:
+# materials.example.com:/rhome/remoteuser1 on /rhome/remoteuser1 type nfs4 (...)
+```
+
+<br>
+
+④ 쓰기 권한 테스트: 문제의 요구사항대로 쓰기가 가능한지 파일을 생성해 봅시다.
+```shell
+touch /rhome/remoteuser1/testfile
+ls -l /rhome/remoteuser1
+```  
+`testfile`이 성공적으로 생성되었다면 모든 설정이 완벽하게 이루어졌습니다!
+
+<br>
+<br>
+
+## 10-3. 트러블슈팅
+
+`autofs`를 이용하여 원격 서버의 홈 디렉토리를 `/rhome/remoteuser1`로 자동 마운트하는 데 성공했습니다.
+
+`mount` 명령어로 확인해도 잘 붙어있고, `ls`로 디렉토리를 보는 것까지도 완벽했죠..
+```shell
+/etc/auto.rhome on /rhome type autofs (rw,relatime,fd=12,pgrp=2889,timeout=300,minproto=5,maxproto=5,indirect,pipe_ino=29882)
+
+192.168.219.111:/rhome/remoteuser1 on /rhome/remoteuser1 type nfs4 (rw,relatime,sync,vers=4.2,rsize=1048576,wsize=1048576,namlen=255,hard,proto=tcp,timeo=600,retrans=2,sec=sys,clientaddr=192.168.219.107,local_lock=none,addr=192.168.219.111)
+```  
+
+<br>
+
+하지만 파일을 생성하려는 순간, 차가운 메시지가 저를 반겼습니다.
+```shell
+[root@client ~]# touch /rhome/remoteuser1/test.txt
+touch: '/rhome/remoteuser1/test.txt'에 touch 명령 실행 불가: 허가 거부
+```  
+분명 마운트 옵션에 쓰기(`rw`)권한도 줬는데 왜 안되는 걸까요? 지금부터 범인 추적 들어갑니다.
+
+<br>
+<br>
+
+
+**1. 뒤바뀐 소유자(UID/GID) 불일치**
+
+가장 먼저 의심해야 할 것은 **파일 시스템의 소유 권한** 입니다.
+
+클라이언트에서 마운트된 디렉토리의 소유자를 확인해 봤습니다.
+```shell
+# 클라이언트에서 실행
+ls -ld /rhome/remoteuser1
+
+drwxr-xr-x. 2 natasha sysadms 36 10월 4일 21:23 /rhome/remoteuser1
+```  
+서버에서는 분명 `remoteuser1`로 소유권 및 그룹을 지정해줬었는데, 클라이언트에서는 뜬금없이 `natasha`라는 사용자가 주인으로 나오고 있네요?
+
+<br>
+
+**🕵️‍♀️ 원인**
+
+이유는 NFS가 사용자를 **이름(Name)이 아닌 숫자 ID(`UID`, `GID`)로 인식하기 때문입니다.**
+
+<br>
+
+- **서버**: "이 디렉토리 주인은 UID 1005번이야. 내 시스템에서는 `remoteuser1`이지."
+- **클라이언트**: "오케이, UID 1005번 소유의 디렉토리를 받았어. 내 시스템에서는 UID 1005번은 `natasha`네? 그럼 `natasha` 소유라고 보여줘야겠다."
+
+즉, **소유권이 바뀐게 아니라, 같은 ID 번호에 매핑된 사용자 이름이 서버와 클라이언트 간 달랐기 때문에 발생한 문제인 겁니다.**
+
+<br>
+
+✅ 해결
+
+서버와 클라이언트 사용자 ID를 동기화해야 합니다.
+
+`id <사용자명>` 명령으로 각 시스템의 UID/GID를 확인하고, `usermod`, `groupmod` 또는 `useradd -u <UID>` 등의 명령으로 양쪽 ID를 동일하게 맞춰줍니다.
+
+<br>
+
+저는 서버의 `remoteuser1` ID를 기준으로 클라이언트의 사용자 ID 설정을 맞춰주었습니다.
+```shell
+# 서버에서 클라이언트에서 생성한 remoteuser1 계정의 uid,gid 값을 맞춰주었음.
+groupmod -g 1005 remoteuser 1
+usermod -u 1004 -g 1005 remoteuser1
+```  
+
+<br>
+
+그 결과, `ls -ld` 명령의 결과가 드디어 깔끔하게 나왔습니다!
+```shell
+drwxr-xr-x. 2 remoteuser1 remoteuser1 36 10월 4일 21:23 /rhome/remoteuser1
+```
+
+<br>
+
+**2. 관리자(`root`)의 함정, `root_squash`**
+
+
+이제 소유자도 완벽하게 일치하니 모든 게 끝났다고 생각했습니다.
+
+하지만 클라이언트의 `root` 계정으로 다시 파일을 생성해보니 .. 여전히 "허가 거부" 메시지가 발생하네요.
+
+<br>
+
+**👮‍♂️ 원인**
+
+이것은 오류가 아닌, NFS의 아주 중요한 보안 기능인 `root_squash` 때문입니다. 
+
+NFS 서버는 기본적으로 **"클라이언트의 root는 믿을 수 없다"** 는 정책을 가집니다. 
+
+<br>
+
+그래서 클라이언트의 `root`가 보낸 요청을 서버에서는 아무 권한 없는 `nfsnobody`라는 사용자의 요청으로 강등시켜 버립니다.
+
+<br>
+
+당연히 권한 없는 `nfsnobody`는 `remoteuser1`의 디렉토리에 파일을 쓸 수 없겠죠.
+
+<br>
+
+**⭐ 해결**
+
+문제의 원인은 `root`로 작업을 시도했기 때문이겠죠?
+
+그렇다면 해결책은 매우 간단합니다.
+
+<br>
+
+바로 디렉토리의 실제 주인인 `remoteuser1` 사용자로 작업을 실행하면 되는겁니다.
+```shell
+# 클라이언트에서 root 사용자로 있을 때
+[root@client ~]# whoami
+root
+
+# su 명령으로 remoteuser1으로 변신!
+[root@client ~]# su - remoteuser1
+Password:
+
+# 사용자가 remoteuser1으로 변경됨
+[remoteuser1@client ~]$ whoami
+remoteuser1
+
+# 드디어 파일 생성 성공!
+[remoteuser1@client ~]$ touch /rhome/remoteuser1/hello_nfs.txt
+[remoteuser1@client ~]$ ls -l /rhome/remoteuser1
+-rw-r--r--. 1 remoteuser1 remoteuser1 0 10월 5일 21:44 hello_nfs.txt
+```
