@@ -680,6 +680,26 @@ $ visudo
 harry ALL=(ALL) NOPASSWD:/usr/bin/passwd
 ```
 
+<br>
+<br>
+
+**문제 2: 아래 요구사항에 맞게 사용자를 생성하세요.**
+
+- 그룹 ID가 `1010`인 `halo_team` 이라는 그룹을 생성하세요.
+- 사용자 ID가 `1010`인 `halo`를 생성하고, 이 사용자는 `halo_team`의 멤버로 생성되도록 하세요.
+  - 또한 해당 사용자는 `/bin/bash` 쉘을 사용하며, 홈 디렉토리가 자동으로 생성되어야 합니다.
+- 패스워드는 `echo`로 지정하세요.
+
+```shell
+# 그룹 생성
+groupadd -g 1010 halo_team
+
+# 사용자 생성
+useradd -u 1010 -s /bin/bash -g halo_team -m halo
+
+# 패스워드 설정
+echo "echo" | passwd --stdin halo
+```
 
 <br>
 
@@ -851,6 +871,8 @@ timedatectl set-ntp true
 
 <br>
 
+---
+
 ## 10-1. [서버] 설정
 
 시험 환경에서는 NFS 서버 설정이 되어 있을 것으로 예상이 됩니다만,
@@ -922,8 +944,7 @@ firewall-cmd --reload
 
 이제 서버 준비는 끝났습니다!
 
-<br>
-<br>
+---
 
 ## 10-2. [클라이언트] 설정
 
@@ -1039,8 +1060,7 @@ ls -l /rhome/remoteuser1
 ```  
 `testfile`이 성공적으로 생성되었다면 모든 설정이 완벽하게 이루어졌습니다!
 
-<br>
-<br>
+---
 
 ## 10-3. 트러블슈팅
 
@@ -1170,3 +1190,406 @@ remoteuser1
 [remoteuser1@client ~]$ ls -l /rhome/remoteuser1
 -rw-r--r--. 1 remoteuser1 remoteuser1 0 10월 5일 21:44 hello_nfs.txt
 ```
+
+---
+
+<br>
+
+# 11. 파일 찾기 (`find`)
+
+**문제 1: `harry`가 소유한 모든 파일을 찾아서 그 복사본을 `/root/harry/findfiles` 디렉토리에 넣으세요.**
+
+```shell
+find / -user harry -type f -exec cp -a {} /root/harry/findfiles \; 2>/dev/null
+``
+
+<br>
+
+확인 결과
+```shell
+[root@rhcsa-test ~]# ls -alhtr /root/harry/findfiles/
+
+합계 16K
+-rw-r--r--. 1 harry harry  522 2024년 10월 29일 .bashrc
+-rw-r--r--. 1 harry harry  144 2024년 10월 29일 .bash_profile
+-rw-r--r--. 1 harry harry   18 2024년 10월 29일 .bash_logout
+-rw-rw----. 1 harry mail     0  9월 27일  13:08 harry
+-rw-r--r--. 1 harry harry    0 10월  6일  10:07 harry_009.txt
+-rw-r--r--. 1 harry harry    0 10월  6일  10:07 harry_008.txt
+-rw-r--r--. 1 harry harry    0 10월  6일  10:07 harry_007.txt
+-rw-r--r--. 1 harry harry    0 10월  6일  10:07 harry_006.txt
+-rw-r--r--. 1 harry harry    0 10월  6일  10:07 harry_005.txt
+-rw-r--r--. 1 harry harry    0 10월  6일  10:07 harry_004.txt
+-rw-r--r--. 1 harry harry    0 10월  6일  10:07 harry_003.txt
+-rw-r--r--. 1 harry harry    0 10월  6일  10:07 harry_002.txt
+-rw-r--r--. 1 harry harry    0 10월  6일  10:07 harry_001.txt
+drwxr-xr-x. 3 root  root    23 10월  6일  10:08 ..
+drwxr-xr-x. 2 root  root  4.0K 10월  6일  10:09 .
+```
+
+<br>
+
+# 12. 문자열 찾기 (`grep`)
+
+**문제 1: 아래 요구사항을 바탕으로 문제를 해결하세요.**
+
+- 파일 `/usr/share/centos-release/EULA`에서 문자열 `CentOS`가 포함된 모든 행을 찾아서 이 모든 행을 원래 순서대로 `/root/list` 파일에 복사하세요.
+- `/root/list`에는 빈 행이 없어야 합니다.
+- 모든 행은 `/usr/share/centos-release/EULA` 파일의 원래 행과 정확히 일치해야 합니다.
+
+<br>
+
+```shell
+grep "CentOS" /usr/share/centos-release/EULA > /root/list
+```
+
+<br>
+
+# 13. 아카이브 생성
+
+**문제 1: `/usr/local`의 내용을 포함하는 `tar` 아카이브를 생성하고, 이를 `bzip2`로 압축하여 `/root/backup/backup.tar.bz2`로 저장하세요.**
+
+```shell
+tar -cvjf /root/backup/backup.tar.bz2 /usr/local
+```
+
+<br>
+
+압축 내역 확인하기
+```shell
+[root@rhcsa-test ~]# tar -tf /root/backup/backup.tar.bz2 
+
+usr/local/
+usr/local/bin/
+usr/local/etc/
+usr/local/games/
+usr/local/include/
+usr/local/lib/
+usr/local/lib64/
+usr/local/lib64/bpf/
+usr/local/libexec/
+usr/local/sbin/
+usr/local/share/
+usr/local/share/applications/
+usr/local/share/info/
+usr/local/share/man/
+usr/local/share/man/man1/
+usr/local/share/man/man1x/
+usr/local/share/man/man2/
+usr/local/share/man/man2x/
+usr/local/share/man/man3/
+usr/local/share/man/man3x/
+usr/local/share/man/man4/
+usr/local/share/man/man4x/
+usr/local/share/man/man5/
+usr/local/share/man/man5x/
+usr/local/share/man/man6/
+usr/local/share/man/man6x/
+usr/local/share/man/man7/
+usr/local/share/man/man7x/
+usr/local/share/man/man8/
+usr/local/share/man/man8x/
+usr/local/share/man/man9/
+usr/local/share/man/man9x/
+usr/local/share/man/mann/
+usr/local/src/
+```
+
+---
+
+**함정 조심**
+
+실습 서버에 `bzip2`가 설치되어 있지 않은 경우 `tar -j` 옵션을 줘서 `bzip2`로 압축하더라도 정상적으로 처리되지 않음.
+
+<br>
+
+즉, `tar -cvjf <압축파일명> <압축할타겟>` 이런식으로 명령을 넘기더라도 압축파일 자체는 생성이 되지만, `bzip2` 패키지가 설치되지 않았기 때문에 압축은 되지 않음.
+
+<br>
+
+그렇기 때문에 압축한 이후에 꼭 `tar -tf <압축한파일명>`으로 압축이 정상적으로 진행되었는지 검증 과정을 놓치지 말아야 함!
+
+<br>
+
+해결 방법은 단순히 `dnf install -y bzip2`로 `bzip2` 패키지를 설치해주고 다시 아카이브를 생성해주는 명령어를 실행하면 된다.
+
+---
+
+<br>
+
+# 14. 파일 권한 설정 (`setfacl`)
+
+**문제 1: `/etc/fstab` 파일을 `/var/tmp` 디렉토리로 복사하세요. 그리고 `/var/tmp/fstab` 파일의 권한을 아래 요구사항에 맞게 설정하세요.**
+
+- `/var/tmp/fstab` 파일의 소유자는 `root` 사용자여야 합니다.
+- `/var/tmp/fstab` 파일의 소유 그룹은 `root` 그룹이어야 합니다.
+- `/var/tmp/fstab` 파일은 그 누구도 실행할 수 없어야 합니다.
+- `natasha` 사용자는 `/var/tmp/fstab` 파일을 읽고 쓸 수 있어야 합니다.
+- `harry` 사용자는 `/var/tmo/fstab` 파일을 읽거나 쓸 수 없어야 합니다.
+- 위 사용자를 제외한 다른 모든 사용자들(현재 및 미래의 사용자 포함)은 `/var/tmp/fstab` 파일을 읽을 수만 있어야 합니다.
+
+<br>
+
+---
+
+[파일 복사]
+```shell
+cp /etc/fstab /var/tmp
+```
+
+<br>
+
+[`/var/tmp/fstab` 소유권 설정]
+```shell
+chown root:root /var/tmp/fstab
+```
+
+<br>
+
+[`/var/tmp/fstab` 권한 설정]
+```shell
+chmod 644
+```
+
+<br>
+
+[ACL을 이용한 권한 설정]
+
+`natasha`와 `harry` 사용자에 대한 개별 권한은 표준 권한만으로는 설정할 수 없습니다!
+
+이럴 때 사용하는 것이 바로 **ACL(Access Control List)** 입니다.
+
+<br>
+
+리눅스에서는 `setfacl` 명령어를 사용해요.
+```shell
+# 1. natasha 사용자에게 읽기(r)와 쓰기(w) 권한 부여
+setfacl -m u:natasha:rw- /var/tmp/fstab
+
+# 2. harry 사용자에게 부여된 모든 권한 제거
+setfacl -m u:harry:--- /var/tmp/fstab
+```
+
+- `-m`: ACL 설정을 수정(`modify`) 하겠다는 옵션
+- `u:[사용자명]:[권한]`: 특정 사용자(user)에게 권한을 부여하는 형식
+
+<br>
+
+[검증]
+
+`getfacl` 명령어로 상세 ACL 확인
+```shell
+[root@rhcsa-test tmp]# getfacl /var/tmp/fstab 
+
+getfacl: Removing leading '/' from absolute path names
+# file: var/tmp/fstab
+# owner: root
+# group: root
+user::rw-
+user:natasha:rw-
+user:harry:---
+group::r--
+mask::rw-
+other::r--
+```
+
+---
+
+# 15. 패스워드 유효 기간 설정
+
+**문제 1: 패스워드의 유효기간을 최대 20일로 설정하세요.**
+
+```shell
+vim /etc/login.defs
+```
+
+<br>
+
+아래 변수를 다음과 같이 수정하세요.
+```shell
+PASS_MAX_DAYS 20
+```
+
+<br>
+
+**문제 2: `natasha` 유저의 패스워드 유효기간을 최대 20일로 설정하세요**
+
+`chage` 명령어 활용
+```shell
+chage -M 20 natasha
+```
+
+<br>
+
+# 16. 로그인 메시지 출력
+
+**문제 1: `natasha` 사용자로 로그인했을 때 메시지를 출력하는 `rhcsa` 라는 일므의 애플리케이션(스크립트)을 만드세요.**
+
+---
+
+로그인 메시지를 출력하는 스크립트 작성
+```shell
+vim /usr/local/bin/rhcsa
+
+# 스크립트 작성
+echo "Welcome to rhcsa!"
+```
+
+<br>
+
+스크립트 권한 설정
+```shell
+chmod +x /usr/local/bin/rhcsa
+```
+
+<br>
+
+`natasha` 사용자의 `.bashrc` 설정
+```shell
+vim /home/natasha/.bashrc
+
+# 위에서 생성한 스크립트 실행하도록 설정
+if [ -f /usr/local/bin/rhcsa ]; then
+  /usr/local/bin/rhcsa
+fi
+```
+
+---
+
+# 17. Umask 설정
+
+`umask`는 파일이나 디렉토리가 생성될 때 부여되는 기본 권한을 제어하는 설정 값입니다.
+
+<br>
+
+자세하게 들어가면 써야할 내용이 너무 많으니 간략하게 설정하는 방법만 작성하도록 하겠습니다!
+
+<br>
+
+시스템에는 파일과 디렉토리를 만들 때 적용하려는 '최대 권한'이 정해져 있습니다.
+
+`umask`는 이 최대 권한에서 특정 권한을 **제거(masking)** 하는 역할을 한다고 보시면 됩니다.
+
+<br>
+
+## 17-1. umask 계산법
+
+`umask`의 계산법은 간단한 "뺄셈"으로 이해할 수 있습니다.
+
+- **최대 기본 권한 - `umask` 값 = 최종 권한**
+
+<br>
+
+여기서 중요한 점은 파일과 디렉토리의 **최대 기본 권한이 다르다** 는 것입니다.
+
+<br>
+
+**파일의 최대 권한: `666` (`rw-rw-rw`)**
+
+파일은 기본적으로 실행 권한(`x`)을 가질 필요가 없기 때문에, 보안상 `x` 권한이 빠진 `666`이 최대치입니다.
+
+<br>
+
+**디렉토리의 최대 권한: `777` (`rwxrwxrwx`)**
+
+디렉토리는 내용을 보거나 접근(`cd`)하기 위해 실행 권한(`x`)이 반드시 필요하므로 `777`이 최대치입니다.
+
+<br>
+<br>
+
+**예시: 가장 흔한 umask: `022`**
+
+대부분의 리눅스 시스템은 기본 `umask` 값으로 `022`를 사용합니다.
+
+이 값의 의미는 "그룹(group)과 다른 사용자(others)에게서 쓰기(write,2) 권한을 빼앗겠다"는 뜻이죠.
+
+<br>
+
+- **파일 생성 시**: `666` - `022` = `644` (`rw-r--r--`)
+- **디렉토리 생성 시**: `777` - `022` = `755` (`rwx-r-xr-x`)
+
+결과적으로 사용자는 파일을 만들면 `rw-r--r--` 권한을, 디렉토리를 만들면 `rwxr-xr-x` 권한을 갖게 되는거죠!
+
+<br>
+
+이제 문제를 풀어보며 `umask`를 어떻게 사용하는지 다시 한 번 이해해봅시다.
+
+<br>
+
+**문제 1: 사용자 `natasha`가 파일과 디렉토리를 생성했을 때, 다음과 같은 권한이 설정되도록 구성하세요.**
+
+- 파일 생성 시 기본 권한: `rw-------`
+- 디렉토리 생성 시 기본 권한: `rwx------`
+
+<br>
+
+이 권한을 만들기 위한 `umask` 값을 계산해봅시다.
+
+<br>
+
+---
+
+[파일로 계산]
+
+- 최대 권한 `666`에서 어떤 값을 빼야 `600`이 됩니까?
+- `666` - `?` -> `?` = `066`
+
+<br>
+
+[디렉토리로 계산]
+
+- 최대 권한 `777`에서 어떤 값을 빼야 `700`이 됩니까?
+- `777` - `?` -> `?` = `077`
+
+<br>
+
+파일과 디렉토리 요구사항을 모두 만족시키려면 더 엄격한 값인 `077`을 `umask`로 사용해야 합니다.
+
+`umask` 값을 `077`로 설정하면 그룹과 다른 사용자의 모든 권한(`rwx`)을 제거하게 됩니다.
+
+<br>
+
+[`umask 077` 적용 시 최종 권한]
+
+- 파일: `666` - `077` = `600`
+- 디렉토리: `777` - `077` = `700`
+
+<br>
+
+이제 계산은 전부 끝냈으니 **설정** 하러 가보죠?
+
+<br>
+
+`umask`는 특정 사용자에게 영구 적용되어야 하므로, 해당 사용자의 셸 시작 파일에 설정해야 합니다.
+
+<br>
+
+RHEL 계열에서는 보통 `~/.bash_profile`에 설정합니다.
+```shell
+vim /home/natasha/.bash_profile
+
+# 아래 내용 추가
+umask 077
+```
+
+<br>
+
+[검증]
+
+```shell
+# natasha로 로그인
+su natasha
+
+[natasha@rhcsa-test ~]$ touch testfile
+[natasha@rhcsa-test ~]$ mkdir testdir
+[natasha@rhcsa-test ~]$ ls -lhtr
+합계 0
+-rw-------. 1 natasha natasha 0 10월  6일  12:04 testfile
+drwx------. 2 natasha natasha 6 10월  6일  12:04 testdir
+
+[natasha@rhcsa-test ~]$ umask
+0077
+```
+
+---
+
