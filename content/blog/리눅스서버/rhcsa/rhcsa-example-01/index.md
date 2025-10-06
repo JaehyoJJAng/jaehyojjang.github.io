@@ -1593,3 +1593,161 @@ drwx------. 2 natasha natasha 6 10월  6일  12:04 testdir
 
 ---
 
+<br>
+
+# 18. Podman build
+
+**문제 1: 아래 요구사항에 맞춰 컨테이너를 빌드하세요.**
+
+- `natasha` 사용자로 http://classroom/Containerfile 을(를) 다운로드하세요.
+- 다운로드 받은 파일의 내용을 수정하지 말고, 이미지 이름을 `pdf`로 하여 빌드하세요.
+
+<br>
+
+---
+
+**먼저 실습 환경과 동일하게 맞춰주기 위해서 `nginx` 서버를 구축해주도록 하겠습니다.**
+
+
+nginx 서버에서는 간단한 정적 파일(`Containerfile`을 제공해줄겁니다.
+
+즉, `nginx`가 `/Containerfile` URL 요청을 받으면, `/usr/share/nginx/html/containerfiles` (혹은 다른 경로)에 있는 실제 파일을 내려주면 되겠죠?
+
+<br>
+
+우선 nginx가 제공할 경로에 `Containerfile`을 복사해 둡니다.
+```shell
+mkdir -p /usr/share/nginx/html/containerfiles
+cp /path/to/Dockerfile /usr/share/nginx/html/containerfiles/Containerfile
+chmod 644 /usr/share/nginx/html/containerfiles/Containerfile
+```
+
+<br>
+
+그리고 nginx 설정을 수정해주겠습니다.
+
+기본 서버 블록(`/etc/nginx/conf.d/default.conf`) 또는 `/etc/nginx/sites-available/default`을 열어서 다음처럼 설정해주세요.
+```config
+location /Containerfiles/ {
+    alias /usr/share/nginx/html/containerfiles/;
+    autoindex on;  # 파일 목록 표시
+}
+```  
+
+<br>
+
+테스트 해볼게요.  
+![image](./test_01.png)
+
+---
+
+**이제 클라이언트 측에서 `Containerfile`을 다운로드 받고 컨테이너 이미지를 빌드해보겠습니다.**
+
+<br>
+
+`podman` 서비스 활성화
+```shell
+systemctl enable --now podman.socket
+```
+
+<br>
+
+사용자 `natasha`로 컨테이너 다운로드
+```shell
+# SSH 로그인
+ssh natasha@node
+
+# Containerfile 다운로드
+# wget http://classroom/Containerfile
+# 테스트용으로 구축한 nginx 서버에서 다운로드 받기
+wget http://192.168.219.107/Containerfiles/Containerfile
+```
+
+<br>
+
+컨테이너 이미지 빌드
+```shell
+podman build --tag pdf --file Containerfile .
+```
+
+<br>
+
+이미지 빌드 확인
+```shell
+podman images
+```
+
+---
+
+# 19. Container - rootless, systemd 등록
+
+
+**문제 1: 아래 요구사항에 맞춰서 컨테이너 생성 및 systemd를 등록하세요.**
+
+- 컨테이너 이름: `test_container`
+- [Podman build](#18-podman-build)에서 생성한 `pdf` 컨테이너 이미지를 활용하세요.
+- 수동 개입 없이 시스템 재부팅 시 자등으로 서비스를 시작합니다.
+- 컨테이너 시작 시 호스트와 컨테이너의 디렉토리가 자동 마운트 되도록 설정하세요.
+  - host (`/opt/file`) <-> container (`/dir1`)
+  - host (`/opt/processed`) <-> container (`/dir2`)
+
+<br>
+
+`systemd user manager` (=`Linger`) 활성화
+```shell
+loginctl enable-linger natasha
+```
+
+<br>
+
+디렉토리 생성 및 권한 설정하고 `natasha`로 로그인
+```shell
+mkdir -p /opt/{file,processed}
+chown natasha:natasha /opt/{file,processed}
+su - natasha
+```
+
+<br>
+
+컨테이너 실행하기
+```shell
+podman run -d -it --name test_container -v /opt/file:/dir1:Z -v /opt/processed:/dir2:Z localhost/pdf
+```
+
+<br>
+
+컨테이너 상태 확인
+```shell
+podman ps
+
+CONTAINER ID  IMAGE                 COMMAND         CREATED        STATUS        PORTS       NAMES
+b79936da9c1b  localhost/pdf:latest  sleep infinity  7 seconds ago  Up 7 seconds              test_container
+```
+
+<br>
+
+`systemd` 유닛 파일 생성 및 저장
+```shell
+# test_container 컨테이너의 systemd 파일 생성
+podman generate systemd --name test_container --files
+
+# 설정 파일 관리할 디렉토리 생성
+mkdir -p ~/.config/systemd/user
+
+# 서비스 파일 옮기기
+mv /home/natasha/container-test_container.service ~/.config/systemd/user
+```
+
+<br>
+
+`systemd` 서비스 관리
+```shell
+systemctl --user enable --now container-test_container.service
+```
+
+<br>
+
+재부팅 후 검증
+```shell
+podman ps -a
+```
