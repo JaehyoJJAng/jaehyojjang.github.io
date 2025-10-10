@@ -251,22 +251,10 @@ NFS 네트워크 부팅을 클라이언트에서 시도하려면 nfs 마운트 �
 하기에 작성된 것과 같이 여러 방법이 있지만, 
 
 저는 Rocky 8 깡통 OS를 VM으로 생성하여 해당 VM의 데이터를 `rsync`로 복제해 PXE 서버로 넘겨주도록 하겠습니다!
-```shell
-# 루트 파일시스템 생성 방법
-
-# 방법 1: 기존 시스템 복제
-mkdir -p /var/lib/tftpboot/centos7/root
-rsync -av --exclude='/proc/*' --exclude='/sys/*' --exclude='/dev/*' / /var/lib/tftpboot/centos7/root/
-
-# 방법 2: ISO에서 추출
-mount -o loop CentOS-7-x86_64-DVD.iso /mnt
-cp -a /mnt/* /var/lib/tftpboot/centos7/root/
-
-# 방법 3: yum으로 새로 설치
-yum --installroot=/var/lib/tftpboot/centos7/root --releasever=7 install @base kernel
-```
 
 <br>
+
+---
 
 ### 8-1. Rocky OS 복제하기 (`rsync`)
 
@@ -297,21 +285,96 @@ mount -t nfs 192.168.221.1:/disk/tftpboot/rocky8/root /data
 
 <br>
 
+rsync로 데이터 복제 시작
 ```shell
-# rsync로 데이터 복제 시작
 rsync -av --exclude={"/proc", "/dev", "/run", "/sys", "/data", "/tmp"} / /data
 ```
 
 <br>
 
-nfs 마운트 포인트를 확인해보면 다음과 같이 OS 데이터가 넘어간 것을 볼 수 있습니다.  
-![image](./diskless-pxe_04.png)
+![image](./diskless-pxe_04.png)  nfs 마운트 포인트를 확인해보면 다음과 같이 OS 데이터가 넘어간 것을 볼 수 있습니다.  
 
 <br>
 
-### 8-2. TFTP 커널 / initrd 배포
+---
 
-PXE 클라이언트에 건네줄 커널 / initrd는 해당 VM의 `/boot` 디렉토리에서 가져와야 합니다.
+### 8-2. OS 데이터만 복제하면 끝?
+
+**diskless 클라이언트의 `/etc/fstab` 파일에는 물리적인 디스크 장치(`/dev/sda` 등)에 대한 설정이 없고, 대신 시스템 운영에 필수적인 가상 파일 시스템과 NFS 루트 마운트 정보만 포함됩니다.**
+
+<br>
+
+`fstab`은 `File System Table`의 약자로, 
+
+리눅스 시스템이 부팅될 때 **어떤 파일 시스템(파티션, 저장 장치 등)을 어디에, 그리고 어떤 옵션으로 연결(마운트)할지를 미리 기록해둔 설정 파일입니다.**
+
+<br>
+
+계속해서 언급했듯이 diskless 클라이언트는 하드디스크 없이 네트워크를 통해 부팅합니다.
+
+<br>
+
+`pxelinux.cfg/default` 파일에 작성했던 내용 있죠?
+```shell
+append initrd=rocky8/initrd.img root=nfs:192.168.221.1:/disk/tftpboot/rocky8/root -o rw selinux=0
+```  
+이 내용은 클라이언트가 부팅할 때 수행할 작업을 지시하는 내용입니다.
+
+<br>
+
+여기서 중요한 부분은 `root=nfs:...` 입니다.
+
+1. **클라이언트 PC는 PXE를 통해 커널(`vmlinuz`)과 초기 램디스크(`initrd.img`)를 다운로드하여 메모리에 올립니다.**
+2. **커널이 실행되면서 `append`에 적힌 파라미터를 읽습니다.**
+3. **`root=nfs:...` 설정을 보고, "아, 내 루트 파일 시스템(`/`)은 물리 디스크가 아니라 `192.168.221.1` 서버의 `/disk/tftpboot/rocky8/root`라는 NFS 공유 폴더구나!" 라고 인지합니다.**
+4. **클라이언트는 즉시 네트워크를 통해서 해당 NFS 경로를 자신의 루트 파일 시스템(`/`)으로 마운트합니다.**
+
+<br>
+
+이 과정은 `fstab` 파일을 읽기 전에 커널 레벨에서 먼저 일어나게 됩니다.
+
+즉, **루트 파일 시스템을 어디서 가져올지는 `fstab`이 아니라 커널 부팅 옵션이 결정하는 거죠.**
+
+<br>
+
+이제 본론입니다.
+
+NFS 서버의 `/disk/tftpboot/rocky8/root` 디렉터리 안에 있는 `etc/fstab` 파일은 어떻게 작성해야 할까요?
+
+<br>
+
+클라이언트에는 물리 디스크가 없으므로 `/dev/sda` 같은 장치 설정은 당연히 필요 없습니다.
+
+하지만 시스템이 정상적으로 동작하기 위해서는 꼭 필요한 **가상 파일 시스템** 들은 마운트해줘야 하죠.
+
+<br>
+
+따라서 디스크리스 클라이언트의 `fstab` 파일은 다음과 같은 모습이 됩니다.
+```shell
+$ vim /disk/tftpboot/rocky8/root/etc/fstab
+
+# 1. NFS 루트 파일 시스템 정보 (선택적이지만 명시적으로 작성하는 것을 권장)
+192.168.221.1:/disk/tftpboot/rocky8/root   /   nfs    defaults,vers=4.2,_netdev    0 0
+
+# 2. 시스템 운영에 필수적인 가상 파일 시스템들
+proc                    /proc        proc    defaults              0 0
+sysfs                   /sys         sysfs   defaults              0 0
+devpts                  /dev/pts     devpts  gid=5,mode=620        0 0
+tmpfs                   /dev/shm     tmpfs   defaults              0 0
+tmpfs                   /run         tmpfs   defaults              0 0
+
+# 만약 swap 공간을 네트워크를 통해 사용하고 싶다면 추가 (예: NFS 파일 스왑)
+# /path/on/nfs/swapfile    none         swap    sw,_netdev            0 0
+```
+- **가상 파일 시스템**
+  - `proc`, `sysfs`, `devpts`, `tmpfs` 등은 디스크에 존재하는 파일 시스템이 아니라, 커널이 관리하는 메모리 상의 데이터나 프로세스 정보를 파일처럼 보이게 만들어주는 가상 파일 시스템입니다.
+  - 이들은 시스템 운영에 반드시 필요하므로 꼭 작성해주어야 합니다. Rocky Linux나 CentOS를 설치하면 이 부분은 기본적으로 fstab에 생성되어 있으니, 기존 내용을 유지하면 됩니다.
+
+---
+
+### 8-3. TFTP 커널 / initrd 배포
+
+PXE 클라이언트에 건네줄 `vmlinuz`(kernel), `initrd.img`(Ramdisk)는 해당 VM의 `/boot` 디렉토리에서 가져오면 됩니다.
 
 <br>
 
@@ -319,7 +382,7 @@ PXE 클라이언트에 건네줄 커널 / initrd는 해당 VM의 `/boot` 디렉�
 
 <br>
 
-위 작업으로 인해 PXE 서버의 nfs 마운트 포인트(`/disk/tftpboot/rocky8/root`)에 OS 데이터가 넘어왔을겁니다.
+[8-1. Rocky OS 복제하기](#8-1-rocky-os-복제하기-rsync) 작업으로 인해 PXE 서버의 nfs 마운트 포인트(`/disk/tftpboot/rocky8/root`)에 OS 데이터가 넘어왔을겁니다.
 
 <br>
 
@@ -332,7 +395,7 @@ cp /disk/tftpboot/rocky8/root/boot/initramfs-* /var/lib/tftpboot/initrd.img
 
 <br>
 
-### 8-3. initramfs nfs 지원 확인
+### 8-4. initramfs nfs 지원 확인
 
 `initrd.img` 안에 NFS 모듈이 포함되어 있는지 확인해봅시다.
 
