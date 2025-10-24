@@ -1751,3 +1751,509 @@ systemctl --user enable --now container-test_container.service
 ```shell
 podman ps -a
 ```
+
+---
+
+# 20. LVM - LVM 생성
+
+**문제 1: 다음 요구조건에 맞춰 LVM을 생성하세요.**
+
+- `wgroup` 볼륨 그룹(VG)을 사용하여 `wshare`라는 이름의 LVM을 생성하세요.
+- `PE`(Physical Extent) 크기는 8MB여야 합니다.
+- LVM의 크기는 50 Extents 여야 합니다.
+- `ext4` 파일 시스템으로 포맷하고 `/mnt/wshare` 디렉터리에 마운트하세요. 그리고 다음 재부팅 후에도 자동으로 마운트되어야 합니다.
+
+<br>
+
+**문제 1 핵심!**
+
+- **PE 크기 (8MB)**: PE 크기는 논리 볼륨(LV)을 만들 때가 아니라 볼륨 그룹(VG)을 만들 때 설정하는 값입니다.
+  - 따라서 이 문제는 `wgroup` 이라는 VG가 이미 8MB의 PE 크기로 생성되어 있음을 가정하거나, 만약 없다면 `wgroup`을 8MB PE 크기로 직접 생성해줘야겠죠?
+- **LVM 크기 (50 Extents)**: LVM 크기를 `MB`나 `GB`가 아닌, **Extent 개수(50개)** 로 지정하는 것이 핵심입니다.
+
+<br>
+
+
+`wgroup` 이라는 볼륨 그룹이 없다고 가정하고, 처음부터 진행해보겠습니다.
+
+<br>
+
+**0. 실습용 디스크 준비 및 `wgroup` 생성**
+
+먼저 `group` 이라는 볼륨 그룹을 만들어야 합니다.
+
+<br>
+
+`lsblk` 명령어로 사용 가능한 디스크(예: `/dev/sdb`, `/dev/sdc` ..)를 확인합니다.
+```shell
+# 1. 사용할 디스크(예: /dev/sdb)를 LVM Physical Volume(PV)으로 초기화
+sudo pvcreate /dev/sdb
+
+# 2. 'wgroup' 이라는 VG 생성
+# -s 8M 옵션을 사용하여 PE 크기를 8MB로 지정
+sudo vgcreate -s 8M wgroup /dev/sdb
+```
+
+<br>
+
+`vgs` 또는 `vgdisplay wgroup` 명령어로 `wgroup` VG가 잘 생성되었고 PE Size가 올바르게 할당되었는지 확인해줍시다.
+```shell
+vgdisplay wgroup | grep "PE Size"
+```
+
+<br>
+
+**1. 논리 볼륨(LV) 생성 (`wshare`)**
+
+이제 `wgroup` 안에서 `wshare`라는 이름의 논리 볼륨을 생성해줍시다.
+```shell
+# -L: 크기 지정 옵션
+# -l: 개수 지정 옵션
+# -l 50: LVM 크기를 50개의 Extents로 지정 (MB나 GB가 아님.)
+# -n wshare: LVM 크기를 wshare로 지정
+sudo lvcreate -l 50 -n wshare wgroup
+```
+
+<br>
+
+`lvs` 또는 `lvdisplay` 명령어로 `wshare`가 잘 생성되었는지 확인합시다.
+```shell
+lvs
+```
+
+<br>
+
+**2. 파일 시스템 포맷**
+
+생성된 논리 볼륨을 `/dev/wgroup/wshare` 경로에 위치됩니다. 이 장치를 `ext4`로 포맷해줍시다.
+```shell
+sudo mkfs.ext4 /dev/mapper/wshare
+```
+
+<br>
+
+
+**3. 마운트 포인트 생성 및 마운트**
+
+문제에서 요구한 `/mnt/wshare` 디렉토리를 만들고, 방금 포맷한 볼륨을 마운트해줍시다.
+```shell
+# 1. 마운트 포인트 생성
+mkdir -p /mnt/wshare
+
+# 2. 마운트
+sudo mount /dev/wgroup/wshare /mnt/wshare
+
+# 확인 (검증)
+df -hT | grep "/mnt/wshare"
+```
+
+<br>
+
+**4. 자동 마운트 설정 (`fstab`)**
+
+재부팅 후에도 자동으로 마운트되도록 `/etc/fstab` 파일에 등록합시다.
+
+장치 이름 대신 `UUID`를 사용하는 것이 가장 안전하고 권장되는 방법인 것을 참고하세요.
+
+<br>
+
+**4-1. UUID 확인: `blkid` 명령어로 방금 생성한 볼륨의 고유 ID(UUID)를 확인합시다.**
+
+```shell
+sudo blkid /dev/wgroup/wshare
+
+# 출력 예시
+/dev/wgroup/wshare: UUID="a1b2c3d4-...." TYPE="ext4" ...
+```
+
+<br>
+
+**4-2. `/etc/fstab` 파일 수정**
+
+```shell
+# [Device (UUID)]      [Mount Point]  [File System] [Options]  [Dump] [Pass]
+UUID="<위에서-복사한-UUID>"  /mnt/wshare    ext4          defaults   0 0
+```
+
+<br>
+
+**4-3. fstab 설정 테스트 (매우 중요!)**
+
+재부팅 하기 전에, `fstab` 파일에 오타가 없는지 검증하고, `mount -a`로 `fstab`의 모든 항목을 다시 마운트합시다.
+```shell
+sudo umount /mnt/wshare # 테스트 위해 잠시 마운트 해제
+sudo mount -a
+```
+
+<br>
+
+## 되돌리기
+
+잘못 설정했을 경우에 대비한 되돌리기 방법 정리.
+
+<br>
+
+**`wshare` 예제를 되돌려 보기.**
+
+<br>
+
+**1. 마운트 해제(`umount`)**
+
+가장 먼저, 사용 중인 장치를 시스템에서 분리
+```shell
+umount /mnt/wshare
+```
+
+<br>
+
+**2. fstab 항목 제거**
+
+`fstab`에 등록된 자동 마운트 항목을 제거해야 합니다.
+
+그렇지 않으면 다음 부팅 시 오류가 발생하겠죠? (삭제된 UUID를 불러오는 과정에서 오류가 발생해 `dracut shell`로 빠질 수 있음.)
+
+`/etc/fstab` 파일을 열어서 추가했던 `wshare` 관련 UUID 줄을 삭제해줍시다.
+
+<br>
+
+**3. 논리 볼륨 (PV) 삭제**
+
+```shell
+sudo lvremove /dev/wgroup/wshare
+```
+
+<br>
+
+**4. 볼륨 그룹(VG) 삭제**
+
+```shell
+sudo vgremove wgroup
+```
+
+<br>
+
+**5. 물리 볼륨(PV) 삭제**
+
+LVM에서 사용했던 실제 디스크(`/dev/sdb` 등)를 LVM 딱지를 제거하여 일반 디스크로 되돌립니다.
+```shell
+sudo pvremove /dev/sdb
+```
+이제 이 디스크는 LVM이 아닌, 파티션을 나누거나 다른 용도로 사용할 수 있는 깨끗한 상태가 됩니다.
+
+<br>
+
+---
+
+# 21. LVM - Resize
+
+> 해당 실습은 [LVM - LVM 생성](#20-lvm---lvm-생성)와 연계되어 진행되기 때문에, 관련 VG(`wgroup`), LV(`wshare`)가 설정되어 있어야 합니다.
+
+<br>
+<br>
+
+**문제 1: 다음 요구사항에 맞춰 LV의 사이즈를 조정하세요.**
+
+- 논리 볼륨 `wshare`의 파일 시스템 크기를 `230MiB`로 조정하세요. 
+- 파일 시스템의 내용은 그대로 유지되어야 합니다. 
+- 참고로, 파티션 크기가 요청된 크기와 정확히 일치하지 않는 경우가 많으므로, 213MiB에서 243MiB 범위의 크기는 허용됩니다.
+
+<br>
+
+**크기를 줄이는 작업은 늘리는 작업보다 훨씬 위험합니다! 데이터 보존을 위해 정확한 순서를 지키는 것이 중요하죠.**
+
+1. 파일 시스템 마운트 해제 (`umount`)
+2. 파일 시스템 무결성 검사 (`e2fsck`)
+3. 파일 시스템 크기 축소 (`resize2fs`)
+4. 논리 볼륨(LV) 크기 축소 (`lvreduce`)
+5. (선택) 파일 시스템을 LV 크기에 맞게 다시 확장
+6. 파일 시스템 재마운트 (`mount`) 및 확인
+
+<br>
+
+**1. 데이터가 살아있는지 테스트**
+
+```shell
+# 테스트용 파일 생성
+touch /mnt/wshare/my_test_file.txt
+ls -l /mnt/wshare
+```
+
+<br>
+
+**2. 파일 시스템 마운트 해제**
+
+작업하려는 볼륨을 반드시 마운트 해제합니다.
+```shell
+umount /mnt/wshare
+```
+
+<br>
+
+**3. 파일 시스템 무결성 검사**
+
+크기 조정 전에 `e2fsck`로 파일 시스템이 깨끗한지 검사합니다.
+```shell
+sudo e2fsck -f /dev/wgroup/wshare
+```
+
+<br>
+
+**4. 파일 시스템 크기 축소**
+
+여기서 중요한 점은, LV를 줄이려는 230MiB보다 **조금 더 작게** 파일 시스템을 줄이는 것이 안전합니다.
+```shell
+sudo resize2fs /dev/wgroup/wshare 220M 
+```
+
+<br>
+
+**5. 논리 볼륨(LV) 크기 축소**
+
+논리 볼륨의 크기를 문제에서 요구한 230MiB로 축소합니다.
+```shell
+sudo lvreduce -L 230M /dev/wgroup/wshare
+```
+
+- `WARNING: Reducing active logical volume wshare...`와 같은 경고 메시지가 나옵니다.
+- `Do you really want to reduce wshare? [y/n]:`라고 물으면 y를 입력하고 엔터를 칩니다.
+
+이 작업이 성공하면 논리 볼륨은 정확히 `230MiB`가 되고, 그 안의 파일 시스템은 220MiB인 상태가 됩니다.
+
+<br>
+
+**6. 파일 시스템을 LV 크기에 맞게 확장**
+
+이제 220MiB로 줄어든 파일 시스템을, 230MiB가 된 LV의 최대 크기까지 다시 확장시켜 공간 낭비 없이 사용하도록 합니다.
+```shell
+# 크기를 지정하지 않고 resize2fs를 실행하면 LV의 최대 크기까지 확장됩니다.
+sudo resize2fs /dev/wgroup/wshare
+```
+
+<br>
+
+**7. 재마운트 및 최종 확인**
+
+다시 마운트하고 데이터를 확인합니다.
+```shell
+# 1. 다시 마운트
+sudo mount /dev/wgroup/wshare /mnt/wshare
+
+# 2. 크기 확인
+df -hT /mnt/wshare
+
+# 3. 데이터 보존 확인
+ls -l /mnt/wshare/my_test_file.txt
+```  
+파일이 그대로 보여야 데이터를 소실하지 않고 LVM 크기 조정을 성공적으로 완료한 것입니다!
+
+
+<br>
+
+# 22. LVM - 확장 (lvextend)
+
+> 해당 실습은 [LVM - LVM 생성](#20-lvm---lvm-생성)와 연계되어 진행되기 때문에, 관련 VG(`wgroup`), LV(`wshare`)가 설정되어 있어야 합니다.
+
+<br>
+
+**문제 1: 다음 요구사항에 맞춰서 LV 크기를 확장하세요.**
+
+- 논리 볼륨 `wgroup`의 파일 시스템 크기를 500MB로 확장하세요.
+- 파일 시스템의 내용은 그대로 유지되어야 합니다.
+
+<br>
+
+**`ext4` 파일 시스템은 마운트된 상태에서 확장(Online resizing)** 을 지원합니다!
+
+즉, 서비스를 중단(`umount`)할 필요가 없죠.
+
+<br>
+
+축소할 때와 정확히 반대 순서로 진행하면 됩니다.
+
+- **축소 순서**: 1. 파일 시스템 축소 (resize2fs) -> 2. LV 축소 (lvreduce)
+- **확장 순서**: 1. LV 확장 (lvextend) -> 2. 파일 시스템 확장 (resize2fs)
+
+<br>
+
+**1. LV 상태 확인**
+
+```shell
+# 이전에 생성된 wshare LV가 생성되어 있어야 합니다.
+lvdisplay
+```
+
+<br>
+
+**2. `wshare` LV 확장**
+
+`wshare` LV의 사이즈를 500MB로 확장해봅시다.
+```shell
+lvextend -r -L +500M /dev/wgroup/wshare
+```  
+
+만약 `+` 옵션을 쓴다면: 현재 `230MiB`이므로, `sudo lvextend -L +270M /dev/wgroup/wshare` (약 270MB 추가)와 같이 계산해서 사용할 수도 있습니다. `-L 500M`이 더 직관적입니다.
+
+<br>
+
+**3. 파일 시스템 확장**
+
+늘어난 사이즈를 모두 사용할 수 있도록 파일 시스템을 확장시킵니다.  
+(이 작업은 마운트된 상태로 진행할 수 있어요!)
+```shell
+# resize2fs [장치명]
+# 크기를 지정하지 않으면 LV가 허용하는 최대 크기까지 확장됩니다.
+sudo resize2fs /dev/wgroup/wshare
+```  
+`resize2fs`가 "files system is mounted"라고 알려주면서 온라인으로 크기를 조정하는 것을 볼 수 있습니다.
+
+<br>
+
+
+**4. 최종 확인**
+
+`df` 명령어로 크기와 데이터 보존 여부를 확인하세요.
+```shell
+# 1. 크기 확인
+df -hT /mnt/wshare
+
+# 2. 데이터 보존 확인
+ls -l /mnt/wshare
+```
+
+<br>
+
+--- 
+
+# 23. Swap 파티션 생성
+
+**문제 1: 400MB 크기의 스왑(swap) 파티션을 생성하고, 영구적으로(재부팅 이후에도) 사용 가능하도록 만드세요.**
+
+<br>
+
+이 문제의 경우에는 [앞선 문제](#20-lvm---lvm-생성)에서 생성했던 `wgroup` VG에 스왑 파티션을 생성하는 방법과
+
+LVM이 설정되지 않은 일반 디스크 상태에서의 스왑 파티션 생성 방법으로 나눠서 진행해보겠습니다.
+
+<br>
+
+## lvm
+
+**1. 400MB 논리 볼륨 (LV) 생성**
+
+먼저 스왑 영역으로 사용할 `400MB` 크기의 논리 볼륨을 생성합니다.
+```shell
+sudo lvcreate -L 400M -n wshare_swap wgroup
+```
+
+<br>
+
+**2. 논리 볼륨을 스왑(Swap)으로 포맷**
+
+생성된 논리 볼륨(`wshare_swap`)을 스왑 파일 시스템으로 포맷합시다.
+```shell
+mkswap /dev/wgroup/wshare_swap
+```
+
+
+<br>
+
+**3. 스왑 활성화 (임시)**
+
+포맷된 스왑 영역을 시스템이 즉시 사용하도록 활성화.
+```shell
+sudo swapon /dev/wgroup/wshare_swap
+```
+
+<br>
+
+**4. Swap 확인**
+
+`swapon --show` 또는 `free -m` 명령어로 스왑이 성공적으로 추가되었는지 확인
+```shell
+swapon --show
+
+# 출력 예시
+NAME                   TYPE       SIZE USED PRIO
+/dev/wgroup/my_swap    partition  400M   0B   -2
+```
+
+<br>
+
+**5. 영구 등록 (`fstab`)**
+
+```shell
+# 1. UUID 확인 blkid 명령어로 방금 생성한 스왑 볼륨의 고유 UUID 확인
+sudo blkid /dev/wgroup/wshare_swap
+
+# 2. /etc/fstab 파일 수정
+# [Device (UUID)]   [Mount Point]  [File System] [Options]  [Dump] [Pass]
+UUID="<위에서-복사한-UUID>"  swap           swap          defaults   0 0
+
+# 3. fstab 설정 테스트
+sudo swapoff /dev/wgroup/my_swap  # 테스트를 위해 잠시 스왑 비활성화
+sudo swapon -a                   # fstab 설정으로 다시 활성화 시도
+```
+
+---
+
+## no lvm
+
+**원활한 테스트 진행을 위해 [되돌리기](#되돌리기)를 참고하여 LVM을 전부 밀어버리고 시작해주세요.**
+
+<br>
+
+**1. 파티션 생성 및 타입 변경**
+
+`fdisk`를 사용해 `/dev/sdb` 디스크에 새로운 파티션을 생성합니다.
+```shell
+fdisk /dev/sdb
+```
+
+<br>
+
+**2. 커널에 변경사항 적용**
+
+파티션 테이블이 변경되었음을 커널에 알립시다.
+```shell
+sudo partprobe /dev/sdb
+```  
+이제 `lsblk`로 보면 `/dev/sdb1`이 생성된 것을 볼 수 있을겁니다.
+
+<br>
+
+**3. 스왑 활성화 (임시)**
+
+포맷된 스왑 영역을 시스템이 즉시 사용하도록 활성화.
+```shell
+sudo mkswap /dev/sdb1
+sudo swapon /dev/sdb1
+```
+
+<br>
+
+**4. Swap 확인**
+
+`swapon --show` 또는 `free -m` 명령어로 스왑이 성공적으로 추가되었는지 확인
+```shell
+swapon --show
+```
+
+<br>
+
+**5. 영구 등록 (`fstab`)**
+
+```shell
+# 1. UUID 확인 blkid 명령어로 방금 생성한 스왑 볼륨의 고유 UUID 확인
+sudo blkid /dev/sdb1
+
+# 2. /etc/fstab 파일 수정
+# [Device (UUID)]   [Mount Point]  [File System] [Options]  [Dump] [Pass]
+UUID="<위에서-복사한-UUID>"  swap           swap          defaults   0 0
+
+# 3. fstab 설정 테스트
+sudo swapoff /dev/sdb1           # 테스트를 위해 잠시 스왑 비활성화
+sudo swapon -a                   # fstab 설정으로 다시 활성화 시도
+```
+
+<br>
+
