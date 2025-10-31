@@ -1758,9 +1758,9 @@ podman ps -a
 
 **문제 1: 다음 요구조건에 맞춰 LVM을 생성하세요.**
 
-- `wgroup` 볼륨 그룹(VG)을 사용하여 `wshare`라는 이름의 LVM을 생성하세요.
+- `wgroup` 볼륨 그룹(VG)을 사용하여 `wshare`라는 이름의 LV을 생성하세요.
 - `PE`(Physical Extent) 크기는 8MB여야 합니다.
-- LVM의 크기는 50 Extents 여야 합니다.
+- LV의 크기는 50 Extents 여야 합니다.
 - `ext4` 파일 시스템으로 포맷하고 `/mnt/wshare` 디렉터리에 마운트하세요. 그리고 다음 재부팅 후에도 자동으로 마운트되어야 합니다.
 
 <br>
@@ -1885,7 +1885,145 @@ sudo umount /mnt/wshare # 테스트 위해 잠시 마운트 해제
 sudo mount -a
 ```
 
+---
+
+**문제 2: 다음 요구사항에 맞춰 `/dev/sdb`에 LVM을 설정하세요.**
+
+- **2GiB 크기의 볼륨 그룹(Volume Group)** 을 생성하고 이름을 `myvg`로 지정하세요.
+- `myvg` 볼륨 그룹 안에 **500MiB 크기의 논리 볼륨(Logical Voume)** 을 생성하고 이름을 `mylv`로 지정하세요.
+- `mylv` 논리 볼륨을 **ext4 파일 시스템** 으로 포맷하고, `/mylv` 디렉토리에 **영구적으로 마운트되도록** 설정하세요.
+- 이 모든 과정을 마친 후, 마지막으로 `mylv`의 ext4 파일 시스템을 `500MiB`로 확장하세요.
+
 <br>
+
+**1. PV 및 VG 생성 작업**
+
+`/dev/sdb`가 정상 인식되고 있는지 block devices 목록 확인
+```shell
+lsblk
+```
+
+<br>
+
+`fdisk` 명령어로 `/dev/sdb` 디스크 파티셔닝
+```shell
+fdisk /dev/sdb
+```  
+`fdisk` 명령어로 `/dev/sdb`에 2GiB 크기의 파티션을 생성해주기.
+
+<br>
+
+파티셔닝은 다음과 같이 진행함.
+
+- `n` 키를 눌러 **새 파티션(New partition)**을 만듭니다.
+- `p` 키를 눌러 기본(primary) 파티션을 선택합니다.
+- 1 을 입력하여 파티션 번호 1번을 지정합니다.
+- Enter 키를 눌러 **기본 첫 번째 섹터(default first sector)** 를 그대로 사용합니다.
+- `+2G` 를 입력하여 파티션 크기를 2GiB로 설정합니다.
+- `t` 키를 눌러 **파티션 유형(type)** 을 변경합니다.
+- `82` 를 입력하여 `Linux LVM` 유형으로 설정합니다.
+- `w` 키를 눌러 변경 사항을 저장하고(fdisk 종료) 나옵니다.
+
+
+<br>
+
+Physical Volume 초기화하기
+```shell
+pvcreate /dev/sdb1
+```    
+`/dev/sdb1` 디스크 파티션을 LVM에서 사용할 수 있도록 초기화해주기.
+
+<br>
+
+볼륨 그룹 생성하기
+```shell
+vgcreate myvg /dev/sdb1
+```  
+`/dev/sdb1`을 사용해 `myvg`라는 이름의 볼륨 그룹을 생성합니다. 이 그룹 내에서 논리 볼륨(LV)을 자유롭게 생성할 수 있어요.
+
+<br>
+
+
+**2. 논리 볼륨 생성**
+
+```shell
+lvcreate -n mylv -L +500MiB myvg
+
+# -L: 크기 지정
+# -n: 논리 볼륨 이름 지정
+```  
+`myvg` 볼륨 그룹 내에 **500MiB 크기의 논리 볼륨(LV)** 을 생성하고 이름을 `mylv`로 지정합니다.
+
+<br>
+
+검증 명령어
+```shell
+lvs
+```  
+위에서 생성한 `mylv` 이라는 논리 볼륨이 정상적으로 생성되었는지 검증해줍시다.
+
+<br>
+
+**논리 볼륨 포맷 및 마운트**
+
+파일 시스템 생성
+```shell
+mkfs.ext4 /dev/myvg/mylv
+```  
+`/dev/myvg/mylv` 논리 볼륨에 `ext4` 파일 시스템을 생성하여 데이터 저장이 가능하도록 만듭니다.
+
+<br>
+
+마운트 포인트 생성
+```shell
+mkdir /mylv
+```  
+논리 볼륨을 마운트할 디렉토리 `/mylv`을 생성합니다.
+
+<br>
+
+`/etc/fstab` 설정 (=영구 마운트 설정)
+```shell
+vim /etc/fstab
+
+# 추가해야 할 목록
+/dev/myvg/mylv  /mylv   ext4    defaults 0 0
+```
+
+<br>
+
+파일시스템 마운트
+```shell
+mount -a
+```
+
+<br>
+
+마운트 확인
+```shell
+lsblk
+```  
+`/dev/myvg/mylv`가 `/mylv` 디렉토리에 올바르게 마운트되었는지 검증해주세요.
+
+<br>
+
+**논리 볼륨 및 파일 시스템 확장**
+
+```shell
+lvextend -r -L +500M /dev/myvg/mylv
+```
+
+- `-L +500M`: 논리 볼륨 크기를 500MiB 추가 확장
+- `r`: 논리 볼륨 확장 후 파일 시스템 크기도 자동으로 조정
+
+<br>
+
+논리 볼륨 새 크기를 확인하여 `mylv`가 정상적으로 확장되었는지 검증합시다.
+```shell
+lvs
+```
+
+---
 
 ## 되돌리기
 
@@ -1939,8 +2077,6 @@ LVM에서 사용했던 실제 디스크(`/dev/sdb` 등)를 LVM 딱지를 제거�
 sudo pvremove /dev/sdb
 ```
 이제 이 디스크는 LVM이 아닌, 파티션을 나누거나 다른 용도로 사용할 수 있는 깨끗한 상태가 됩니다.
-
-<br>
 
 ---
 
