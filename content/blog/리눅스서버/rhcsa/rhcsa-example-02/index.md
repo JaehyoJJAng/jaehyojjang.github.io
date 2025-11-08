@@ -509,3 +509,423 @@ sudo crontab -e
   - `sudo crontab -l`
 
 ---
+
+<br>
+
+
+# 31. tar 아카이브 파일 생성
+
+**문제 1: 요구사항에 맞는 tar 아카이브 파일을 생성하세요**
+
+서버 A에서 `/usr/local` 디렉터리와 그 안의 모든 내용을 포함하는 압축된 tar 아카이브 파일을 생성하세요.
+
+아카이브 파일의 이름은 `/root/local.tgz`로 하며, 적절한 권한이 설정되어 있고, 생성된 아카이브의 무결성을 검증해야 합니다.
+
+<br>
+
+**1. 압축된 아카이브 생성**
+
+```shell
+sudo tar -cvzf /root/local.tgz /usr/local
+```
+
+- `c`: 새로운 아카이브 생성
+- `v`: 처리되는 파일들 상세 표시하는 Verbose mode
+- `z`: 효율적인 저장을 위한 `gzip` 압축
+- `f`: 출력 파일 지정
+
+<br>
+
+**2. 아카이브 무결성 확인**
+
+```shell
+sudo gzip -t /root/local.tgz
+```  
+`.tgz` 파일의 무결성을 검사하여 오류나 손상이 없는지 확인.
+
+
+<br>
+
+**3. 아카이브 권한 확인**
+
+```shell
+ls -l /root/local.tgz
+```  
+아카이브 파일의 소유권 및 권한 확인.
+
+---
+
+# 32. 스왑 파티션 생성
+
+**문제 1: 다음 요구사항에 맞게 스왑 파티션을 생성하세요.**
+
+서버 A에서 `/dev/sdb`를 사용하여 **200MB 크기의 스왑 파티션** 을 생성하세요.
+
+이 스왑 영역은 시스템 부팅 시 자동으로 활성화되도록 설정해야 합니다.
+
+<br>
+
+**1. `/dev/sdb`에서 새 파티션 생성**
+
+```shell
+fdisk /dev/sdb
+
+# 파티션 생성 과정은 생략 ...
+# n -> p -> 2 (파티션 번호) -> Enter -> +200M 파티션 크기 지정
+```  
+
+<br>
+
+
+**2. 파티션 유형 변경 (스왑)**
+
+```shell
+fdisk /dev/sdb
+
+# t -> 2 (파티션 번호) -> 82 (스왑 타입 번호)
+```
+
+<br>
+
+**3. 커널 파티션 정보 업데이트**
+
+```shell
+sudo partprobe /dev/sdb
+```  
+커널에 새 파티션 테이블 알림으로써 재부팅 없이 즉시 접근할 수 있도록 함.
+
+<br>
+
+**4. 파티션을 스왑으로 포맷**
+
+```shell
+sudo mkswap /dev/sdb2
+```  
+`/dev/sdb1`를 스왑 공간으로 포맷하여 활성화 준비
+
+<br>
+
+**5. `fstab` 구성을 위한 UUID 가져오기**
+
+```shell
+sudo blkid /dev/sdb2
+```  
+새 스왑 파티션의 고유 식별자(UUID)를 검색하여, 부팅 시 자동 마운트를 위한 일관성 보장
+
+<br>
+
+**6. `/etc/fstab`에서 자동 마운트 설정**
+
+```shell
+sudo vim /etc/fstab
+
+UUID=... swap  swap  defaults 0 0
+```
+
+<br>
+
+**7. 스왑 파티션 활성화**
+
+```shell
+sudo swapon /dev/sdb2
+```
+
+<br>
+
+**8. 검증**
+
+```shell
+free -m
+```
+
+---
+
+# 33. root ssh no password
+
+**문제 1: 서버 A에서 서버 B의 root 계정으로 비밀번호 없이 SSH 원격 접속이 가능하도록 설정하세요.**
+
+<br>
+
+**1. OpenSSH 설치 및 상태 확인**
+
+```shell
+dnf install -y openssh-server
+systemctl enable --now sshd
+```
+
+<br>
+
+**2. ServerB에서 Root 로그인 허용**
+
+```shell
+# SSH 설정 편집
+vim /etc/ssh/sshd_config
+
+# PermitRootLogin을 yes로 설정
+PermitRootLogin yes
+:wq # 저장하고 나오기
+
+# 적용 위해 SSH 재시작
+systemctl restart sshd
+```
+
+<br>
+
+**3. 서버 A에서 SSH 키 생성**
+
+openssh client 설치 (원격 ssh 연결에 필요한 `ssh-keygen` 및 `ssh-copy-id`와 같은 도구 포함)
+```shell
+dnf install -y openssh-client
+```
+
+<br>
+
+**4. 서버 A에서 SSH 키 쌍 생성**
+
+```shell
+ssh-keygen -t rsa -b 4096
+```  
+새로운 SSH 키 쌍을 생성
+
+<br>
+
+**5. 공개 키를 서버 B로 복사**
+
+```shell
+ssh-copy-id root@ServerB
+```  
+이 명령은 서버 A의 공개 키를 **서버 B의 Root 계정의 `~/.ssh/authorized_keys`** 파일로 복사하여, Root의 암호 없는 접근을 허용합니다.
+
+---
+
+# 34. SSH 로그인 시도 횟수 설정
+
+**문제 1: 서버 A에서 SSH 로그인 시도 횟수의 최대값을 2회로 설정하시오.**
+
+<br>
+
+**1. SSH 설정 파일 편집**
+
+```shell
+vim /etc/ssh/sshd_config
+```  
+이 파일에서 인증 및 보안 관련 설정 수정이 가능합니다.
+
+<br>
+
+**2. `MaxAuthTries` 매개변수 설정**
+
+```shell
+# MaxAuthTries 매개변수 값을 2로 변경
+MaxAuthTries 2
+```  
+SSH를 통해 허용되는 연속적인 로그인 실패 시도 횟수를 2회로 제한하며, 2회를 초과하면 클라이언트 연결을 끊습니다.
+
+<br>
+
+**3. SSH 서비스 재시작**
+
+```shell
+systemctl restart sshd
+```
+
+---
+
+# 35. Rootless Quadlet 기반 Redis (Podman)
+
+> 💡 **참고**: Quadlet 기능은 RHEL 9.2 이상 버전에서 사용 가능한 최신 표준입니다.
+>
+> 만약 실습 환경이 RHEL 9 초기 버전이라면, “Alternative Method” 섹션에 있는 podman generate systemd 방식을 사용해야 합니다.
+
+<br>
+
+**문제 1: 서버 A에서 `rootless systemd` 서비스로 관리되는 redis 컨테이너를 구성하세요. 이 서비스는 Quadlet을 사용하여 선언적으로 정의되어야 합니다.**
+
+<br>
+
+- **Quadlet 파일 경로**
+  - `~/.config/containers/systemd/redis.container`
+- **Quadlet 파일 내용 요건**
+  - `containerName`은 `redis`로 설정할 것
+  - 이미지: `docker.io/library/redis`를 사용하고, 로컬에서는 `localhost/myredis`로 태깅할 것
+  - 호스트 포트 `6379`를 컨테이너 포트 `6379`에 매핑할 것
+  - 사용자의 홈 디렉토리에 `redis-data`라는 디렉토리를 생성하고, 이를 컨테이너의 `/data` 경로에 영구 볼륨으로 마운트할 것
+  - 컨테이너 실패 시 자동으로 재시작되도록 설정할 것
+- **사용자 세션은 linger(지속 실행) 모드로 설정되어야 함**
+  - `loginctl enable-linger <username>`
+- **SELinux는 Enforcing 모드로 유지해야 함.**
+  - 만약 접근 거부(`denial`)가 발생한다면, 적절한 SELinux boolean을 영구적으로 설정하여 해결해야 한다.
+
+<br>
+
+
+**1. 필수 도구 설치**
+
+```shell
+sudo dnf install -y podman skopeo
+```  
+`podman` 및 skopeo (컨테이너 이미지 관리 도구)를 설치합니다.
+
+<br>
+
+**Redis 이미지 풀(Pull) 및 태그 지정**
+
+```shell
+podman pull docker.io/library/redis
+podman tag docker.io/library/redis localhost/myredis
+```  
+Docker hub에서 공식 redis 이미지를 가져와서 `localhost/myredis` 라는 이름의 이미지로 태깅합니다.
+
+<br>
+
+**영구 볼륨을 위한 호스트 디렉토리 생성**
+
+```shell
+mkdir -p ~/redis-data
+```  
+Redis 데이터가 컨테이너가 재시작되어도 유지되도록 `~/redis-data` 디렉토리를 생성합니다.
+
+<br>
+
+**2. 시스템 필수 조건 구성**
+
+**현재 사용자에 대한 링거링(Lingering) 활성화**
+
+```shell
+sudo loginctl enable-linger $(whoami)
+```  
+링거링을 활성화하여 현재 사용자가 로그아웃한 후에도 사용자 세션의 시스템드 서비스(예: 컨테이너)가 계속 실행되도록 합니다.
+
+<br>
+
+**필수 SELinux Bool 영구 설정**
+
+```shell
+sudo setsebool -P container_manage_cgroup on
+```  
+컨테이너가 cgroup을 관리할 수 있도록 SELinux 부울 값을 영구적(`-P`)으로 설정합니다.
+
+<br>
+
+**3. Quadlet 유닛 파일 생성**
+
+**사용자 Quadlet 파일 디렉토리가 존재하는지 확인**
+
+```shell
+mkdir -p ~/.config/containers/systemd
+```
+
+<br>
+
+**Quadlet `.container` 파일 생성 (절대 경로 사용)**
+
+```shell
+cat <<EOF > ~/.config/containers/systemd/redis.container
+[Unit]
+Description=Redis Quadlet Container
+
+[Container]
+ContainerName=redis
+Image=localhost/myredis
+PublishPort=6379:6379
+Volume=$HOME/redis-data:/data:Z
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=default.target
+EOF
+```
+
+<br>
+
+**4. 서비스 활성화 및 검증**
+
+**Quadlet 파일로부터 서비스를 생성하기 위해 systemd 데몬 리로드**
+
+```shell
+systemctl --user daemon-reload
+```
+
+<br>
+
+**문제 해결 참고: "Unit file redis.service does not exist"**
+
+위 오류가 발생하면 Quadlet 생성기가 시스템에 올바르게 등록되지 않은 것입니다.
+
+1. 실행 파일 존재 여부 확인: `ls /usr/libexec/podman/quadlet`
+2. 누락된 링크 생성: `sudo ln -s /usr/libexec/pdoman/quadlet /usr/lib/systemd/system-generators/
+3. 두 데몬 모두 재로드: `sudo systemctl daemon-reload` 실행 후 `systemctl --user daemon-reload`를 실행
+4. 로그인 시 시작하도록 서비스 활성화 및 즉시 시작: `systemctl --user enable --now redis.service`
+5. 서비스 및 컨테이너가 올바르게 실행 중인지 확인
+   1. `systemctl --user status redis.service`
+   2. `podman ps | grep redis`
+
+**정리 (선택 사항)**
+
+```shell
+# 서비스 중지 및 로그인 시 시작 비활성화
+systemctl --user disable --now redis.service
+
+# 컨테이너, Quadlet 파일 및 데이터 디렉터리 제거
+podman rm -f redis
+rm -f ~/.config/containers/systemd/redis.container
+sudo rm -rf ~/redis-data
+```
+
+---
+
+
+# 36. 사용자 이름 추출 스크립트 작성
+
+**문제 1: 서버 A에서 `/etc/passwd` 파일로부터 사용자 이름과 해당 기본 그룹 이름을 추출하여 명확하게 출력하는 간결하고 효율적인 셸 스크립트를 `/names.sh`라는 이름으로 작성히세요.**
+
+- 잘 정리된 형식 갖출 것.
+- 쉘 스크립트 작성의 모범 사례(best practice)를 따를 것
+- 이해를 돕는 주석 포함할 것
+
+<br>
+
+**1. `/names.sh` 스크립트 생성**
+```shell
+vim /names.sh
+```
+
+<br.
+
+**2. 스크립트 작성**
+
+```shell
+#!/usr/bin/bash
+
+
+cut -d: -f1,4 /etc/passwd \
+        | while IFS=: read user group_id; \
+        do \
+                group_name=$(getent group "$group_id" | cut -d: -f1); echo "$user : $group_name"; \
+        done
+```
+
+<br>
+
+**2. 스크립트 실행 권한 부여**
+
+```shell
+chmod u+x /names.sh
+```
+
+<br>
+
+**3. 스크립트 실행**
+
+```shell
+bash /names.sh
+
+# 출력 값
+
+root : root
+bin : bin
+...
+...
+```
