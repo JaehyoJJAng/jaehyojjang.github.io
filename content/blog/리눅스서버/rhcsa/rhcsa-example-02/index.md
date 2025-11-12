@@ -877,7 +877,7 @@ sudo rm -rf ~/redis-data
 ---
 
 
-# 36. 사용자 이름 추출 스크립트 작성
+# 36. 쉘 스크립트 작성
 
 **문제 1: 서버 A에서 `/etc/passwd` 파일로부터 사용자 이름과 해당 기본 그룹 이름을 추출하여 명확하게 출력하는 간결하고 효율적인 셸 스크립트를 `/names.sh`라는 이름으로 작성히세요.**
 
@@ -928,4 +928,131 @@ root : root
 bin : bin
 ...
 ...
+```
+
+---
+
+**문제 2: ServerA에서 `/etc/passwd` 파일을 참고하여 사용자 이름(username)과 해당 사용자의 로그인 쉘(login shell) 목록을 생성하는 스크립트를 `/users_shells.sh` 라는 이름으로 작성하세요.**
+
+<br>
+
+**1. `/users_shells.sh` 스크립트 생성**
+
+```shell
+vim users_shells.sh
+```
+
+<br>
+
+**2. 스크립트 작성**
+
+```shell
+#!/usr/bin/bash
+
+cut -d: -f 1,7 /etc/passwd
+```
+
+<br>
+
+
+**3. 스크립트 실행**
+
+```shell
+chmod u+x users_shells.sh
+bash users_shells.sh
+
+# 출력 값
+
+root:/bin/bash
+daemon:/usr/sbin/nologin
+bin:/usr/sbin/nologin
+sys:/usr/sbin/nologin
+sync:/bin/sync
+...
+...
+```
+
+---
+
+**문제 3: ServerA에서 `/home` 디렉터리 및 그 하위 디렉터리 내에서, 첫 번째 인자로 전달된 패턴과 일치하는 일반 파일(regular file) 의 개수를 세는 쉘 스크립트를 작성하세요.**
+
+- 스크립트의 이름은 `/find.sh` 여야 하며, 오류 처리(error handling) 와 안내 메시지(informative output)를 포함하고, 사용성과 안정성 측면에서 모범 사례(best practices)를 따르도록 작성해야 합니다.
+
+<br>
+
+**1. `/find.sh` 스크립트 생성**
+
+```shell
+vim /find.sh
+```
+
+<br>
+
+**2. 스크립트 작성**
+
+```shell
+#!/usr/bin/bash
+
+
+if [ -z $1 ];then
+        echo "Error: 인자 1개 필수"
+        exit 1
+fi
+
+if [ ! -d /home ]; then
+        echo "Error: /home 디렉토리 없음"
+        exit 1
+fi
+
+find /home -type f -name "$1" 2>/dev/null | wc -l
+```
+
+<br>
+
+**3. 스크립트 실행**
+
+```shell
+chmod u+x /find.sh
+bash /find.sh *.txt
+
+# 출력 값
+16
+```
+
+---
+
+**문제 4: ServerA에서 `/trim.sh` 라는 이름의 다목적이고 안내 메시지가 포함된 쉘 스크립트를 작성하세요.**
+
+- 이 스크립트는 입력으로 전달된 각 인자(argument) 에서 모음 문자 "a", "i", "e", "o", "u" 를 모두 제거해야 합니다.
+
+
+<br>
+
+**1. 스크립트 작성**
+
+```shell
+#!/usr/bin/bash
+
+
+if [[ $# -eq 0 ]]; then
+        echo "하나 이상의 인자 입력"
+        exit 1
+fi
+
+for arg in "$@"; do
+        trimmed="$(echo $arg | tr -d 'aeiou')"
+        echo $trimmed
+done
+```
+
+<br>
+
+**2. 스크립트 실행**
+
+```shell
+chmod u+x trim.sh
+bash trim.sh "Hello World"
+
+# 출력 값
+Hll Wrld
 ```
