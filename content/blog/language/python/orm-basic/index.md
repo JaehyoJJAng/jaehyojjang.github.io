@@ -227,28 +227,28 @@ if __name__ == "__main__":
 ## 4-2. 테이블 생성
 
 ```python
-    def create_table(self) -> None:
-        """users 테이블 생성"""
+def create_table(self) -> None:
+    """users 테이블 생성"""
 
-        # users 테이블 생성 쿼리 직접 생성
-        create_table_sql = """
-            CREATE TABLE IF NOT EXISTS users (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                email TEXT UNIQUE NOT NULL,
-                age INTEGER,
-                created_at TEXT NOT NULL
-            )
-        """
-        print(f"\n테이블 생성 SQL:\n{create_table_sql}")
+    # users 테이블 생성 쿼리 직접 생성
+    create_table_sql = """
+        CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            email TEXT UNIQUE NOT NULL,
+            age INTEGER,
+            created_at TEXT NOT NULL
+        )
+    """
+    print(f"\n테이블 생성 SQL:\n{create_table_sql}")
 
-        # SQL 실행
-        self.cursor.execute(create_table_sql)
+    # SQL 실행
+    self.cursor.execute(create_table_sql)
 
-        # 변경사항을 데이터베이스에 저장
-        self.connection.commit()
+    # 변경사항을 데이터베이스에 저장
+    self.connection.commit()
 
-        print("✅ users 테이블 생성 완료!")
+    print("✅ users 테이블 생성 완료!")
 ```
 
 > ⚠️ 주의사항
@@ -258,40 +258,40 @@ if __name__ == "__main__":
 
 <br>
 
-## 4-3. Create - 사용자 생성
+## 4-3. CREATE - 사용자 생성
 
 ```python
-    def create_user(self, name: str, email: str, age: int | None = None) -> str | None:
-        """새로운 사용자 생성 (Create)"""
-        print(f"\n사용자 생성: {name}, {email}")
+def create_user(self, name: str, email: str, age: int | None = None) -> str | None:
+    """새로운 사용자 생성 (Create)"""
+    print(f"\n사용자 생성: {name}, {email}")
 
-        created_at = datetime.now().isoformat()
+    created_at = datetime.now().isoformat()
 
-        # SQL Insert 문 작성
-        # ?는 플레이스홀더 (값이 들어갈 자리)
-        insert_sql = """
-            INSERT INTO users (name, email, age, created_at)
-            VALUES (?, ?, ?, ?)
-        """
+    # SQL Insert 문 작성
+    # ?는 플레이스홀더 (값이 들어갈 자리)
+    insert_sql = """
+        INSERT INTO users (name, email, age, created_at)
+        VALUES (?, ?, ?, ?)
+    """
 
-        print(f"📝 실행 SQL:\n{insert_sql}")
-        print(f"📝 값: {(name, email, age, created_at)}")
+    print(f"📝 실행 SQL:\n{insert_sql}")
+    print(f"📝 값: {(name, email, age, created_at)}")
 
-        try:
-            # SQL 실행 - 플레이스홀더에 값을 전달
-            self.cursor.execute(insert_sql, (name, email, age, created_at))
+    try:
+        # SQL 실행 - 플레이스홀더에 값을 전달
+        self.cursor.execute(insert_sql, (name, email, age, created_at))
 
-            # 변경사항 저장
-            self.connection.commit()
+        # 변경사항 저장
+        self.connection.commit()
 
-            # 방금 인서트된 행의 ID 가져오기
-            user_id = self.cursor.lastrowid
+        # 방금 인서트된 행의 ID 가져오기
+        user_id = self.cursor.lastrowid
 
-            print(f"✅ 사용자 생성 완료! ID: {user_id}")
-            return user_id
-        except sqlite3.IntegrityError as e:
-            print(f"❌ 에러: {str(e)}")
-            return None
+        print(f"✅ 사용자 생성 완료! ID: {user_id}")
+        return user_id
+    except sqlite3.IntegrityError as e:
+        print(f"❌ 에러: {str(e)}")
+        return None
 ```
 
 > 💡 플레이스홀더 (?) 사용 이유
@@ -301,7 +301,7 @@ if __name__ == "__main__":
 > 
 > 나쁜 예: `f"INSERT INTO users VALUES ('{name}')"`
 > 
-> 좋은 예: `execute("INSERT INTO users VALUES (?)", (name,))`
+> 좋은 예: `cursor.execute("INSERT INTO users VALUES (?)", (name,))`
 
 <br>
 
@@ -334,30 +334,30 @@ if __name__ == "__main__":
 
 <br>
 
-## 4-4. Read - 사용자 조회
+## 4-4. READ - 사용자 조회
 
 ```python
-    def get_user_by_id(self, user_id: int) -> dict|None:
-        """ID로 사용자 조회"""
-        print(f"🔍 ID로 사용자 조회: {user_id}")
+def get_user_by_id(self, user_id: int) -> dict|None:
+    """ID로 사용자 조회"""
+    print(f"🔍 ID로 사용자 조회: {user_id}")
 
-        select_sql = """
-            SELECT id, name, email, age, created_at FROM users WHERE id = ?
-        """
+    select_sql = """
+        SELECT id, name, email, age, created_at FROM users WHERE id = ?
+    """
 
-        # SQL 실행
-        self.cursor.execute(select_sql, (user_id,))
+    # SQL 실행
+    self.cursor.execute(select_sql, (user_id,))
 
-        # 결과 가져오기
-        row = self.cursor.fetchone()
-        
-        if row:
-            user = dict(row) # Row를 딕셔너리로 변환
-            print(f"사용자 찾음!: {user}")
-            return user
-        else:
-            print(f"사용자 못찾음!")
-            return None
+    # 결과 가져오기
+    row = self.cursor.fetchone()
+    
+    if row:
+        user = dict(row) # Row를 딕셔너리로 변환
+        print(f"사용자 찾음!: {user}")
+        return user
+    else:
+        print(f"사용자 못찾음!")
+        return None
 ```
 
 > 💡 fetch 메소드 종류
@@ -393,3 +393,473 @@ self.connection.row_factory = sqlite3.Row
 {'id': 1, 'name': 'jhlee37', 'email': 'jhlee37@cafe24corp.com', 'age': 29, 'created_at': '2025-11-09T08:00:46.327799'}
 ```  
 이런 식으로 row 데이터가 보기 좋게 dict 형태로 처리되는 것을 볼 수 있습니다!
+
+<br>
+<br>
+
+**모든 사용자 조회하기**
+
+위 예시는 단일 사용자만 조회할 수 있었죠?
+
+<br>
+
+전체 사용자를 조회하고 싶다면, `fetchall()`로 쿼리에 대한 모든 결과를 리스트로 반환하여 가져오면 됩니다.
+```python
+def get_all_users(self) -> list[dict]:
+    """모든 사용자 조회"""
+    print("\n📋모든 사용자 조회")
+
+    select_sql = """
+    SELECT id, name, email, age, created_at FROM users ORDER BY id desc
+    """
+    self.cursor.execute(select_sql)
+
+    # 모든 결과 행 가져오기
+    rows = self.cursor.fetchall()
+
+    # 각 행을 딕셔너리로 전환
+    users = [dict(row) for row in rows]
+
+    print(f"✅ {len(users)} 명의 유저를 찾음.")
+    return users
+```
+
+<br>
+
+---
+
+## 4-5. UPDATE - 사용자 수정
+
+```python
+def update_user(
+    self, user_id: int, name: str = None, email: str = None, age: int = None
+) -> bool:
+    """사용자 정보 수정"""
+
+    print(f"✏️  사용자 수정: ID {user_id}")
+
+    # 수정할 필드 목록
+    update_fields = []
+    update_values = []
+
+    # 전달된 값만 업데이트 목록에 추가
+    if name is not None:
+        update_fields.append("name = ?")
+        update_values.append(name)
+
+    if email is not None:
+        update_fields.append("email = ?")
+        update_values.append(email)
+
+    if age is not None:
+        update_fields.append("age = ?")
+        update_values.append(age)
+
+    # 수정할 내용이 없는 경우
+    if not update_fields:
+        print("⚠️ 수정할 내용이 없습니다.")
+        return False
+
+    # WHERE 절의 user_id도 추가
+    update_values.append(user_id)
+
+    # SQL Update 문 동적 생성
+    update_sql = f"""
+        UPDATE users
+        SET {", ".join(update_fields)}
+        WHERE id = ?
+    """
+
+    print(f"실행할 SQL문!\n{update_sql}")
+    print(f"값: {tuple(update_values)}")
+    try:
+        self.cursor.execute(update_sql, tuple(update_values))
+        self.connection.commit()
+
+        # 실제로 수정된 행의 개수
+        if self.cursor.rowcount > 0:
+            print(f"✅ 사용자 수정 완료! (업데이트된 행: {self.cursor.rowcount})")
+            return True
+        else:
+            print(f"❌ 해당 ID의 사용자가 없음!")
+            return False
+
+    except sqlite3.IntegrityError as e:
+        print(f"에러: {str(e)}")
+        return False
+```
+
+<br>
+
+`id`가 4번인 사용자를 수정해보겠습니다.
+```python
+if __name__ == "__main__":
+    # ...    
+    # 유저 정보 업데이트
+    dbm.update_user(user_id=4, name="up_jhlee37", email="up_jhlee37@com", age=30)
+    dbm.get_user_by_id(user_id=4)  # 수정됐는지 확인
+```
+
+<br>
+
+출력 값을 확인해볼까요?
+```shell
+✅ 데이터베이스 연결: test.db
+✅ users 테이블 생성 완료!
+✏️  사용자 수정: ID 4
+실행할 SQL문!
+
+            UPDATE users
+            SET name = ?, email = ?, age = ?
+            WHERE id = ?
+        
+값: ('up_jhlee37', 'up_jhlee37@com', 30, 4)
+✅ 사용자 수정 완료! (업데이트된 행: 1)
+🔍 ID로 사용자 조회: 4
+유저 찾음!: {'id': 4, 'name': 'up_jhlee37', 'email': 'up_jhlee37@com', 'age': 30, 'created_at': '2025-11-15T07:25:41.487555'}
+✅ 데이터베이스 연결 종료
+```  
+정상적으로 `id`가 4번인 유저의 데이터가 수정된 것을 볼 수 있습니다!
+
+<br>
+
+---
+
+## 4-6. DELETE - 사용자 삭제
+
+마지막으로 사용자를 삭제하는 함수를 작성해보며, Raw SQL로 CRUD를 구현하는 챕터를 마무리해보겠습니다.
+```python
+def delete_user(self, user_id: int) -> bool:
+    """사용자 삭제"""
+    print(f"\n🗑️ 사용자 삭제: ID {user_id}")
+
+    delete_sql = """
+    DELETE FROM users
+    WHERE id = ?
+    """
+
+    self.cursor.execute(delete_sql, (user_id,))
+    self.connection.commit()
+
+    if self.cursor.rowcount > 0:
+        print(f"✅ 사용자 삭제 완료! (삭제된 행: {self.cursor.rowcount})")
+        return True
+    else:
+        print(f"❌ 해당 ID의 사용자가 없음!")
+        return False
+```
+
+<br>
+
+`id`가 3번인 사용자를 삭제해보겠습니다.
+```python
+if __name__ == "__main__":
+    # ...    
+    dbm.delete_user(user_id=3)
+
+    # 유저가 삭제됐는지 확인하기.
+    users = dbm.get_all_users()
+    print(users)
+```
+
+<br>
+
+출력 값을 확인해봅시다.
+```shell
+✅ 데이터베이스 연결: test.db
+✅ users 테이블 생성 완료!
+
+🗑️ 사용자 삭제: ID 3
+✅ 사용자 삭제 완료! (삭제된 행: 1)
+
+📋모든 사용자 조회
+✅ 1 명의 유저를 찾음.
+[{'id': 2, 'name': 'jhlee38', 'email': 'jhlee38@cafe24corp.com', 'age': 29, 'created_at': '2025-11-09T08:02:06.148338'}]
+✅ 데이터베이스 연결 종료
+```  
+`id`가 3번인 사용자가 삭제되어, 더이상 조회되지 않는 것을 볼 수 있습니다.
+
+<br>
+
+---
+
+# 5. ORM으로 CRUD 구현하기
+
+이제 Raw SQL로 구현한 모든 기능을 ORM으로 구현해볼 겁니다.
+
+코드가 얼마나 간결해지는지 한 번 비교해봅시다.
+
+<br>
+
+---
+
+## 5-1. ORM 설정
+
+데이터베이스의 경우 이전에는 `sqlite3`를 사용하였으나,
+
+이번 실습에서는 MySQL로 전환하여 실습을 진행해보도록 하겠습니다.
+```python
+from sqlalchemy import create_engine, Column, Integer, String, DateTime
+from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import sessionmaker
+from datetime import datetime
+import sqlalchemy.orm as orm
+import sqlalchemy.exc as exc
+import sqlalchemy.engine as eng
+
+# Base 클래스 생성
+# 모든 ORM은 이 Base를 상속받음.
+Base: orm.decl_api.DeclarativeMeta = declarative_base()
+
+# MySQL 연결 정보
+DB_USER: str = "root"
+DB_PASS: str = "custom"
+DB_HOST: str = "192.168.219.110"
+DB_PORT: int = 3333
+DB_NAME: str = "orm"
+
+# 데이터베이스 엔진 생성
+try:
+    engine: eng.base.Engine = create_engine(
+        f"mysql+pymysql://{DB_USER}:{DB_PASS}@{DB_HOST}:{DB_PORT}/{DB_NAME}",
+        echo=True,  # SQL 쿼리문을 자동으로 출력해줌 (학습용)
+    )
+
+except exc.ArgumentError as e:
+    print(f"[🔴] Argument Error!\nReason: {str(e)}")
+
+# Session 클래스 생성
+# Session: 데이터베이스와의 대화 (conversation)
+SessionLocal: orm.session.sessionmaker = sessionmaker(bind=engine)
+```
+
+<br>
+
+---
+
+## 5-2. ORM 모델 정의
+
+```python
+
+# ------------------ ORM 모델 정의 ------------------
+class User(Base):
+    """
+    User 테이블을 나타내는 ORM 모델
+
+    User 클래스:
+    - 테이블 구조를 정의
+    - 각 인스턴스가 테이블의 한 행(row)을 나타냄
+    - Python 객체처럼 다룰 수 있음.
+    """
+
+    # 테이블 이름 지정
+    __tablename__ = "users"
+
+    # 컬럼 정의
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    name = Column(String(100), nullable=False)
+    email = Column(String(100), nullable=False, unique=True)
+    age = Column(Integer)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    def __repr__(self) -> str:
+        """객체를 문자열로 표현함"""
+        return f"<User(id={self.id}, name='{self.name}', email='{self.email}')>"
+
+    def to_dict(self) -> dict:
+        """객체를 딕셔너리로 변환"""
+        return {
+            "id": self.id,
+            "name": self.name,
+            "email": self.email,
+            "age": self.age,
+            "created_at": self.created_at,
+        }
+```
+
+> 💡 ORM 모델의 구조
+> 
+> - `__tablename__`: 테이블 이름
+> - `Column()`: 각 컬럼 정의
+> - `primary_key=True`: 기본 키 설정
+> - `nullable=False`: NOT NULL 제약
+> - `unique=True`: UNIQUE 제약
+> - `default`: 기본값 설정
+
+
+<br>
+
+---
+
+## 5-3. 테이블 생성
+
+```python
+# ------------------ 테이블 생성------------------
+def create_tables() -> None:
+    """정의된 모든 모델의 테이블 생성"""
+    print("\n📝 테이블 생성 중 ...")
+    # Base.metadata.create_all():
+    # - Base를 상속받은 모든 클래스를 찾음
+    # - 각 클래스에 대응하는 테이블을 생성
+    # - 이미 존재하는 테이블은 건드리지 않음
+    Base.metadata.create_all(bind=engine)
+    print("✅ 테이블 생성 완료!")
+```
+
+<br>
+
+## 5-4. CREATE - 사용자 생성
+
+```python
+# ------------------ CRUD ------------------
+class UserCRUD:
+    """ORM을 사용한 User CRUD 작업"""
+
+    def __init__(self):
+        self.session: orm.session.sessionmaker = SessionLocal()
+
+    def create_user(self, name: str, email: str, age: int = None) -> None | User:
+        """
+        새로운 사용자 생성
+
+        ORM 방식:
+        1. User 객체 생성 (메모리에만 존재)
+        2. session.add()로 세션에 추가
+        3. session.commit()으로 DB에 실제 저장
+        """
+
+        print(f"\n➕ 사용자 생성: {name}, {email}")
+
+        # 1. User 객체 생성
+        # 이 시점에서는 메모리에만 존재
+        new_user = User(name=name, email=email, age=age)
+
+        print(f"생성된 객체: {new_user}")
+        print(f"ID: {new_user.id}")  # None (아직 DB에 없음!)
+
+        try:
+            # 2. Session에 추가
+            self.session.add(new_user)
+
+            # 3. DB에 실제 저장
+            # INSERT SQL이 자동 생성되어 실행됨
+            self.session.commit()
+
+            # commit 후에는 ID가 생성됨!
+            print(f"사용자 생성 완료! ID: {new_user.id}")
+            return new_user
+
+        except Exception as e:
+            print(f"[🔴] {str(e)}")
+            return None
+```
+
+> 💡 ORM 생성 프로세스
+> 
+> 1. **객체 생성**: `user = User(name="홍길동")` → 메모리에만 존재
+> 2. **세션 추가**: `session.add(user)` → "저장할 예정" 표시
+> 3. **커밋**: `session.commit()` → 실제 DB에 저장
+
+
+<br>
+
+한 번 `User` 객체를 만들어서 사용자를 생성해보도록 합시다.
+```python
+if __name__ == "__main__":
+    """ORM CRUD 실습"""
+    print("=" * 80)
+    print("SQLAlchemy ORM을 사용한 CRUD 실습")
+    print("=" * 80)
+
+    # 1. 테이블 생성
+    create_tables()
+
+    # 2. CRUD 객체 생성
+    user_crud = UserCRUD()
+    new_user: User | None = user_crud.create_user(
+        name="jhlee04", email="jhlee04@jhlee04", age=29
+    )
+    print(
+        f"새로운 유저 정보: ID: {new_user.id}, NAME: {new_user.name}, EMAIL: {new_user.email}"
+    )
+```
+
+<br>
+
+출력 값을 한 번 보도록 할게요.
+```shell
+================================================================================
+SQLAlchemy ORM을 사용한 CRUD 실습
+================================================================================
+
+📝 테이블 생성 중 ...
+2025-11-15 10:09:51,140 INFO sqlalchemy.engine.Engine SELECT DATABASE()
+2025-11-15 10:09:51,140 INFO sqlalchemy.engine.Engine [raw sql] {}
+2025-11-15 10:09:51,141 INFO sqlalchemy.engine.Engine SELECT @@sql_mode
+2025-11-15 10:09:51,141 INFO sqlalchemy.engine.Engine [raw sql] {}
+2025-11-15 10:09:51,141 INFO sqlalchemy.engine.Engine SELECT @@lower_case_table_names
+2025-11-15 10:09:51,142 INFO sqlalchemy.engine.Engine [raw sql] {}
+2025-11-15 10:09:51,142 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2025-11-15 10:09:51,142 INFO sqlalchemy.engine.Engine DESCRIBE `orm`.`users`
+2025-11-15 10:09:51,142 INFO sqlalchemy.engine.Engine [raw sql] {}
+2025-11-15 10:09:51,144 INFO sqlalchemy.engine.Engine COMMIT
+✅ 테이블 생성 완료!
+
+➕ 사용자 생성: jhlee04, jhlee04@jhlee04
+생성된 객체: <User(id=None, name='jhlee04', email='jhlee04@jhlee04')>
+ID: None
+2025-11-15 10:09:51,145 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2025-11-15 10:09:51,146 INFO sqlalchemy.engine.Engine INSERT INTO users (name, email, age, created_at) VALUES (%(name)s, %(email)s, %(age)s, %(created_at)s)
+2025-11-15 10:09:51,146 INFO sqlalchemy.engine.Engine [generated in 0.00013s] {'name': 'jhlee04', 'email': 'jhlee04@jhlee04', 'age': 29, 'created_at': datetime.datetime(2025, 11, 15, 10, 9, 51, 146782)}
+2025-11-15 10:09:51,147 INFO sqlalchemy.engine.Engine COMMIT
+2025-11-15 10:09:51,150 INFO sqlalchemy.engine.Engine BEGIN (implicit)
+2025-11-15 10:09:51,152 INFO sqlalchemy.engine.Engine SELECT users.id AS users_id, users.name AS users_name, users.email AS users_email, users.age AS users_age, users.created_at AS users_created_at 
+FROM users 
+WHERE users.id = %(pk_1)s
+2025-11-15 10:09:51,152 INFO sqlalchemy.engine.Engine [generated in 0.00010s] {'pk_1': 12}
+사용자 생성 완료! ID: 12
+새로운 유저 정보: ID: 12, NAME: jhlee04, EMAIL: jhlee04@jhlee04
+```  
+여러 출력문이 뜨고 있죠?
+
+SQL 관련 로그가 뜨는 것은 위에서 설정한 아래 코드 때문입니다.
+```python
+engine: eng.base.Engine = create_engine(
+    f"mysql+pymysql://{DB_USER}:{DB_PASS}@{DB_HOST}:{DB_PORT}/{DB_NAME}",
+    echo=True,  # SQL 쿼리문을 자동으로 출력해줌 (학습용)
+)
+```  
+`echo` 속성을 True로 줬기 때문에 SQL 쿼리문에 대한 로그가 뜨고 있는 것을 볼 수 있어요.
+
+
+<br>
+
+### Raw SQL과 비교
+
+Raw SQL을 사용했을 때와는 어떤 점이 다른지 코드로 비교해볼까요?
+```python
+# Raw SQL: 19줄
+insert_sql = """
+INSERT INTO users (name, email, age, created_at)
+VALUES (?, ?, ?, ?)
+"""
+created_at = datetime.now().isoformat()
+try:
+    cursor.execute(insert_sql, (name, email, age, created_at))
+    connection.commit()
+    user_id = cursor.lastrowid
+    return user_id
+except sqlite3.IntegrityError as e:
+    print(f"에러: {e}")
+    return None
+
+# ORM: 7줄
+try:
+    user = User(name=name, email=email, age=age)
+    session.add(user)
+    session.commit()
+    return user
+except Exception as e:
+    session.rollback()
+    return None
+```
