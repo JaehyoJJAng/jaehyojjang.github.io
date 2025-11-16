@@ -593,7 +593,28 @@ if __name__ == "__main__":
 
 ---
 
-## 5-1. ORM 설정
+## 5-0. 모듈 불러오기
+
+```python
+from sqlalchemy import create_engine, Column, Integer, String, DateTime
+from sqlalchemy.orm import declarative_base
+from sqlalchemy.orm import sessionmaker
+```
+
+현재 불러온 함수와 클래스에 대한 설명은 다음과 같습니다.
+
+| 모듈명                  | 설명                                                                                                                                                                                                                          |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `create_engine` 함수    | - SQLAlchemy에서 DB와의 연결을 설정하는 역할을 합니다.<br>- 연결 문자열을 받아서 해당 데이터베이스에 연결하는 엔진(Engine) 객체를 생성합니다.<br>- 예시) `create_engine("mysql+pymysql://...")`                               |
+| `declarative_base` 함수 | - 클래스를 정의할 때 사용되는 기본 클래스를 정의합니다.<br>- 이 기본 클래스를 상속받은 클래스는 데이터베이스의 테이블을 나타내게 됩니다.<br>- `Base = declarative_base()`와 같이 사용합니다                                   |
+| `Column` 클래스         | - 데이터베이스의 테이블에서 각 열(Column)을 나타냅니다.<br>예시) `id = Column(Integer, primary_key=True`)                                                                                                                     |
+| `sessionmaker` 클래스   | - 데이터베이스와의 세션을 생성하는 역할을 합니다.<br>- 세션은 트랜잭션과 관련된 작업을 처리하며, 데이터베이스와의 상호 작용도 담당합니다.<br>예시) `SessionLocal = sessionmaker(bind=engine)` (`engine`에 바인딩된 세션 연결) |
+
+<br>
+
+---
+
+## 5-1. 데이터베이스 연결하기
 
 데이터베이스의 경우 이전에는 `sqlite3`를 사용하였으나,
 
@@ -603,6 +624,8 @@ from sqlalchemy import create_engine, Column, Integer, String, DateTime
 from sqlalchemy.orm import declarative_base
 from sqlalchemy.orm import sessionmaker
 from datetime import datetime
+
+# 타입힌트 처리용 모듈
 import sqlalchemy.orm as orm
 import sqlalchemy.exc as exc
 import sqlalchemy.engine as eng
@@ -637,8 +660,10 @@ SessionLocal: orm.session.sessionmaker = sessionmaker(bind=engine)
 
 ---
 
-## 5-2. ORM 모델 정의
+## 5-2. 클래스(테이블) 생성하기
 
+
+**ORM 모델 정의하기 (테이블 스키마 정의)**
 ```python
 
 # ------------------ ORM 모델 정의 ------------------
@@ -689,9 +714,8 @@ class User(Base):
 
 <br>
 
----
 
-## 5-3. 테이블 생성
+**테이블 생성**
 
 ```python
 # ------------------ 테이블 생성------------------
@@ -708,7 +732,7 @@ def create_tables() -> None:
 
 <br>
 
-## 5-4. CREATE - 사용자 생성
+## 5-3. CREATE - 사용자 생성
 
 ```python
 # ------------------ CRUD ------------------
@@ -776,6 +800,8 @@ if __name__ == "__main__":
 
     # 2. CRUD 객체 생성
     user_crud = UserCRUD()
+
+    # 3. 새로운 유저 생성
     new_user: User | None = user_crud.create_user(
         name="jhlee04", email="jhlee04@jhlee04", age=29
     )
@@ -863,3 +889,342 @@ except Exception as e:
     session.rollback()
     return None
 ```
+
+<br>
+
+
+---
+
+## 5-4. READ - 사용자 조회
+
+**`id` 컬럼 값 기반 단일 사용자 조회**
+```python
+def get_user_by_id(self, user_id: int) -> User | None:
+    """ID로 사용자 조회"""
+    print(f"\n🔍 ID로 사용자 조회: {user_id}")
+    # get(): 기본 키로 조회
+    # SELECT * FROM users WHERE id = ?와 동일
+    user: User = self.session.get(User, user_id)
+    if user:
+        print(f"사용자 찾음: {user.to_dict()}")
+    else:
+        print("사용자를 찾을 수 없음!")
+    return user
+```
+
+<br>
+
+`id`가 1인 사용자를 조회해보겠습니다.
+```python
+if __name__ == "__main__":
+    """ORM CRUD 실습"""
+    # ...
+    # 4. 단일 유저 조회 (user_id, READ)
+    user: User = user_crud.get_user_by_id(user_id=1)
+    print(user.to_dict())
+```
+
+<br>
+
+출력 값을 조회해볼게요.
+```shell
+사용자 찾음: {'id': 1, 'name': 'jhlee01', 'email': 'jhlee01@jhlee01', 'age': 29, 'created_at': datetime.datetime(2025, 11, 15, 9, 28, 18)}
+{'id': 1, 'name': 'jhlee01', 'email': 'jhlee01@jhlee01', 'age': 29, 'created_at': datetime.datetime(2025, 11, 15, 9, 28, 18)}
+```  
+`id`가 1번인 사용자 데이터가 조회됩니다.
+
+`to_dict()` 메소드를 사용하여 객체의 정보가 딕셔너리로도 정상적으로 조회되는 것을 볼 수 있어요.
+
+<br>
+
+---
+
+**모든 사용자 조회**
+
+```python
+def get_all_users(self) -> list[User]:
+    """모든 사용자 조회"""
+    print("\n📋 모든 사용자 조회")
+
+    # query(User): User 테이블에 대한 쿼리
+    # order_by(User.id): ORDER BY id
+    # all(): 모든 결과를 리스트로 반환
+    users = self.session.query(User).order_by(User.id).all()
+    print(f"{len(users)} 명의 사용자 찾음.")
+    return users
+```  
+모든 사용자 정보를 `list`로 리턴하도록 작성하였습니다.
+
+<br>
+
+모든 사용자를 조회해봅시다.
+```python
+if __name__ == "__main__":
+    """ORM CRUD 실습"""
+    # ...
+    # 5. 모든 유저 조회
+    users: list = user_crud.get_all_users()
+    print(users)
+```
+
+<br>
+
+```shell
+4 명의 사용자 찾음.
+[<User(id=1, name='jhlee01', email='jhlee01@jhlee01')>, <User(id=9, name='jhlee02', email='jhlee02@jhlee02')>, <User(id=10, name='jhlee03', email='jhlee03@jhlee03')>, <User(id=12, name='jhlee04', email='jhlee04@jhlee04')>]
+```
+
+<br>
+
+---
+
+**이름으로 검색**
+
+```python
+def get_users_by_name(self, name_keyword: str) -> list[User]:
+    """유저 이름으로 조회"""
+    print("\n🔍 이름으로 검색")
+
+    # filter(): WHERE 절
+    # like(): SQL의 LIKE 연산자
+    users = (
+        self.session.query(User)
+        .filter(User.name.like(f"%{name_keyword}%"))
+        .order_by(User.name)
+    ).all()
+    print(f"키워드: '{name_keyword}' - {len(users)}명의 사용자 찾음.")
+    return users
+```  
+`sessionmaker` 객체가 가지고 있는 `filter` 메소드를 통해서 SQL의 `LIKE` 연산자도 처리할 수 있습니다.
+
+<br>
+
+`jh` 라는 문자열을 포함하는 유저들을 조회해보겠습니다.
+```python
+if __name__ == "__main__":
+    """ORM CRUD 실습"""
+    # ...
+    # 6. 이름으로 검색 (LIKE 연산자)
+    users = user_crud.get_users_by_name(name_keyword="jh")
+```
+
+<br>
+
+```shell
+키워드: jh - 4명의 사용자 찾음.
+[<User(id=1, name='jhlee01', email='jhlee01@jhlee01')>, <User(id=9, name='jhlee02', email='jhlee02@jhlee02')>, <User(id=10, name='jhlee03', email='jhlee03@jhlee03')>, <User(id=12, name='jhlee04', email='jhlee04@jhlee04')>]
+```
+
+<br>
+
+---
+
+### Raw SQL과 비교
+
+```python
+# ---- Raw SQL: 복잡한 문자열 조작
+select_sql = """
+SELECT id, name, email, age, created_at
+FROM users
+WHERE name LIKE ?
+ORDER BY name ASC
+"""
+cursor.execute(select_sql, (f"%{name_keyword}%",))
+rows = cursor.fetchall()
+users = [dict(row) for row in rows]
+
+# ---- ORM: 메소드 체이닝으로 직관적
+users = session.query(User)\
+    .filter(User.name.like(f"%{name_keyword}%"))\
+    .order_by(User.name)\
+    .all()
+```
+
+<br>
+
+---
+
+## 5-5. UPDATE - 사용자 수정
+
+**`id` 값을 기반으로 사용자 정보를 수정할 때!**
+
+```python
+def update_user(
+    self, user_id: int, name: str = None, email: str = None, age: int = None
+) -> None | User:
+    """
+    사용자 정보 수정
+
+    ORM 방식:
+    1. 객체 조회
+    2. 객체의 속성 수정
+    3. commit()으로 변경사항 저장
+    """
+
+    print(f"\n ✏️ 사용자 수정: ID: {user_id}")
+
+    # 1. 사용자 조회
+    user: User = self.session.get(User, user_id)
+    if not user:
+        print(f"해당 ID({user_id})의 사용자가 없습니다")
+        return None
+
+    # 수정 전의 사용자 정보 출력
+    print(f"    수정 전: {user.to_dict()}")
+
+    # 2. 속성 수정
+    # 객체의 속성을 직접 수정
+    # ORM이 변경사항을 자동으로 추적함.
+    if name is not None:
+        user.name = name
+        print(f"    이름 변경: {user.name}")
+
+    if email is not None:
+        user.email = email
+        print(f"    이메일 변경: {user.email}")
+
+    if age is not None:
+        user.age = age
+        print(f"    나이 변경: {user.age}")
+
+    try:
+        # 3. 변경사항 적용
+        # UPDATE SQL이 자동 생성됨.
+        self.session.commit()
+
+        print(f"✅ 사용자 수정 완료!")
+        print(f"    수정 후: {user.to_dict()}")
+
+        return user
+
+    except Exception as e:
+        self.session.rollback()  # 이전 설정으로 되돌리기
+        print(f"에러: {str(e)}")
+        return None
+```
+
+<br>
+
+`id` 값이 1번인 사용자의 정보를 수정해볼까요?
+```python
+if __name__ == "__main__":
+    """ORM CRUD 실습"""
+    # ...    
+    # 7. 사용자 업데이트
+    update_user: User = user_crud.update_user(user_id=1, name="jhlee_updated_01")
+    read_user: User = user_crud.get_user_by_id(user_id=1)
+```  
+위 코드를 실행하고 `id`가 1번인 유저의 `name` 필드 값이 `jhlee_updated_01`로 변경되어 있으면 성공이네요?
+
+<br>
+
+```shell
+🔍 ID로 사용자 조회: 1
+사용자 찾음: {'id': 1, 'name': 'jhlee_updated_01', 'email': 'jhlee01@jhlee01', 'age': 29, 'created_at': datetime.datetime(2025, 11, 15, 9, 28, 18)}
+```  
+정상적으로 `id`가 1번인 사용자의 `name` 값이 변경되었습니다!
+
+<br>
+
+### Raw SQL과 비교
+
+```python
+# Raw SQL: 복잡한 동적 SQL 생성
+update_fields = []
+update_values = []
+if name is not None:
+    update_fields.append("name = ?")
+    update_values.append(name)
+if email is not None:
+    update_fields.append("email = ?")
+    update_values.append(email)
+update_values.append(user_id)
+update_sql = f"UPDATE users SET {', '.join(update_fields)} WHERE id = ?"
+cursor.execute(update_sql, tuple(update_values))
+connection.commit()
+
+# ORM: 직관적인 속성 수정
+user = session.get(User, user_id)
+if name is not None:
+    user.name = name
+if email is not None:
+    user.email = email
+session.commit()
+```  
+Raw SQL의 경우 직접 쿼리문을 작성하여 실행하다보니 코드가 길어지고 가독성이 상당히 떨어집니다 ...
+
+
+<br>
+
+## 5-6. DELETE - 사용자 삭제
+
+```python
+def delete_user(self, user_id: int) -> bool:
+    """
+    사용자 삭제
+
+    ORM 방식:
+    1. 객체 조회
+    2. session.delete()로 삭제 표시
+    3. commit()으로 실제 삭제
+    """
+
+    print(f"\n🗑️ 사용자 삭제: {user_id}")
+
+    # 1. 사용자 조회
+    user: User = self.session.get(User, user_id)
+    if not user:
+        print(f"해당 ID({user_id})의 사용자가 없습니다!")
+        return False
+
+    # 2. 삭제 표시
+    self.session.delete(user)
+
+    # 3. 실제 삭제
+    # DELETE SQL이 자동 생성되어 실행됨.
+    self.session.commit()
+    return True
+```
+
+<br>
+
+`id`가 1번인 사용자를 삭제해본 후, 실제로 삭제됐는지 조회해봅시다.
+```python
+if __name__ == "__main__":
+    """ORM CRUD 실습"""
+    # ...
+    # 9. 사용자 삭제
+    user_delete: bool = user_crud.delete_user(user_id=1)
+    user_crud.get_user_by_id(user_id=1)  # 실제 삭제되었는지 id 기반 조회
+```  
+
+```shell
+사용자를 찾을 수 없음!
+```  
+`id`가 1번인 사용자가 삭제되어 `사용자를 찾을 수 없음!` 이라는 문구가 출력되네요!
+
+<br>
+
+---
+
+# 마무리하며
+
+지금까지 `Raw SQL`과 `ORM`을 각각 비교하며 실습을 진행해봤습니다.
+
+<br>
+
+확실히 일반적인 CRUD에 있어서는 `ORM`을 사용하는 것이 작업 효율성을 꽤 높일 수 있을 것 같다는 생각이 들었습니다.
+
+<br>
+
+다만 복잡한 쿼리나 성능에 있어서 중요한 로직 등은 Raw SQL과 병행하며 코드를 작성하는 것이 좋아보입니다!
+
+<br>
+
+오늘 배운 ORM 내용을 기반으로 
+
+추후에 간단한 **도서 관리 API** 를 Flask 프레임워크 기반으로 구현해보려고 합니다!
+
+<br>
+
+**다음에 만나요!**
