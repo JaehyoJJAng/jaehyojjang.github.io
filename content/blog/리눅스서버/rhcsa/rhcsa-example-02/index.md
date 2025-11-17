@@ -1056,3 +1056,55 @@ bash trim.sh "Hello World"
 # 출력 값
 Hll Wrld
 ```
+
+---
+
+# 37. MBR 백업파일 생성
+
+**문제 1: ServerA의 `/dev/sda`디스크에 위치한 MBR(Master Boot Record)을** 적절한 명령어를 사용하여서 **백업 파일로 생성하세요.**
+
+- 백업 파일은 `/backup/mbr.img`로 저장해야 하며, 다음 조건을 충족해야 합니다.
+  - 블록 크기 (Block size): 512 byte
+  - 블록 개수 (Number of Blocks): 1
+  - 검증: 백업이 정상적으로 생성되었는지 확인
+
+<br>
+
+**1. 백업 디렉토리 생성**
+
+```shell
+mkdir -p /backup
+```
+
+<br>
+
+**2. MBR 백업 수행**
+
+```shell
+sudo dd if=/dev/sdb of=/backup/mbr.img bs=512 count=1 status=progress
+```
+
+- `if=/dev/sda`: 입력 파일을 지정합니다. MBR이 위치한 첫 번째 하드 디스크 전체를 의미합니다.
+- `of=/backup/mbr.img`: 출력 파일을 지정합니다. MBR 백업이 저장될 위치입니다.
+- `bs=512`: 블록 크기를 MBR의 정확한 크기와 일치하는 512바이트로 설정합니다.
+- `count=1`: MBR 전체를 캡처하기에 충분한 1개의 블록만 복사하며, 디스크의 추가 데이터를 복사하지 않습니다.
+- `status=progress`: 백업 진행 상황을 표시하여, 명령어의 작동 상태를 볼 수 있게 합니다.
+
+<br>
+
+**3. MBR 백업에 대한 보안 권한 설정**
+
+```shell
+sudo chmod 600 /backup/mbr.img
+```  
+왜 `600` 권한을 사용하는가?
+
+- 권한을 `600`으로 설정 시, 소유자(`root`)만이 백업 파일을 읽고 쓸 수 있음.
+
+<br>
+
+**4. 백업 생성 확인**
+
+```shell
+ls -l /backup/mbr.img
+```
