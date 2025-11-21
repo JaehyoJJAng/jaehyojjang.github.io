@@ -4,7 +4,7 @@ date: "2025-11-21"
 description: ""
 section: "ETC"
 category: "etc"
-tags: []
+tags: ["TPLink", "TLSG1008P", "PoE 스위치", "Omada"]
 thumbnailImg: "./thumbnail.webp"
 ---
 
