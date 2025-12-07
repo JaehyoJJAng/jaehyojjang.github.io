@@ -1108,3 +1108,514 @@ sudo chmod 600 /backup/mbr.img
 ```shell
 ls -l /backup/mbr.img
 ```
+
+---
+
+# 38. Autofs 설정 (2)
+
+- [Autofs 설정 (1)](https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/rhcsa/rhcsa-example-01/#10-autofs-%EC%84%A4%EC%A0%95)
+
+<br>
+
+**문제 1: ServerA에서 사용자 Tom과 Sam의 홈 디렉토리를 ServerB로부터 NFS를 통해 자동 마운트되도록 구성하세요.**
+
+ServerB에서 해당 사용자들의 홈 디렉토리는 각각 `/home/tom`, `/home/sam`에 위치하며, 사용자 ID는 `Tom:1010`, `Sam:1020`입니다.
+
+<br>
+
+ServerA에서는 이 디렉토리들이 로컬의 `/home` 디렉토리 아래에 마운트되도록 설정해야 하며, 
+
+읽기/쓰기 권한이 가능해야 하고, 시스템 자원을 효율적으로 사용하며, 
+
+사용자가 자연스럽게 사용할 수 있도록 원활한 마운트가 이루어져야 합니다.
+
+<br>
+
+**1. ServerB를 NFS로 설정하기**
+
+ServerB를 NFS 서버로 구성하는 과정은 일반적으로 RHCSA 범위에 포함되어 있지 않지만, 
+
+실습 환경을 동일하게 구성하기 위해서 다음과 같이 NFS를 설정해보도록 하겠습니다.
+
+<br>
+
+**nfs 관련 패키지 설치 및 서비스 시작**
+
+```shell
+dnf install -y nfs-utils
+systemctl enable --now nfs-server rpcbind
+```
+
+<br>
+
+**방화벽 설정하기**
+
+```shell
+firewall-cmd --permanent --add-service=nfs
+firewall-cmd --permanent --add-service=rpc-bind
+firewall-cmd --permanent --add-service=mountd
+firewall-cmd --reload
+```
+
+<br>
+
+**Tom과 Sam 계정 생성하기 (UID 지정)**
+
+```shell
+useradd -m -s /bin/bash -u 1010
+useradd -m -s /bin/bash -u 1020
+```
+
+- `-m`: 유저가 생성될 때 유저명에 맞는 홈 디렉토리 자동 생성
+- `-s /bin/bash`: 유저 기본 쉘 지정
+- `-u`: 유저 UID 지정
+
+<br>
+
+**NFS 공유 디렉토리 설정**
+
+`/etc/exports` 파일에 다음 내용을 추가하겠습니다.
+```shell
+/home/tom 192.168.219.102(rw,sync,no_root_squash)
+/home/sam 192.168.219.102(rw,sync,no_root_squash)
+```
+
+- `192.168.219.102`: ServerA IP
+- `rw`: 읽기/쓰기 허용
+- `sync`: 데이터가 디스크에 기록된 후 응답
+- `no_root_squash`: ServerA의 root 계정도 root 권한 유지.
+
+<br>
+
+**공유 설정 적용**
+
+```shell
+exportfs -arv
+```
+
+<br>
+
+**공유 내역 확인**
+
+```shell
+# showmount -e ServerB
+$ showmount -e localhost
+
+Export list for localhost:
+/home/sam 192.168.219.102
+/home/tom 192.168.219.102
+```
+
+<br>
+
+**2. ServerA에서 Autofs 구성하여 자동 마운트 설정하기**
+
+ServerA에서 autofs를 사용하면, 
+
+사용자가 디렉토리를 실제로 접근할 때만 NFS 마운트가 이루어져 시스템 자원을 효율적으로 사용할 수 있게 된다.
+
+<br>
+
+**필요한 패키지 설치**
+
+```shell
+dnf install -y nfs-utils autofs
+```
+
+<br>
+
+**ServerA에 사용자 계정 생성**
+
+```shell
+useradd -M -u 1010 tom
+useradd -M -u 1020 sam
+```
+
+- `-M`: 로컬 홈 디렉토리를 생성하지 않는다.
+- -> Tom과 Sam의 홈 디렉토리는 NFS로 가져올 것이므로 서버에 생성할 필요 없음.
+
+> **중요!!**
+>
+> UID(`1010`, `1020`)는 **ServerB와 반드시 동일해야 권한 문제가 발생하지 않는다.**
+
+<br>
+
+**autofs 구성하기**
+
+`/etc/auto.master` 편집
+
+```shell
+vim /etc/auto.master
+
+# 아래와 같이 입력
+/home /etc/auto.home --timeout=60
+```
+
+<br>
+
+`/etc/auto.home` 파일 생성
+```shell
+vim /etc/auto.home
+
+# 아래와 같이 입력
+# * -fstype=nfs,rw,sync ServerB:/home/&
+* -fstype=nfs,rw,sync 192.168.219.199:/home/&
+```
+
+- `192.168.219.199`: ServerB IP
+- `*`: 와일드카드로 어떤 사용자 이름이든 자동 매칭
+- `ServerB:/home/&`: `&`가 자동으로 사용자명(`tom`,`sam`)으로 변환됨.
+- -> 즉 사용자가 `tom`이면 자동으로 -> `ServerB:/home/tom` 마운트
+
+<br>
+
+**autofs 서비스 활성화 및 시작**
+
+```shell
+systemctl restart autofs
+systemctl enable --now autofs
+```
+
+<br>
+
+**동작 테스트**
+
+- ServerA에서 테스트
+
+`tom` 사용자로 전환
+```shell
+$ su - tom
+$ ls -l /home
+$ pwd # /home/tom이 출력되어야 함
+```
+
+---
+
+# 39. podman - apache 컨테이너 생성
+
+**문제 1: 아래 요구사항에 맞춰서 Apache 컨테이너를 생성하세요.**
+
+ServerA에서 사용자 `sam`으로 작업하여 다음 조건을 만족하는 영구적(`persistent`)이고 루트 권한을 사용하지 않는(`rootless`) Apache HTTP 웹 서버 컨테이너를 생성하세요.
+
+<br>
+
+컨테이너 이미지는 `registry.redhat.io` 레지스트리에서 가져오며, 보안성과 효율성 측면의 모범 사례를 준수해야 합니다.
+
+<br>
+
+구성 조건은 다음과 같습니다.
+
+- 컨테이너 태그
+  - `httpd-24`
+- 컨테이너 이름
+  - `httpd`
+- 레지스트리 인증 정보
+  - 사용자 이름: `admin`
+  - 비밀번호: `administrator`
+- 영구 저장소
+  - 호스트의 `~/www-data/` 디렉토리를 컨테이너 내부의 `/var/www/html` 경로에 마운트할 것
+- 초기 웹 콘텐츠
+  - `~/www-data/` 디렉토리에 `index.html` 파일 생성
+  - 파일 내용: `Hello World!`
+- 포트 매핑
+  - 호스트 `8080` -> 컨테이너 `8080`
+- 환경 변수 설정
+  - `HTTPD_USER=test`
+  - `HTTPD_PASSWORD=test`
+- systemd 관리
+  - `systemd`를 사용하여 컨테이너가 지속적으로 동작하고, 자동으로 시작하도록 구성할 것.
+
+<br>
+
+
+**1. 컨테이너 도구 설치 확인**
+
+컨테이너를 관리하기 위해 필요한 도구들이 설치되어 있는지 확인합시다.
+```shell
+dnf install -y container-tools
+```
+
+<br>
+
+**2. `sam` 사용자 생성**
+
+시스템에 `sam` 사용자가 없는 경우 아래와 같이 게정을 생성하고 비밀번호를 설정합니다.  
+```shell
+useradd -m -s /bin/bash sam
+passwd sam
+```
+
+<br>
+
+**3. sam 사용자 전환**
+
+컨테이너 설정 작업은 `sam` 사용자로 진행해야 합니다.
+```shell
+ssh sam@localhost
+```
+
+<br>
+
+**4. 이미지 레지스트리 로그인**
+
+제공된 계정 정보로 Red Hat 레지스트리에 인증합니다.  
+(실습 환경의 경우 Red Hat 레지스트리 인증에 어려움이 있으므로, Docker hub 레지스트리로 대체합니다.)
+```shell
+podman login https://registry.hub.docker.com
+Username: admin
+Password: administrator
+```
+
+<br>
+
+**5. Apache HTTP 이미지 다운로드**
+
+먼저 `apache` 관련 컨테이너 이미지를 검색해봅니다.
+```shell
+$ podman search httpd
+NAME                                                                DESCRIPTION
+registry.redhat.io/ubi8/httpd-24                                    Platform for running Apache httpd 2.4 or bui...
+registry.redhat.io/rhel9/httpd-24                                   Platform for running Apache httpd 2.4 or bui...
+registry.redhat.io/ubi9/httpd-24                                    Platform for running Apache httpd 2.4 or bui...
+```  
+요구사항대로 라면 `registry.redhat.io/rhel9/httpd-24` 요 이미지를 다운로드해야 합니다.
+
+<br>
+
+그러나 저는 `registry.redhat.com`가 아닌 `registry.docker.hub`로 로그인하였으므로 도커 허브 이미지를 찾아봐야 합니다.
+```shell
+docker.io/library/httpd                                             The Apache HTTP Server Project
+```  
+요 이미지로 다운로드 해보겠습니다.
+
+<br>
+
+
+`docker.io/library/httpd` 이미지를 도커 레지스트리에서 가져옵시다.  
+
+**(실제 시험환경에서는 요구사항에 맞는 레지스트리에서 컨테이너 이미지를 가져와야 합니다!)**
+
+```shell
+podman pull docker.io/library/httpd
+```
+
+<br>
+
+**6. 이미지에 로컬 태그를 추가합니다.**
+
+이미지를 보다 쉽게 사용하기 위해 로컬에서 간단한 태그를 붙입니다.
+```shell
+podman tag docker.io/library/httpd:latest httpd-24
+```
+
+<br>
+
+**7. 영구 저장용 디렉토리 생성**
+
+컨테이너에서 사용할 웹 콘텐츠를 저장할 디렉토리를 생성합니다.
+```shell
+mkdir ~/www-data
+```
+
+<br>
+
+**8. 초기 웹 페이지 생성**
+
+기본 제공될 `index.html` 파일을 생성합시다.
+```shell
+echo "<h1>Hello World!</h1>" > ~/www-data/index.html
+```
+
+<br>
+
+**9. 컨테이너 실행**
+
+환경 변수, 포트 매핑, 볼륨 마운트(`:Z` 포함) 등 조건에 맞춰 컨테이너를 생성해봅시다.
+```shell
+podman run -d -it \
+--name httpd \
+-p 8080:8080 \
+-v ~/www-data:/var/www/html:Z \
+-e HTTPD_USER=test -e HTTPD_PASSWORD=test \
+localhost/httpd-24
+```  
+
+- `-p 127.0.0.1:8080:8080`
+  - → 컨테이너의 8080 포트를 localhost로만 제한하여 바인딩함.
+  - 외부 접근 차단 → 보안 강화.
+- 만약 외부에서 접근 가능하게 하고 싶다면 127.0.0.1을 제거한다.
+  - 예: -p 8080:8080
+
+
+<br>
+
+위 명령을 실행하여 컨테이너를 실행하고 상태도 확인해봅니다.
+```shell
+$ podman ps
+
+CONTAINER ID  IMAGE                      COMMAND           CREATED             STATUS             PORTS                   NAMES
+e157472ae4df  localhost/httpd-24:latest  httpd-foreground  About a minute ago  Up About a minute  0.0.0.0:8080->8080/tcp  httpd
+```
+
+<br>
+
+**10. systemd 유닛 파일 생성**
+
+컨테이너를 systemd로 관리하기 위해 unit 파일을 자동으로 생성해줍시다.
+```shell
+$ podman generate systemd -f -n httpd --new
+
+/root/www-data/container-httpd.service
+```
+
+<br>
+
+**11. Lingering 활성화 (선택)**
+
+`sam` 사용자가 로그아웃해도 서비스가 계속 실행되도록 하려면 `lingering`을 활성화합니다.
+```shell
+loginctl enable-linger sam
+
+# 활성 상태 확인
+loginctl show-user sam
+```
+
+<br>
+
+**12. systemd로 컨테이너 확인**
+
+systemd를 통해 컨테이너가 자동으로 실행되도록 설정합니다.
+```shell
+systemctl --user enable --now /root/www-data/container-httpd.service
+```
+
+<br>
+
+**13. 컨테이너 상태 확인**
+
+```shell
+systemctl --user status container-httpd.service
+```
+
+<br>
+
+**14. `curl` 명령으로 웹 페이지가 정상 로드되는지 확인합니다.**
+
+```shell
+curl http://localhost:8080
+```
+
+<br>
+
+
+# 40. 아파치 웹 서버 콘텐츠 제공 오류
+
+-> **해당 실습은 실습 서버에 아파치(`httpd`)가 동작하고 있다는 가정하에 진행합니다.**
+
+<br>
+
+**문제 1: 아래 요구사항을 참조하여 현재 아파치 웹 서버가 정상적으로 콘텐츠를 제공하지 못하는 원인을 해결하세요.**
+
+<br>
+
+- **웹 서버 기능 정상화**
+  - `/var/www/html` 디렉토리에 있는 모든 HTML 파일들이 정상적으로 서비스되어야 합니다.
+- **비표준 포트 사용**
+  - 웹 서버는 `8888`번 포트에서 동작합니다.
+- **자동 시작 구성**
+  - 시스템 부팅 시 웹 서버가 자동으로 시작되도록 구성해야 합니다.
+
+<br>
+
+**1. 점검 리스트**
+
+**서비스 상태 확인**
+
+```shell
+sudo systemctl status httpd
+```  
+웹 서버가 실행 중인지 확인해야 합니다.
+
+
+<br>
+
+**오류 로그 확인**
+
+```shell
+less /var/log/httpd/error.log
+```  
+오류 로그를 통해 파일 접근에 문제, 설정 오류 등 웹 서버 기능에 영향을 주는 원인이 있는지 파악해야 합니다.
+
+<br>
+
+**SELinux 보안 컨텍스트 확인**
+
+```shell
+ls -Z /var/www/html/*
+```  
+`/var/www/html` 안의 파일들이 정상적으로 서비스되려면 SELinux 컨텍스트가 `httpd_sys_content_t`여야 합니다.  
+
+잘못되어 있으면 apache에서 접근을 못해요.
+
+<br>
+
+**포트 리스닝 상태 확인**
+
+```shell
+ss -nltpu | grep -E httpd|8888
+```  
+웹 서버가 실제로 포트 `8888`에서 리스닝 중인지 확인합니다.
+
+<br>
+
+**방화벽 설정 확인**
+
+```shell
+firewall-cmd --list-all
+```  
+방화벽에서 8888 접속을 막고있지 않은지 확인합니다.
+
+<br>
+
+
+**2. 문제 검증**
+
+**SELinux 보안 컨텍스트 수정 (필요할 경우)**
+
+SELinux 컨텍스트 문제인 경우 다음과 같이 컨텍스트를 변경해줍니다.
+```shell
+semanage fcontext -m -t httpd_sys_content_t "/var/www/html(/.*)?"
+restorecon -R -v /var/www/html
+```  
+`/var/www/html`과 그 내부 파일들에 웹 서버 접근용 SELinux 컨텍스트를 설정하여, Apache가 HTML 파일을 읽을 수 있게 합니다.
+
+<br>
+
+**비표준 포트(8888) 사용을 SELinux에 허용**
+
+SELinux에 포트 8888을 웹 포트로 추가합니다.
+```shell
+semanage port -a -t http_port_t -p tcp 8888
+```  
+Apache는 기본적으로 80,443만 허용되어 있습니다.  
+
+따라서 8888번 같은 비표준 포트를 사용하려면 SELinux에 추가해줘야 해요.
+
+<br>
+
+**포트 충돌 여부 검증**
+
+```shell
+ss -nltpu | grep 8888
+```  
+다른 서비스가 8888 포트를 점유하고 있지는 않은지 확인합니다.
+
+<br>
+
+**방화벽 8888 포트 허용**
+
+```shell
+firewall-cmd --permanent --add-port=8888/tcp
+firewall-cmd --reload
+```  
+외부 클라이언트가 port 8888로 접근할 수 있도록 방화벽에서 허용합니다.
