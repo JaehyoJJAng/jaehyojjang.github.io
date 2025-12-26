@@ -4,7 +4,7 @@ date: "2025-12-01"
 description: "트러블슈팅"
 section: "트러블슈팅"
 category: "트러블슈팅"
-tags: ["디스크 불량 섹터", "디스크 깨짐", "smartctl -a]
+tags: ["디스크 불량 섹터", "디스크 깨짐", "smartctl -a"]
 thumbnailImg: "../thumbnail.webp"
 ---
 
