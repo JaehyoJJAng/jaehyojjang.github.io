@@ -213,7 +213,7 @@ sudo reboot
 
 ---
 
-# 27. bash 스크립트
+# 27. 스크립트 작성 (1)
 
 **문제 1: 서버 A에서 다음 작업을 수행하세요.**
 
@@ -877,7 +877,7 @@ sudo rm -rf ~/redis-data
 ---
 
 
-# 36. 쉘 스크립트 작성
+# 36. 스크립트 작성 (2)
 
 **문제 1: 서버 A에서 `/etc/passwd` 파일로부터 사용자 이름과 해당 기본 그룹 이름을 추출하여 명확하게 출력하는 간결하고 효율적인 셸 스크립트를 `/names.sh`라는 이름으로 작성히세요.**
 
@@ -1619,3 +1619,109 @@ firewall-cmd --permanent --add-port=8888/tcp
 firewall-cmd --reload
 ```  
 외부 클라이언트가 port 8888로 접근할 수 있도록 방화벽에서 허용합니다.
+
+<br>
+
+# 41. 스크립트 작성 (3)
+
+**문제 1: ServerA에서 `/home/XSam.sh`라는 이름의 스크립트를 생성하세요. 이 스크립티는 다음 요구사항을 만족해야 합니다.**
+
+- 사용자 `Sam`에게 비밀번호 입력 없이 `sudo` 권한(passwordless sudo)을 부여할 것
+- `/etc/sudoers` 파일을 직접 수정하지 않고, 변경할 수 있는 방법 사용
+- 설정이 정상적으로 동작하는지 검증할 것.
+
+<br>
+
+**1. `/home/XSam.sh` 스크립트를 생성합니다.**
+
+```shell
+vim /home/XSam.sh
+```
+
+<br>
+
+
+**2. 다음 코드를 스크립트에 추가합니다.**
+
+```shell
+#!/usr/bin/bash
+
+USER="sam"
+SUDOERS_FILE="/etc/sudoers.d/$USER"
+echo "$USER ALL=(ALL) NOPASSWD:ALL" > "$SUDOERS_FILE"
+
+sudo -u "$USER" sudo -n true 2>/dev/null
+if [ $? -eq 0 ]; then
+        echo "$USER has passwordless sudo privileges"
+else
+        echo "error"
+        exit 1
+fi
+```
+
+<br>
+
+**3. 스크립트에 실행 권한 부여 후 실행합니다.**
+
+```shell
+chmod u+x /home/Xsam.sh
+bash /home/Xsam.sh
+```
+
+<br>
+
+다음과 같은 출력이 뜨면 성공입니다.
+```shell
+sam has passwordless sudo privileges
+```
+
+<br>
+
+# 42. tar + bzip2 압축
+
+**문제 1: ServerA에서 `tar`와 `bzip2` 방식을 사용하여 `/usr/local/bin` 디렉토리를 압축 아카이브로 생성하세요.**
+
+- `Git` 디렉토리는 제외하세요.
+- 생성된 압축 파일은
+  - 저장 위치: `/home`
+  - 파일명: `local-bin.tar.bz2`
+- 압축 파일의 내용이 정상인지 검증하세요.
+
+<br>
+
+**1. 압축 아카이브 생성**
+
+```shell
+tar -cvjf /home/local-bin.tar.bz2 --exclude="*/.git/*" /usr/local/bin 
+```
+
+<br>
+
+# 43. 부팅모드 설정
+
+**문제 1: ServerA가 자동으로 `multi-user.target`으로 부팅되도록 설장하세요.**
+
+<br>
+
+**1. 현재 시스템에 설정된 부팅 모드를 확인합니다.**
+```shell
+systemctl get-default
+```
+
+<br>
+
+**2. non-GUI 모드로 부팅 모드를 변경합니다.**
+
+```shell
+systemctl set-default multi-user.target
+```
+
+<br>
+
+참고로 default target link는 다음 경로에서 확인 가능합니다.
+```shell
+$ ll /etc/systemd/system/default.target
+
+lrwxrwxrwx. 1 root root 41  7월 29 09:58 /etc/systemd/system/default.target -> /usr/lib/systemd/system/multi-user.target
+```  
+현재 `multi-user.target`으로 변경되어 있는 걸 볼 수 있네요.
