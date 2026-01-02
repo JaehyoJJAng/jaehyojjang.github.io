@@ -34,76 +34,49 @@ GitLab은 자체 Container Registry 기능을 제공하여 프로젝트별로 Do
 
 docker-compose.yaml
 ```yaml
+version: '3.7'
 services:
   gitlab:
     image: gitlab/gitlab-ce:latest
     container_name: gitlab
     restart: always
-    hostname: '192.168.219.111'
+    hostname: 'gitlab.example.com'
+    ports:
+      - '80:80'       # HTTP
+      - '443:443'     # HTTPS
+      - '22:22'       # SSH
+      - '5050:5050'   # Container Registry
+    volumes:
+      - ./config:/etc/gitlab
+      - ./logs:/var/log/gitlab
+      - ./data:/var/opt/gitlab
     environment:
       GITLAB_OMNIBUS_CONFIG: |
-        external_url 'http://192.168.219.111:7080'
-        registry_external_url 'http://192.168.219.111:5050'
+        external_url 'http://gitlab.example.com'
+        registry_external_url 'http://gitlab.example.com:5050'
+        
+        # (필수) 레지스트리 활성화 설정
         gitlab_rails['registry_enabled'] = true
-        gitlab_rails['registry_host'] = "192.168.219.111"
+        
+        # (권장) Container Registry 호스트 및 포트 설정
+        gitlab_rails['registry_host'] = "gitlab.example.com"
         gitlab_rails['registry_port'] = "5050"
+        
+        # (권장) GitLab 내부에서 레지스트리로 접근 시 사용하는 내부 URL
         gitlab_rails['registry_api_url'] = "http://localhost:5050"
-        gitlab_rails['gitlab_shell_ssh_port'] = 2222
-        gitlab_rails['allow_local_requests_from_web_hooks_and_services'] = true
-      GITLAB_ROOT_EMAIL: "jhlee37@cafe24corp.com"
-      GITLAB_ROOT_PASSWORD: "#nfm#lfm1"
-    ports:
-      - '7080:80'
-      - "5050:5050"
-      - '2222:22'
-    volumes:
-      - type: volume
-        source: gitlab-config
-        target: /etc/gitlab
-      - type: volume
-        source: gitlab-logs
-        target: /var/log/gitlab
-      - type: volume
-        source: gitlab-data
-        target: /var/opt/gitlab
-    shm_size: '256m'
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m"
-        max-file: "3"
 
-volumes:
-  gitlab-config: {}
-  gitlab-logs: {}
-  gitlab-data: {}
+        # (HTTPS를 사용할 경우)
+        # registry_nginx['ssl_certificate'] = "/etc/gitlab/ssl/gitlab.example.com.crt"
+        # registry_nginx['ssl_certificate_key'] = "/etc/gitlab/ssl/gitlab.example.com.key"
+        # registry_nginx['listen_https'] = true
+        # registry_nginx['listen_port'] = 5050
+        
+        # 추가로 HTTPS 설정 시 gitlab.rb(또는 여기)에서 설정 필요
 ```
 
 - registry_external_url은 external_url과 마찬가지로 HTTP/HTTPS 프로토콜과 포트를 포함해야 한다.
 - SSL을 사용할 경우 `registry_external_url 'https://gitlab.example.com:5050'`처럼 변경하고, SSL 인증서를 설정해야 한다.
 - Docker Compose로 볼륨을 마운트해서 `gitlab.rb`를 직접 수정할 수도 있지만, Omnibus 이미지는 일반적으로 `GITLAB_OMNIBUS_CONFIG` 환경 변수로 설정하는 방식을 권장하고 있다.
-
-<br>
-
----
-
-<br>
-
-**참고!**
-
-GitLab은 external_url을 절대 기준으로 내부 URL, clone URL, webhook URL을 생성함
-
-hostname은 컨테이너 내부 hostname일 뿐
-
-둘이 다르면 아래 문제가 발생할 수 있음.
-
-<br>
-
-- Clone URL이 IP로 찍힘
-- OAuth / Webhook / Registry 연동 꼬임
-- HTTPS 적용 시 인증서 불일치
-
----
 
 <br>
 
