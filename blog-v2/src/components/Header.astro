@@ -1,0 +1,41 @@
+---
+import profilePic from "../assets/profile-pic.png"
+
+type Props = {
+  currentPath?: string
+}
+
+const { currentPath = "/" } = Astro.props
+
+const links = [
+  { href: "/", label: "홈" },
+  { href: "/search/", label: "검색" },
+  { href: "/learning-paths/", label: "러닝패스" },
+  { href: "/troubleshooting/", label: "트러블슈팅" },
+  { href: "/categories/", label: "카테고리" },
+  { href: "/tags/", label: "태그" },
+]
+
+const isCurrent = (href: string) => {
+  if (href === "/") return currentPath === "/"
+  return currentPath.startsWith(href)
+}
+---
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="brand" href="/" aria-label="Hyo Labs 홈">
+      <img src={profilePic.src} alt="" width="38" height="38" />
+      <span class="brand-name">Hyo Labs</span>
+    </a>
+    <nav class="nav-links" aria-label="주요 메뉴">
+      {
+        links.map((link) => (
+          <a href={link.href} aria-current={isCurrent(link.href) ? "page" : undefined}>
+            {link.label}
+          </a>
+        ))
+      }
+    </nav>
+  </div>
+</header>

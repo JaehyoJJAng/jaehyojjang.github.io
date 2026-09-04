@@ -1,0 +1,27 @@
+---
+import BaseLayout from "@layouts/BaseLayout.astro"
+import { learningPaths } from "@data/learning-paths"
+---
+
+<BaseLayout title="러닝패스" description="연관 글을 학습 순서로 묶어 탐색합니다.">
+  <section>
+    <h1 class="page-title">러닝패스</h1>
+    <p class="page-description">카테고리보다 넓은 학습 흐름으로 글을 이어봅니다.</p>
+  </section>
+
+  <section class="section-block">
+    <div class="index-grid">
+      {
+        learningPaths.map((path) => (
+          <a class="post-card" href={`/learning-paths/${path.id}/`}>
+            <article>
+              <h3>{path.title}</h3>
+              <p>{path.description}</p>
+            </article>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>
+

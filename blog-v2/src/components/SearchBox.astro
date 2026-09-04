@@ -1,0 +1,86 @@
+<div class="search-box" data-pagefind-ignore>
+  <input
+    class="search-input"
+    type="search"
+    placeholder="에러 메시지, 명령어, 패키지명으로 검색"
+    autocomplete="off"
+    data-search-input
+  />
+  <div class="meta-row" data-search-status>검색어를 입력하세요.</div>
+  <div class="post-list" data-search-results></div>
+</div>
+
+<script is:inline>
+  const input = document.querySelector("[data-search-input]")
+  const status = document.querySelector("[data-search-status]")
+  const results = document.querySelector("[data-search-results]")
+  let pagefindModule
+  let lastQuery = ""
+
+  const escapeHtml = (value) =>
+    String(value)
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#039;")
+
+  const loadPagefind = async () => {
+    if (!pagefindModule) {
+      pagefindModule = import("/pagefind/pagefind.js")
+        .then((module) => {
+          module.init()
+          return module
+        })
+        .catch(() => null)
+    }
+
+    return pagefindModule
+  }
+
+  const renderResults = async (query) => {
+    const trimmed = query.trim()
+    lastQuery = trimmed
+
+    if (!trimmed) {
+      status.textContent = "검색어를 입력하세요."
+      results.innerHTML = ""
+      return
+    }
+
+    status.textContent = "검색 중..."
+
+    const pagefind = await loadPagefind()
+    if (!pagefind) {
+      status.textContent = "정적 빌드 후 Pagefind 인덱스가 생성되면 검색할 수 있습니다."
+      return
+    }
+
+    const response = await pagefind.search(trimmed)
+    if (trimmed !== lastQuery) return
+
+    const loaded = await Promise.all(response.results.slice(0, 20).map((result) => result.data()))
+
+    status.textContent = `${response.results.length}개 결과`
+    results.innerHTML = loaded
+      .map((item) => {
+        const title = escapeHtml(item.meta?.title || item.url)
+        const excerpt = item.excerpt || ""
+
+        return `
+          <a class="post-card" href="${item.url}">
+            <article>
+              <h3>${title}</h3>
+              <p>${excerpt}</p>
+            </article>
+          </a>
+        `
+      })
+      .join("")
+  }
+
+  input?.addEventListener("input", (event) => {
+    renderResults(event.target.value)
+  })
+</script>
+

@@ -1,0 +1,27 @@
+---
+import BaseLayout from "@layouts/BaseLayout.astro"
+import { collectionUrl, getPosts, getTags } from "@lib/posts"
+
+const tags = getTags(await getPosts())
+---
+
+<BaseLayout title="태그" description="태그별 게시글을 탐색합니다.">
+  <section>
+    <h1 class="page-title">태그</h1>
+    <p class="page-description">에러, 제품, 명령어, 기술 키워드를 기준으로 글을 찾습니다.</p>
+  </section>
+
+  <section class="section-block">
+    <div class="index-grid">
+      {
+        tags.map((tag) => (
+          <a class="index-link" href={collectionUrl("tags", tag.value)}>
+            <span>#{tag.value}</span>
+            <span>{tag.count}</span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>
+

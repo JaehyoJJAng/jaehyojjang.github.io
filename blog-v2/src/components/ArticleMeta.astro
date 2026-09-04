@@ -1,0 +1,96 @@
+---
+import {
+  collectionUrl,
+  estimateReadingMinutes,
+  formatDate,
+  isOldPost,
+  SITE,
+  type BlogPost,
+} from "@lib/posts"
+
+type Props = {
+  post: BlogPost
+}
+
+const { post } = Astro.props
+const oldPost = isOldPost(post)
+const minutes = estimateReadingMinutes(post)
+---
+
+<div class="article-meta" data-pagefind-ignore>
+  <div>
+    <strong>작성자</strong>
+    <span>{SITE.author}</span>
+  </div>
+  <div>
+    <strong>게시일</strong>
+    <time datetime={post.data.date.toISOString()}>{formatDate(post.data.date)}</time>
+  </div>
+  {
+    post.data.updatedDate && (
+      <div>
+        <strong>수정일</strong>
+        <time datetime={post.data.updatedDate.toISOString()}>{formatDate(post.data.updatedDate)}</time>
+      </div>
+    )
+  }
+  {
+    post.data.verifiedDate && (
+      <div>
+        <strong>검증일</strong>
+        <time datetime={post.data.verifiedDate.toISOString()}>{formatDate(post.data.verifiedDate)}</time>
+      </div>
+    )
+  }
+  <div>
+    <strong>분류</strong>
+    <a href={collectionUrl("sections", post.data.section)}>{post.data.section}</a>
+    <span> / </span>
+    <a href={collectionUrl("categories", post.data.category)}>{post.data.category}</a>
+  </div>
+  <div>
+    <strong>읽는 시간</strong>
+    <span>{post.data.duration || `${minutes}분`}</span>
+  </div>
+  {
+    post.data.difficulty && (
+      <div>
+        <strong>난이도</strong>
+        <span>{post.data.difficulty}</span>
+      </div>
+    )
+  }
+  {
+    post.data.environment.length > 0 && (
+      <div>
+        <strong>환경</strong>
+        <span>{post.data.environment.join(", ")}</span>
+      </div>
+    )
+  }
+  {
+    post.data.tags.length > 0 && (
+      <div>
+        <strong>태그</strong>
+        <span>
+          {post.data.tags.map((tag, index) => (
+            <>
+              <a href={collectionUrl("tags", tag)}>#{tag}</a>
+              {index < post.data.tags.length - 1 ? " " : ""}
+            </>
+          ))}
+        </span>
+      </div>
+    )
+  }
+</div>
+
+{
+  oldPost && (
+    <aside class="article-alert" data-pagefind-ignore>
+      이 글은 마지막 게시 또는 검증 시점으로부터 2년 이상 지났습니다. 최신 OS, 패키지,
+      클라우드 환경에서는 명령이나 동작이 달라졌을 수 있습니다.
+    </aside>
+  )
+}
+

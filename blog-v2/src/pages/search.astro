@@ -1,0 +1,16 @@
+---
+import SearchBox from "@components/SearchBox.astro"
+import BaseLayout from "@layouts/BaseLayout.astro"
+---
+
+<BaseLayout title="검색" description="본문, 제목, 명령어, 에러 메시지를 검색합니다.">
+  <section>
+    <h1 class="page-title">검색</h1>
+    <p class="page-description">빌드 후 생성되는 Pagefind 인덱스로 정적 전체 검색을 제공합니다.</p>
+  </section>
+
+  <section class="section-block">
+    <SearchBox />
+  </section>
+</BaseLayout>
+

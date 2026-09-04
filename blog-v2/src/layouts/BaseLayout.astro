@@ -1,0 +1,83 @@
+---
+import Header from "@components/Header.astro"
+import { SITE } from "@lib/posts"
+import "@styles/global.css"
+
+type Props = {
+  title?: string
+  description?: string
+  currentPath?: string
+}
+
+const {
+  title = SITE.title,
+  description = SITE.description,
+  currentPath = Astro.url.pathname,
+} = Astro.props
+
+const pageTitle = title === SITE.title ? SITE.title : `${title} | ${SITE.title}`
+const canonical = new URL(Astro.url.pathname, SITE.url).toString()
+---
+
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.title} RSS`} href="/rss.xml" />
+    <meta property="og:title" content={pageTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta name="twitter:card" content="summary" />
+  </head>
+  <body>
+    <Header currentPath={currentPath} />
+    <main class="page-shell">
+      <slot />
+    </main>
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <span>{SITE.title}</span>
+        <span> · </span>
+        <a href="/rss.xml">RSS</a>
+      </div>
+    </footer>
+    <script is:inline>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script>
+  </body>
+</html>
+

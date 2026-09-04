@@ -1,0 +1,39 @@
+---
+import PostCard from "@components/PostCard.astro"
+import BaseLayout from "@layouts/BaseLayout.astro"
+import { learningPaths, type LearningPath } from "@data/learning-paths"
+import { getPosts, matchesLearningPath, type BlogPost } from "@lib/posts"
+
+type Props = {
+  path: LearningPath
+  posts: BlogPost[]
+}
+
+export async function getStaticPaths() {
+  const posts = await getPosts()
+
+  return learningPaths.map((path) => ({
+    params: { id: path.id },
+    props: {
+      path,
+      posts: posts.filter((post) => matchesLearningPath(post, path)),
+    },
+  }))
+}
+
+const { path, posts } = Astro.props
+---
+
+<BaseLayout title={path.title} description={path.description}>
+  <section>
+    <h1 class="page-title">{path.title}</h1>
+    <p class="page-description">{path.description}</p>
+  </section>
+
+  <section class="section-block">
+    <div class="post-list">
+      {posts.map((post) => <PostCard post={post} />)}
+    </div>
+  </section>
+</BaseLayout>
+

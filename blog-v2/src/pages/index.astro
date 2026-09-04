@@ -1,0 +1,78 @@
+---
+import PostCard from "@components/PostCard.astro"
+import BaseLayout from "@layouts/BaseLayout.astro"
+import { collectionUrl, getCategories, getPosts, getSections, getTags, SITE } from "@lib/posts"
+
+const posts = await getPosts()
+const sections = getSections(posts)
+const categories = getCategories(posts)
+const tags = getTags(posts)
+const latestPosts = posts.slice(0, 8)
+const troubleshootingPosts = posts
+  .filter((post) => post.data.section === "트러블슈팅" || post.data.category === "트러블슈팅")
+  .slice(0, 5)
+---
+
+<BaseLayout title={SITE.title} description={SITE.description}>
+  <div class="home-grid">
+    <section class="hero-panel">
+      <h1 class="page-title">Hyo Labs</h1>
+      <p class="page-description">
+        인프라 운영 중 마주친 문제, 실습 기록, 자동화 스크립트, 네트워크/컨테이너/Kubernetes
+        내용을 빠르게 다시 찾기 위한 기술 블로그입니다.
+      </p>
+      <div class="quick-stats" data-pagefind-ignore>
+        <div class="stat">
+          <strong>{posts.length}</strong>
+          <span>게시글</span>
+        </div>
+        <div class="stat">
+          <strong>{categories.length}</strong>
+          <span>카테고리</span>
+        </div>
+        <div class="stat">
+          <strong>{tags.length}</strong>
+          <span>태그</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="section-block" data-pagefind-ignore>
+      <div class="section-heading">
+        <h2>섹션</h2>
+        <a href="/sections/">전체</a>
+      </div>
+      <div class="index-grid">
+        {
+          sections.map((section) => (
+            <a class="index-link" href={collectionUrl("sections", section.value)}>
+              <span>{section.value}</span>
+              <span>{section.count}</span>
+            </a>
+          ))
+        }
+      </div>
+    </aside>
+  </div>
+
+  <section class="section-block">
+    <div class="section-heading">
+      <h2>최근 글</h2>
+      <a href="/search/">검색</a>
+    </div>
+    <div class="post-list">
+      {latestPosts.map((post) => <PostCard post={post} />)}
+    </div>
+  </section>
+
+  <section class="section-block">
+    <div class="section-heading">
+      <h2>최근 트러블슈팅</h2>
+      <a href="/troubleshooting/">전체</a>
+    </div>
+    <div class="post-list">
+      {troubleshootingPosts.map((post) => <PostCard post={post} />)}
+    </div>
+  </section>
+</BaseLayout>
+

@@ -1,0 +1,57 @@
+---
+type Heading = {
+  depth: number
+  slug: string
+  text: string
+}
+
+type Props = {
+  headings: Heading[]
+}
+
+const { headings } = Astro.props
+const items = headings.filter((heading) => heading.depth >= 2 && heading.depth <= 3)
+---
+
+{
+  items.length > 0 && (
+    <nav class="toc" aria-label="글 목차" data-pagefind-ignore>
+      <p class="toc-title">목차</p>
+      {items.map((heading) => (
+        <a href={`#${heading.slug}`} data-depth={String(heading.depth)}>
+          {heading.text}
+        </a>
+      ))}
+    </nav>
+  )
+}
+
+<script is:inline>
+  document.addEventListener("DOMContentLoaded", () => {
+    const tocLinks = Array.from(document.querySelectorAll(".toc a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+
+    if (tocLinks.length === 0 || headings.length === 0) return
+
+    const byId = new Map(tocLinks.map((link) => [link.getAttribute("href")?.slice(1), link]))
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((entry) => entry.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+
+        if (!visible) return
+
+        for (const link of tocLinks) link.classList.remove("is-active")
+        byId.get(visible.target.id)?.classList.add("is-active")
+      },
+      {
+        rootMargin: "-96px 0px -70% 0px",
+        threshold: 0.01,
+      },
+    )
+
+    for (const heading of headings) observer.observe(heading)
+  })
+</script>
+

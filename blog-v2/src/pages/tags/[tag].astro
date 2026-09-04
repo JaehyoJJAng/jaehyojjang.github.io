@@ -1,0 +1,36 @@
+---
+import PostCard from "@components/PostCard.astro"
+import BaseLayout from "@layouts/BaseLayout.astro"
+import { collectionSlug, getPosts, getTags, type BlogPost } from "@lib/posts"
+
+type Props = {
+  tag: string
+  posts: BlogPost[]
+}
+
+export async function getStaticPaths() {
+  const posts = await getPosts()
+  return getTags(posts).map((tag) => ({
+    params: { tag: collectionSlug(tag.value) },
+    props: {
+      tag: tag.value,
+      posts: posts.filter((post) => post.data.tags.includes(tag.value)),
+    },
+  }))
+}
+
+const { tag, posts } = Astro.props
+---
+
+<BaseLayout title={`#${tag}`} description={`#${tag} 태그 게시글 목록입니다.`}>
+  <section>
+    <h1 class="page-title">#{tag}</h1>
+    <p class="page-description">{posts.length}개 게시글</p>
+  </section>
+
+  <section class="section-block">
+    <div class="post-list">
+      {posts.map((post) => <PostCard post={post} />)}
+    </div>
+  </section>
+</BaseLayout>

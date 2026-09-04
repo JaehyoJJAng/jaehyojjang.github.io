@@ -1,0 +1,84 @@
+---
+import { render } from "astro:content"
+import ArticleMeta from "@components/ArticleMeta.astro"
+import PostCard from "@components/PostCard.astro"
+import Toc from "@components/Toc.astro"
+import BaseLayout from "@layouts/BaseLayout.astro"
+import {
+  getExcerpt,
+  getPosts,
+  getRelatedPosts,
+  postUrl,
+  SITE,
+  toPostSlug,
+  type BlogPost,
+} from "@lib/posts"
+
+type Props = {
+  post: BlogPost
+}
+
+export async function getStaticPaths() {
+  const posts = await getPosts()
+
+  return posts.map((post) => ({
+    params: { slug: toPostSlug(post.id) },
+    props: { post },
+  }))
+}
+
+const { post } = Astro.props
+const { Content, headings } = await render(post)
+const allPosts = await getPosts()
+const relatedPosts = getRelatedPosts(post, allPosts)
+const description = getExcerpt(post, 160)
+const canonical = new URL(postUrl(post), SITE.url).toString()
+const modifiedDate = post.data.updatedDate ?? post.data.verifiedDate ?? post.data.date
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: post.data.title,
+  description,
+  datePublished: post.data.date.toISOString(),
+  dateModified: modifiedDate.toISOString(),
+  author: {
+    "@type": "Person",
+    name: SITE.author,
+  },
+  mainEntityOfPage: canonical,
+}
+---
+
+<BaseLayout title={post.data.title} description={description} currentPath={postUrl(post)}>
+  <article class="article-grid">
+    <div class="article">
+      <header class="article-header">
+        <h1>{post.data.title}</h1>
+        <ArticleMeta post={post} />
+      </header>
+
+      <section class="article-content" data-pagefind-body>
+        <Content />
+      </section>
+    </div>
+
+    <Toc headings={headings} />
+  </article>
+
+  {
+    relatedPosts.length > 0 && (
+      <section class="section-block" data-pagefind-ignore>
+        <div class="section-heading">
+          <h2>관련 글</h2>
+        </div>
+        <div class="post-list">
+          {relatedPosts.map((relatedPost) => (
+            <PostCard post={relatedPost} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+</BaseLayout>

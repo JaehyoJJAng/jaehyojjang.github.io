@@ -1,0 +1,50 @@
+---
+import {
+  collectionUrl,
+  estimateReadingMinutes,
+  formatDate,
+  getExcerpt,
+  postUrl,
+  type BlogPost,
+} from "@lib/posts"
+
+type Props = {
+  post: BlogPost
+  showTags?: boolean
+}
+
+const { post, showTags = true } = Astro.props
+const minutes = estimateReadingMinutes(post)
+const excerpt = getExcerpt(post)
+---
+
+<a class="post-card" href={postUrl(post)} data-pagefind-ignore>
+  <article>
+    <div class="meta-row">
+      <span>{formatDate(post.data.date)}</span>
+      <span>{post.data.section}</span>
+      <span>{minutes}분</span>
+    </div>
+    <h3>{post.data.title}</h3>
+    <p>{excerpt}</p>
+    {
+      showTags && (
+        <div class="tag-row" aria-label="태그">
+          <span>
+            <a class="tag-link" href={collectionUrl("categories", post.data.category)}>
+              {post.data.category}
+            </a>
+          </span>
+          {post.data.tags.slice(0, 4).map((tag) => (
+            <span>
+              <a class="tag-link" href={collectionUrl("tags", tag)}>
+                #{tag}
+              </a>
+            </span>
+          ))}
+        </div>
+      )
+    }
+  </article>
+</a>
+

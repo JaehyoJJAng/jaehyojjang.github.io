@@ -1,0 +1,27 @@
+---
+import BaseLayout from "@layouts/BaseLayout.astro"
+import { collectionUrl, getCategories, getPosts } from "@lib/posts"
+
+const categories = getCategories(await getPosts())
+---
+
+<BaseLayout title="카테고리" description="카테고리별 게시글을 탐색합니다.">
+  <section>
+    <h1 class="page-title">카테고리</h1>
+    <p class="page-description">주제 단위로 정리된 글 목록입니다.</p>
+  </section>
+
+  <section class="section-block">
+    <div class="index-grid">
+      {
+        categories.map((category) => (
+          <a class="index-link" href={collectionUrl("categories", category.value)}>
+            <span>{category.value}</span>
+            <span>{category.count}</span>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>
+

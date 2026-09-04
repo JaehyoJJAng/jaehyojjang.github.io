@@ -1,0 +1,26 @@
+---
+import PostCard from "@components/PostCard.astro"
+import BaseLayout from "@layouts/BaseLayout.astro"
+import { getPosts } from "@lib/posts"
+
+const posts = (await getPosts()).filter(
+  (post) => post.data.section === "트러블슈팅" || post.data.category === "트러블슈팅",
+)
+---
+
+<BaseLayout title="트러블슈팅" description="증상과 키워드 중심으로 장애 해결 기록을 모아봅니다.">
+  <section>
+    <h1 class="page-title">트러블슈팅</h1>
+    <p class="page-description">
+      운영 중 만난 에러, 장애, 설정 문제를 최신순으로 정리합니다. 에러 메시지는 검색 페이지에서
+      함께 찾는 흐름을 기준으로 설계했습니다.
+    </p>
+  </section>
+
+  <section class="section-block">
+    <div class="post-list">
+      {posts.map((post) => <PostCard post={post} />)}
+    </div>
+  </section>
+</BaseLayout>
+
