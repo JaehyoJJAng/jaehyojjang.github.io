@@ -9,7 +9,7 @@ export default defineConfig({
   markdown: {
     syntaxHighlight: "shiki",
     shikiConfig: {
-      theme: "github-light",
+      theme: "css-variables",
       langAlias: {
         conf: "shellscript",
         config: "shellscript",

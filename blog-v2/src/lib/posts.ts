@@ -57,20 +57,30 @@ export function formatDate(date?: Date) {
   }).format(date)
 }
 
-export function getExcerpt(post: BlogPost, limit = 130) {
-  const description = post.data.description?.trim()
-  if (description) return description
-
-  const rawBody = post.body ?? ""
-  const normalized = rawBody
+function normalizeExcerptText(value: string) {
+  return value
     .replace(/```[\s\S]*?```/g, " ")
+    .replace(/~~~[\s\S]*?~~~/g, " ")
     .replace(/!\[[^\]]*]\([^)]*\)/g, " ")
-    .replace(/\[[^\]]+]\([^)]*\)/g, " ")
-    .replace(/[#>*_`|~-]/g, " ")
+    .replace(/\[([^\]]+)]\([^)]*\)/g, "$1")
+    .replace(/<\/?[A-Za-z][^>\n]*(?:>|$)/g, " ")
+    .replace(/&nbsp;/g, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/^[\s#>*+-]+/gm, " ")
+    .replace(/[`*_~|]/g, " ")
     .replace(/\s+/g, " ")
     .trim()
+}
 
-  return normalized.length > limit ? `${normalized.slice(0, limit)}...` : normalized
+export function getExcerpt(post: BlogPost, limit = 130) {
+  const source = post.data.description?.trim() || post.body || ""
+  const normalized = normalizeExcerptText(source)
+
+  return normalized.length > limit ? `${normalized.slice(0, limit).trimEnd()}...` : normalized
 }
 
 export function estimateReadingMinutes(post: BlogPost) {

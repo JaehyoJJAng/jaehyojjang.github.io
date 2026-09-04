@@ -13,15 +13,19 @@ import { learningPaths } from "@data/learning-paths"
     <div class="index-grid">
       {
         learningPaths.map((path) => (
-          <a class="post-card" href={`/learning-paths/${path.id}/`}>
-            <article>
-              <h3>{path.title}</h3>
+          <article class="post-card">
+            <div class="post-card-main">
+              <h3>
+                <a class="post-title-link" href={`/learning-paths/${path.id}/`}>{path.title}</a>
+              </h3>
               <p>{path.description}</p>
-            </article>
-          </a>
+            </div>
+            <div class="post-card-side">
+              <a class="category-pill" href={`/learning-paths/${path.id}/`}>보기</a>
+            </div>
+          </article>
         ))
       }
     </div>
   </section>
 </BaseLayout>
-

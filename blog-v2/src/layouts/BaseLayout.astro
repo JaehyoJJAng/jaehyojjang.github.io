@@ -33,6 +33,22 @@ const canonical = new URL(Astro.url.pathname, SITE.url).toString()
     <meta property="og:type" content="website" />
     <meta property="og:url" content={canonical} />
     <meta name="twitter:card" content="summary" />
+    <script is:inline>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script>
   </head>
   <body>
     <Header currentPath={currentPath} />
@@ -80,4 +96,3 @@ const canonical = new URL(Astro.url.pathname, SITE.url).toString()
     </script>
   </body>
 </html>
-

@@ -68,12 +68,15 @@
         const excerpt = item.excerpt || ""
 
         return `
-          <a class="post-card" href="${item.url}">
-            <article>
-              <h3>${title}</h3>
+          <article class="post-card search-result-card">
+            <div class="post-card-main">
+              <h3><a class="post-title-link" href="${item.url}">${title}</a></h3>
               <p>${excerpt}</p>
-            </article>
-          </a>
+            </div>
+            <div class="post-card-side">
+              <a class="category-pill" href="${item.url}">열기</a>
+            </div>
+          </article>
         `
       })
       .join("")
@@ -83,4 +86,3 @@
     renderResults(event.target.value)
   })
 </script>
-
