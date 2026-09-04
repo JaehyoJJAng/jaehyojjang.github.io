@@ -1,0 +1,43 @@
+## Created with gatsby-plugin-netlify
+
+/*
+  X-Frame-Options: DENY
+  X-XSS-Protection: 1; mode=block
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: same-origin
+/17007de1-94ae5c8e645e0a6403cc.js
+  Cache-Control: public, max-age=31536000, immutable
+/commons-b005e0b20fe830632e9f.js
+  Cache-Control: public, max-age=31536000, immutable
+/component---src-pages-search-js-0a63ad59affaa6df812c.js
+  Cache-Control: public, max-age=31536000, immutable
+/styles.ef55cfb84cc56681a6b6.css
+  Cache-Control: public, max-age=31536000, immutable
+/1fb4dab1236ca8b896fe15ac968a03d4e0a4b9c6-06efd63c13b0b6500688.js
+  Cache-Control: public, max-age=31536000, immutable
+/component---src-templates-category-posts-js-e3fc6dc92da85b3382bd.js
+  Cache-Control: public, max-age=31536000, immutable
+/24fa45a6b2ee0570ee75b1903dd1e4fb4eb5715a-f6f27a018a7024186f93.js
+  Cache-Control: public, max-age=31536000, immutable
+/component---src-templates-section-posts-js-6d78a9646758c8025e31.js
+  Cache-Control: public, max-age=31536000, immutable
+/component---src-templates-tag-posts-js-4dde40e1aabb55acde83.js
+  Cache-Control: public, max-age=31536000, immutable
+/component---src-templates-blog-post-js-acca34ae81efbed299f1.js
+  Cache-Control: public, max-age=31536000, immutable
+/component---src-pages-404-js-38ae24645d598623fda6.js
+  Cache-Control: public, max-age=31536000, immutable
+/component---src-pages-index-js-d1aa1ed894acf13b2343.js
+  Cache-Control: public, max-age=31536000, immutable
+/component---src-pages-using-typescript-tsx-978f281fd8ae4984bd41.js
+  Cache-Control: public, max-age=31536000, immutable
+/webpack-runtime-dc48932941679cd87aaf.js
+  Cache-Control: public, max-age=31536000, immutable
+/framework-9f0b756fa087c0b85d40.js
+  Cache-Control: public, max-age=31536000, immutable
+/app-4a25ef91f5cd342acfd2.js
+  Cache-Control: public, max-age=31536000, immutable
+/static/*
+  Cache-Control: public, max-age=31536000, immutable
+/sw.js
+  Cache-Control: no-cache

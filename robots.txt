@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+Sitemap: https://jaehyojjang.dev/sitemap-index.xml
+Host: https://jaehyojjang.dev
