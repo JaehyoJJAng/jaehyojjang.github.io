@@ -1,0 +1,253 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[PySide6] QThread에 대해서 알아보자. | Hyo Labs</title><meta name="description" content="QThread를 사용하는 이유 UI 블로킹 방지: 메인 스레드(주로 UI 스레드)를 차단하는 작업을 QThread로 옮겨 실행하면, UI가 멈추지 않고 계속 반응하도록 처리할 수 있다. Qt의 이벤트 루프와 자연스럽게 연동: QThread를 사용하면 Qt의 이벤트 루프, 시그널/슬롯 시..."><link rel="canonical" href="https://jaehyojjang.dev/language/python/2024-08-19-pyside6-qthread-examples/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[PySide6] QThread에 대해서 알아보자. | Hyo Labs"><meta property="og:description" content="QThread를 사용하는 이유 UI 블로킹 방지: 메인 스레드(주로 UI 스레드)를 차단하는 작업을 QThread로 옮겨 실행하면, UI가 멈추지 않고 계속 반응하도록 처리할 수 있다. Qt의 이벤트 루프와 자연스럽게 연동: QThread를 사용하면 Qt의 이벤트 루프, 시그널/슬롯 시..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/language/python/2024-08-19-pyside6-qthread-examples/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[PySide6] QThread에 대해서 알아보자.</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2024-08-19T00:00:00.000Z">2024. 08. 19.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/Python/">Python</a></div><div><strong>읽는 시간</strong><span>2분</span></div><div><strong>태그</strong><span><a href="/tags/Python/">#Python</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2024년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">2개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#코드-설명" data-depth="2">코드 설명</a><a href="#slottype" data-depth="2">Slot(Type)</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="qthread를-사용하는-이유">QThread를 사용하는 이유</h1>
+<ul>
+<li>UI 블로킹 방지: 메인 스레드(주로 UI 스레드)를 차단하는 작업을 QThread로 옮겨 실행하면, <strong>UI가 멈추지 않고 계속 반응하도록 처리할 수 있다.</strong></li>
+<li>Qt의 이벤트 루프와 자연스럽게 연동: QThread를 사용하면 Qt의 이벤트 루프, 시그널/슬롯 시스템을 그대로 활용할 수 있으므로, 스레드 간 통신 구현이 용이하다.</li>
+</ul>
+<br>
+<p>PySide6에서 QThread를 사용하는 이유는 주로 <strong>UI(메인 스레드)</strong> 가 블로킹 되지 않도록하여 애플리케이션의 반응을 유지하고,</p>
+<p>동시에 처리가 비교적 긴 작업(네트웍 통신, 대용량 파일 처리, 복잡한 계산, 크롤링 등)을 백그라운드에서 처리하기 위함이다.</p>
+<br>
+<h1 id="qthread는-언제-사용함">QThread는 언제 사용함?</h1>
+<ul>
+<li>시간이 오래 걸리는 작업이 있는데, 해당 작업을 UI 스레드에서 수행하면 <strong>UI가 멈추는 현상이 발생할 때</strong></li>
+<li>네트워킹(HTTP 요청, 소켓 통신 등), 파일 I/O(대용량 파일 읽기/쓰기), 복잡한 연산 등을 수행해야 할 때</li>
+<li>멀티스레딩을 통해 동시에 여러 작업을 병렬로 처리하여 퍼포먼스를 높이고 싶을 때</li>
+</ul>
+<br>
+<h1 id="간단한-예제로-익숙해지기">간단한 예제로 익숙해지기!</h1>
+<p>아래 예제는 <code>QThread</code>를 상속받은 <code>Worker</code> 클래스를 사용하여,</p>
+<p>1초 간격으로 숫자를 세는 작업을 백그라운드에서 실행하고, 그 진행 상황을 시그널을 통해 UI에 전달하는 코드이다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> sys</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> time</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">from</span><span style="color:var(--astro-code-foreground)"> PySide6</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">QtWidgets </span><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> QApplication</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)"> QWidget</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)"> QVBoxLayout</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)"> QPushButton</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)"> QTextEdit</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">from</span><span style="color:var(--astro-code-foreground)"> PySide6</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">QtCore </span><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> QThread</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)"> Signal</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)"> Slot</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># QThread를 상속받은 Worker 클래스</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">class</span><span style="color:var(--astro-code-token-function)"> Worker</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-function)">QThread</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 스레드에서 발생하는 이벤트(메시지, 진행상황 등)를 전달할 시그널 정의</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    progress </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> Signal</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> run</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        """실제 스레드에서 수행할 작업"""</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        for</span><span style="color:var(--astro-code-foreground)"> i </span><span style="color:var(--astro-code-token-keyword)">in</span><span style="color:var(--astro-code-token-function)"> range</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-constant)">1</span><span style="color:var(--astro-code-token-punctuation)">, </span><span style="color:var(--astro-code-token-constant)">6</span><span style="color:var(--astro-code-token-punctuation)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">            time</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">sleep</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-constant)">1</span><span style="color:var(--astro-code-token-punctuation)">)</span><span style="color:var(--astro-code-token-comment)">  # 1초 대기</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">            # progress 시그널로 현재 카운트 상태를 보냄</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">            self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">progress</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">emit</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-keyword)">f</span><span style="color:var(--astro-code-token-string-expression)">"Count: </span><span style="color:var(--astro-code-token-constant)">{</span><span style="color:var(--astro-code-token-punctuation)">i</span><span style="color:var(--astro-code-token-constant)">}</span><span style="color:var(--astro-code-token-string-expression)">"</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">class</span><span style="color:var(--astro-code-token-function)"> MyWidget</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-function)">QWidget</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> __init__</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">        super</span><span style="color:var(--astro-code-token-punctuation)">().</span><span style="color:var(--astro-code-token-function)">__init__</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">text_edit </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> QTextEdit</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">button </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> QPushButton</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"Start Thread"</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        layout </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> QVBoxLayout</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        layout</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">addWidget</span><span style="color:var(--astro-code-token-punctuation)">(self.text_edit)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        layout</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">addWidget</span><span style="color:var(--astro-code-token-punctuation)">(self.button)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">setLayout</span><span style="color:var(--astro-code-token-punctuation)">(layout)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        # Worker 스레드를 하나 생성</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">thread </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> Worker</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        # Worker 스레드에서 전달하는 progress 시그널을 UI 업데이트 슬롯에 연결</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">thread</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">progress</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">connect</span><span style="color:var(--astro-code-token-punctuation)">(self.handle_progress)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        # 버튼 클릭 시 스레드 시작</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">button</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">clicked</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">connect</span><span style="color:var(--astro-code-token-punctuation)">(self.start_thread)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    @Slot</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> handle_progress</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-token-parameter)"> text</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        """스레드에서 넘어온 시그널에 따라 UI를 갱신하는 슬롯"""</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">text_edit</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">append</span><span style="color:var(--astro-code-token-punctuation)">(text)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> start_thread</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        """스레드를 시작하는 메서드"""</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        if</span><span style="color:var(--astro-code-token-keyword)"> not</span><span style="color:var(--astro-code-foreground)"> self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">thread</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">isRunning</span><span style="color:var(--astro-code-token-punctuation)">():</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">            self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">text_edit</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">append</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"Thread started!"</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">            self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">thread</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">start</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">if</span><span style="color:var(--astro-code-token-constant)"> __name__</span><span style="color:var(--astro-code-token-keyword)"> ==</span><span style="color:var(--astro-code-token-string-expression)"> "__main__"</span><span style="color:var(--astro-code-token-punctuation)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    app </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> QApplication</span><span style="color:var(--astro-code-token-punctuation)">(sys.argv)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    window </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> MyWidget</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    window</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">show</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    sys</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">exit</span><span style="color:var(--astro-code-token-punctuation)">(app.</span><span style="color:var(--astro-code-token-function)">exec</span><span style="color:var(--astro-code-token-punctuation)">())</span></span></code></pre>
+<br>
+<h2 id="코드-설명">코드 설명</h2>
+<p><strong>Worker(QThread)</strong></p>
+<ul>
+<li>QThread를 상속받은 <code>Worker</code> 클래스를 정의하였음.</li>
+<li>progress라는 <code>Signal</code>을 정의하여, 진행 상황(또는 메시지)을 메인 스레드(UI)로 전달할 수 있도록 하였음.</li>
+<li><code>run()</code> 메서드 안에 실제 백그라운드 작업을 구현함.</li>
+</ul>
+<br>
+<p><strong>스레드와 UI의 통신</strong></p>
+<ul>
+<li><code>Worker</code> 스레드에서 반복 작업을 수행하고, 반복마다 <code>progress</code> 시그널을 <code>emit</code> 하고 있다.</li>
+<li>메인 스레드(UI)는 <code>progress</code> 시그널을 받아 <code>handle_progress()</code> 슬롯을 호출하고, 그 결과를 <code>QTextEdit</code>에 표시하도록 하였다.</li>
+</ul>
+<br>
+<h2 id="slottype">Slot(Type)</h2>
+<p><code>@Slot(&lt;type&gt;)</code> 데코레이터에 <code>&lt;type&gt;</code>이 명시되는 이유는,</p>
+<p>이 슬롯 메서드가 특정 타입의 인수를 받을 것임을 Qt에 알려주기 위해서이다.<br>
+(위 예제에서는 <code>str(문자열)</code> 타입의 인수를 받을 것임을 명시하였음.)</p>
+<br>
+<p>Qt의 시그널/슬롯 메커니즘에서는 시그널과 슬롯 간 파라미터의 타입과 개수가 일치해야 올바르게 연결될 수 있다.</p>
+<p>예제에서 <code>progress = Signal(str)</code>로 선언된 시그널이 문자열을 보내기 때문에,</p>
+<p>슬롯 역시 같은 형태(<code>str</code>)의 인자를 받을 수 있도록 데코레이터에 <code>@Slot(str)</code>를 지정해 준거다!</p>
+<br>
+<ul>
+<li><strong>시그널</strong>: <code>progress = Signal(str)</code>
+<ul>
+<li>:문자열 타입(str) 파라미터를 가진 시그널.</li>
+</ul>
+</li>
+<li><strong>슬롯</strong>: <code>@Slot(str)</code>
+<ul>
+<li>:문자열 타입(str) 파라미터를 받을 준비가 된 슬롯.</li>
+</ul>
+</li>
+</ul>
+<br>
+<p>이렇게 타입을 명시하면,</p>
+<p>Qt 내부에서 해당 메서드를 슬롯으로 인식하는 과정(시그널/슬롯 연결 및 호출 과정)이 정확해지고,</p>
+<p>IDE 혹은 Qt 자체도 시그널/슬롯 타입 검증을 좀 더 명확히 할 수 있게 된다.</p>
+<p>정리하자면,</p>
+<p><strong>슬롯에 전달될 인수의 타입을 Qt에 명시하는 것이며, 시그널에서 str 타입의 값을 보낼 때 슬롯이 정확히 그 타입을 받도록 보장하기 위한 장치라고 이해하면 된다.</strong></p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-11-10T00:00:00.000Z">2025. 11. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/language/python/orm-todo/">[Python] ORM 기반 ToDo 프로젝트 만들어보기</a></h3><p>개요 만들 것 단일 테이블( Todo )만 사용함. 기본 CRUD만 집중 배울 것 MySQL 연결 설정 ORM 모델 정의 기본 CRUD 작업 API 개발 및 테스트 과정 실습에 사용될 기술 스택 백엔드: Flask , SQLAlche...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Python/">Python</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Python/">#Python</a><a class="tag-link" href="/tags/ORM/">#ORM</a><a class="tag-link" href="/tags/Object-Relational-Mapping/">#Object-Relational Mapping</a><a class="tag-link" href="/tags/ToDo-프로젝트/">#ToDo 프로젝트</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-01-11T00:00:00.000Z">2025. 01. 11.</time><span>지식 공유</span><span>5분 읽기</span></div><h3><a class="post-title-link" href="/language/python/orm-basic/">[Python] ORM 실습으로 깊게 파헤치기!</a></h3><p>1. ORM이란? 🤔 ORM (Object-Relational Mapping) 의 핵심 개념 ORM은 객체-관계 매핑 의 약자로, 파이썬의 객체와 데이터베이스의 테이블을 자동으로 연결해주는 기술입니다! 매핑 관계 이해하기! Pyth...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Python/">Python</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Python/">#Python</a><a class="tag-link" href="/tags/ORM/">#ORM</a><a class="tag-link" href="/tags/Object-Relational-Mapping/">#Object-Relational Mapping</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-01-10T00:00:00.000Z">2025. 01. 10.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/language/python/2025-01-10-hardware-certification/">[Python] FastAPI와 SQLite를 활용하여 ORM 기반 인증 서버 구현해보기!</a></h3><p>1. 개요 저번주에 요청 받았던 의뢰 작업에 대한 내용을 간단하게 공유해보려고 합니다. 의뢰자분께서는 사내에서 영업부 팀원들이 사용할 수 있는 메일 전송 자동화 프로그램이 필요하다고 하셨어요! 의뢰자님께서 다음과 같은 기능이 필요하다...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Python/">Python</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Python/">#Python</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-11-09T00:00:00.000Z">2024. 11. 09.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/language/python/2024-11-09-logger/">[Python] 파이썬 로깅 (logging)</a></h3><p>logging</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Python/">Python</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Python/">#Python</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[PySide6] QThread에 대해서 알아보자.","description":"QThread를 사용하는 이유 UI 블로킹 방지: 메인 스레드(주로 UI 스레드)를 차단하는 작업을 QThread로 옮겨 실행하면, UI가 멈추지 않고 계속 반응하도록 처리할 수 있다. Qt의 이벤트 루프와 자연스럽게 연동: QThread를 사용하면 Qt의 이벤트 루프, 시그널/슬롯 시...","datePublished":"2024-08-19T00:00:00.000Z","dateModified":"2024-08-19T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/language/python/2024-08-19-pyside6-qthread-examples/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

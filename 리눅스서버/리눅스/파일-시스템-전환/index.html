@@ -1,0 +1,351 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Linux] ext4 -&gt; xfs 파일시스템 전환기 | Hyo Labs</title><meta name="description" content="개요 OS: Rocky Linux 현재: 1번 베이 디스크 = 메인 디스크 → /dev/sda (OS 설치됨, ext4) 2번 베이 디스크 = 백업 디스크 → /dev/sdb (OS 설치됨, ext4) 파티션 구조 (예시, 메인 디스크 /dev/sda 기준): 파티션 마운트 지점 ---..."><link rel="canonical" href="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/%ED%8C%8C%EC%9D%BC-%EC%8B%9C%EC%8A%A4%ED%85%9C-%EC%A0%84%ED%99%98/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Linux] ext4 -> xfs 파일시스템 전환기 | Hyo Labs"><meta property="og:description" content="개요 OS: Rocky Linux 현재: 1번 베이 디스크 = 메인 디스크 → /dev/sda (OS 설치됨, ext4) 2번 베이 디스크 = 백업 디스크 → /dev/sdb (OS 설치됨, ext4) 파티션 구조 (예시, 메인 디스크 /dev/sda 기준): 파티션 마운트 지점 ---..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/%ED%8C%8C%EC%9D%BC-%EC%8B%9C%EC%8A%A4%ED%85%9C-%EC%A0%84%ED%99%98/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Linux] ext4 -&gt; xfs 파일시스템 전환기</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2025-09-10T00:00:00.000Z">2025. 09. 10.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/리눅스/">리눅스</a></div><div><strong>읽는 시간</strong><span>3분</span></div><div><strong>태그</strong><span><a href="/tags/ext4/">#ext4</a> <a href="/tags/xfs/">#xfs</a> <a href="/tags/파일시스템-전환/">#파일시스템 전환</a></span></div></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<ul>
+<li>
+<p>OS: Rocky Linux</p>
+</li>
+<li>
+<p>현재:</p>
+<ul>
+<li>1번 베이 디스크 = 메인 디스크 → <code>/dev/sda</code> (OS 설치됨, ext4)</li>
+<li>2번 베이 디스크 = 백업 디스크 → <code>/dev/sdb</code> (OS 설치됨, ext4)</li>
+</ul>
+</li>
+<li>
+<p>파티션 구조 (예시, 메인 디스크 <code>/dev/sda</code> 기준):</p>
+<table>
+<thead>
+<tr>
+<th>파티션</th>
+<th>마운트 지점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>/dev/sda1</td>
+<td>/boot</td>
+</tr>
+<tr>
+<td>/dev/sda2</td>
+<td>/</td>
+</tr>
+<tr>
+<td>/dev/sda3</td>
+<td>swap</td>
+</tr>
+<tr>
+<td>/dev/sda4</td>
+<td>extended</td>
+</tr>
+<tr>
+<td>/dev/sda5</td>
+<td>/var</td>
+</tr>
+<tr>
+<td>/dev/sda6</td>
+<td>/usr</td>
+</tr>
+<tr>
+<td>/dev/sda7</td>
+<td>/home</td>
+</tr>
+</tbody>
+</table>
+</li>
+<li>
+<p>목표:</p>
+<ul>
+<li>ext4 대신 <strong>xfs</strong>를 사용하도록 다시 구성</li>
+<li>방법:<br>
+한쪽 디스크를 <strong>xfs로 새로 세팅 → 기존 디스크 내용 rsync로 복제 → 그 디스크로 부팅</strong></li>
+</ul>
+</li>
+</ul>
+<br>
+<hr>
+<h1 id="작업-순서-정리">작업 순서 정리</h1>
+<ul>
+<li>디스크/파티션/마운트 상태 확인 (<code>lsblk</code>, <code>fdisk</code>, <code>/etc/fstab</code> 확인)</li>
+<li>부팅된 상태에서, <strong>초기화할 디스크(fdisk로 파티션 재구성)</strong>
+<ul>
+<li>기존 구조와 <strong>동일한 파티션 구조</strong>로 만들기</li>
+</ul>
+</li>
+<li>새 파티션에 <strong>xfs 파일시스템 생성</strong> (swap은 그대로 mkswap)</li>
+<li><code>/disk</code> 아래에 새 디스크 마운트 트리 구성 후, 각각 파티션 마운트</li>
+<li><code>rsync</code>로 현재 시스템(<code>sda</code>)의 데이터를 <code>/disk</code>로 모두 복제 (특정 디렉터리 exclude)</li>
+<li><code>/disk</code> 안의 <code>/etc/fstab</code>, dracut 설정, grub 설정을 <strong>새 디스크 기준으로 수정</strong></li>
+<li><code>chroot</code>로 <code>/disk</code>에 들어가서:
+<ul>
+<li><code>dracut -f</code> 실행 (xfs 드라이버 포함)</li>
+<li><code>grub2-mkconfig</code>, <code>grub2-install</code> 등으로 부팅 설정 완성</li>
+</ul>
+</li>
+<li>서버 종료 → 디스크 자리 다시 교체 → 새 디스크로 부팅 테스트</li>
+<li>정상 부팅 확인 후, 남은 디스크도 같은 방식으로 정리할지 결정</li>
+</ul>
+<br>
+<h1 id="작업-시작">작업 시작</h1>
+<p><strong>1. 현재 디스크 상태 확인</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">lsblk</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">fdisk</span><span style="color:var(--astro-code-token-string)"> -l</span><span style="color:var(--astro-code-token-string)"> /dev/sda</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">fdisk</span><span style="color:var(--astro-code-token-string)"> -l</span></span></code></pre>
+<p>여기서 <code>/dev/sda</code>의 파티션 구조, 마운트 포인트, 파일시스템 타입(<code>ext4</code>) 확인하기.</p>
+<br>
+<p><strong>2. <code>/dev/sdb</code> 파티션 초기화 및 재구성</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">fdisk</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span></code></pre>
+<ul>
+<li>기존 파티션 삭제 (<code>d</code>)</li>
+<li>새 파티션 생성 (<code>n</code>)
+<ul>
+<li><code>/dev/sda</code>와 <strong>동일한 구조</strong>로 맞추기:
+<ul>
+<li>sdb1 : /boot</li>
+<li>sdb2 : /</li>
+<li>sdb3 : swap</li>
+<li>sdb4 : extended</li>
+<li>sdb5 : /var</li>
+<li>sdb6 : /usr</li>
+<li>sdb7 : /home</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>변경 내용 저장 (<code>w</code>)</li>
+</ul>
+<br>
+<p>작업 후 확인하기.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">fdisk</span><span style="color:var(--astro-code-token-string)"> -l</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span></code></pre>
+<br>
+<p><strong>3. XFS 파일시스템 생성</strong></p>
+<p>실무에서는 /<code>boot</code>는 ext4, 나머지(<code>/</code>, <code>/var</code>, <code>/usr</code>, <code>/home</code>)는 xfs로 가는 경우도 많다고 한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mkfs.xfs</span><span style="color:var(--astro-code-token-string)"> /dev/sdb1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mkfs.xfs</span><span style="color:var(--astro-code-token-string)"> /dev/sdb2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mkfs.xfs</span><span style="color:var(--astro-code-token-string)"> /dev/sdb5</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mkfs.xfs</span><span style="color:var(--astro-code-token-string)"> /dev/sdb6</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mkfs.xfs</span><span style="color:var(--astro-code-token-string)"> /dev/sdb7</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mkswap</span><span style="color:var(--astro-code-token-string)"> /dev/sdb3</span></span></code></pre>
+<br>
+<p><strong>4. 새 디스크 마운트 트리 구성</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-string)"> /disk</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> /dev/sdb2</span><span style="color:var(--astro-code-token-string)"> /disk</span><span style="color:var(--astro-code-token-comment)">      # / (root)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-string)"> /disk/{boot,var,usr,home}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> /dev/sdb1</span><span style="color:var(--astro-code-token-string)"> /disk/boot</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> /dev/sdb5</span><span style="color:var(--astro-code-token-string)"> /disk/var</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> /dev/sdb6</span><span style="color:var(--astro-code-token-string)"> /disk/usr</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> /dev/sdb7</span><span style="color:var(--astro-code-token-string)"> /disk/home</span></span></code></pre>
+<br>
+<p><strong>5. <code>rsync</code>로 데이터 복제</strong></p>
+<p>현재 부팅된 디스크(<code>/dev/sda</code>)의 데이터를 <code>/disk</code>(=새 디스크)로 복제한다.</p>
+<p>이 때 <code>/proc</code>, <code>/sys</code>, <code>/dev</code>, <code>/run</code>, <code>/tmp</code>, <code>/mnt</code>, <code>/media</code>, <code>/disk</code> 등은 복제 대상에서 제외</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">rsync</span><span style="color:var(--astro-code-token-string)"> -avh</span><span style="color:var(--astro-code-token-string)"> --exclude</span><span style="color:var(--astro-code-token-string)"> /disk</span><span style="color:var(--astro-code-token-string)"> --exclude</span><span style="color:var(--astro-code-token-string)"> /dev</span><span style="color:var(--astro-code-token-string)"> --exclude</span><span style="color:var(--astro-code-token-string)"> /proc</span><span style="color:var(--astro-code-token-string)"> --exclude</span><span style="color:var(--astro-code-token-string)"> /sys</span><span style="color:var(--astro-code-token-string)"> --exclude</span><span style="color:var(--astro-code-token-string)"> /run</span><span style="color:var(--astro-code-token-string)"> /</span><span style="color:var(--astro-code-token-string)"> /disk</span></span></code></pre>
+<p>복제 후 <code>/disk/etc</code>, <code>/disk/var</code>, <code>/disk/usr</code> 등에 데이터가 잘 들어갔는지 확인.</p>
+<br>
+<p><strong>5. 새 루트(<code>/disk</code>) 설정 수정</strong></p>
+<p><code>/disk/etc/fstab</code> 수정하기</p>
+<p><code>/disk/etc/fstab</code>를 열어서, 기존 <code>ext4</code> -&gt; <code>xfs</code>로 변경 + <strong>UUID도 새 디스크 파티션의 UUID 값으로 변경해줘야 함.</strong></p>
+<br>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 현재 디스크 UUID 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">blkid</span><span style="color:var(--astro-code-token-string)"> /dev/sdb*</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># /disk/etc/fstab 편집</span></span></code></pre>
+<ul>
+<li>기존에 <code>/dev/sda1</code>/UUID가 ext4로 되어 있다면 → xfs로 변경</li>
+<li>장치 이름(<code>/dev/sdaX</code>) 대신 <strong>UUID로 쓰는 걸 권장</strong></li>
+<li>swap도 <code>/dev/sdb3</code> UUID로 수정</li>
+</ul>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 예시</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">UUID</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">...</span><span style="color:var(--astro-code-token-function)">   /</span><span style="color:var(--astro-code-token-string)">      xfs</span><span style="color:var(--astro-code-token-string)">   defaults</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-constant)"> 0</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">UUID</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">...</span><span style="color:var(--astro-code-token-function)">   /boot</span><span style="color:var(--astro-code-token-string)">  xfs</span><span style="color:var(--astro-code-token-string)">   defaults</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-constant)"> 0</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">UUID</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">...</span><span style="color:var(--astro-code-token-function)">   /var</span><span style="color:var(--astro-code-token-string)">   xfs</span><span style="color:var(--astro-code-token-string)">   defaults</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-constant)"> 0</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">UUID</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">...</span><span style="color:var(--astro-code-token-function)">   /usr</span><span style="color:var(--astro-code-token-string)">   xfs</span><span style="color:var(--astro-code-token-string)">   defaults</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-constant)"> 0</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">UUID</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">...</span><span style="color:var(--astro-code-token-function)">   /home</span><span style="color:var(--astro-code-token-string)">  xfs</span><span style="color:var(--astro-code-token-string)">   defaults</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-constant)"> 0</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">UUID</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">...</span><span style="color:var(--astro-code-token-function)">   swap</span><span style="color:var(--astro-code-token-string)">   swap</span><span style="color:var(--astro-code-token-string)">  defaults</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-constant)"> 0</span></span></code></pre>
+<br>
+<p><strong>6. dracut 설정에서 <code>xfs</code> 드라이버 추가하기</strong></p>
+<p>새 환경(<code>/disk</code>) 기준으로 dracut 설정 파일을 하나 만든다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-string)"> -p</span><span style="color:var(--astro-code-token-string)"> /disk/etc/dracut.conf.d</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-keyword)"> &lt;&lt;</span><span style="color:var(--astro-code-foreground)"> 'EOF'</span><span style="color:var(--astro-code-token-keyword)"> &gt;</span><span style="color:var(--astro-code-token-string)"> /disk/etc/dracut.conf.d/xfs.conf</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string-expression)">add_drivers+=" xfs "</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">EOF</span></span></code></pre>
+<br>
+<p><strong>7. chroot로 들어가서 grub + initramfs 재구성</strong></p>
+<p>새 루트로 진입</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> --bind</span><span style="color:var(--astro-code-token-string)"> /dev</span><span style="color:var(--astro-code-token-string)">  /disk/dev</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> --bind</span><span style="color:var(--astro-code-token-string)"> /proc</span><span style="color:var(--astro-code-token-string)"> /disk/proc</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> --bind</span><span style="color:var(--astro-code-token-string)"> /sys</span><span style="color:var(--astro-code-token-string)">  /disk/sys</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">chroot</span><span style="color:var(--astro-code-token-string)"> /disk</span><span style="color:var(--astro-code-token-string)"> /bin/bash</span></span></code></pre>
+<br>
+<p><strong>이 안에서 아래 작업 진행하기</strong></p>
+<p>dracut 재생성 (xfs 포함한 <code>initramfs</code>)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">dracut</span><span style="color:var(--astro-code-token-string)"> -f</span></span></code></pre>
+<p>커널 버전이 여러 개면 각 버전별로 생성됨.</p>
+<br>
+<p>grub 설정파일 재생성</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">grub2-mkconfig</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /boot/grub2/grub.cfg</span></span></code></pre>
+<p>(UEFI 환경이면 보통 <code>/boot/efi/EFI/rocky/grub.cfg</code> 등 경로가 다를 수 있음)</p>
+<br>
+<p>새 디스크에 grub 설치해주기</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">grub2-install</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span></code></pre>
+<p>이 때 새 OS가 얹힌 디스크가 <code>/dev/sdb</code>가 맞는지 재차 확인.</p>
+<br>
+<p><code>sync</code> 해주고 chroot 종료</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sync</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">exit</span></span></code></pre>
+<br>
+<p>bind 마운트 해제해주기</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">umount</span><span style="color:var(--astro-code-token-string)"> /disk/proc</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">umount</span><span style="color:var(--astro-code-token-string)"> /disk/dev</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">umount</span><span style="color:var(--astro-code-token-string)"> /disk/sys</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">umount</span><span style="color:var(--astro-code-token-string)"> /disk/run</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">umount</span><span style="color:var(--astro-code-token-string)"> -R</span><span style="color:var(--astro-code-token-string)"> /disk</span></span></code></pre>
+<br>
+<h1 id="부팅-테스트">부팅 테스트</h1>
+<p>서버 종료 후, 바이오스에서 xfs로 전환된 디스크로 부팅하도록 설정한 후</p>
+<p>정상적으로 부팅되는지 테스트를 진행해보면 된다.</p>
+<p>부팅이 진행됐다면 아래 항목을 체크해보자.</p>
+<ul>
+<li>파일시스템 타입이 <code>xfs</code>로 나오는지</li>
+<li><code>/etc/fstab</code>의 UUID와 실제 <code>blkid</code>가 일치하는지</li>
+</ul>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-12-16T00:00:00.000Z">2025. 12. 16.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ubuntu에서-rocky로-마이그레이션/">[Linux] Ubuntu 24.04 -&gt; Rocky 10 마이그레이션</a></h3><p>개요 기존 홈서버에서 운영 중인 Ubuntu 24.04 서버의 모든 서비스( Docker , Gatsby , 데이터 등등)를 새로운 Rocky 서버로 누락 없이 이관하기 위한 과정을 기록해보려고 합니다. 사전 준비 작업 전에, 양쪽...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-11-10T00:00:00.000Z">2025. 11. 10.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/디스크-복구-이슈/">[Linux] 테스트 서버 디스크 장애 이슈</a></h3><p>개요 OS : Rocky 8.10 디스크 구성 /dev/sda : 메인 디스크 /dev/sdb : 백업 디스크 상황 평소에 서버 로그에 READ sda .... , swap 관련 메시지가 간간히 보였음. 어느 날 I/O 관련 로그가...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-19T00:00:00.000Z">2025. 10. 19.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/linux_gateway/">[Linux] 리눅스 서버를 게이트웨이로 만드는 방법 (iptables)</a></h3><p>개요 &quot;Main 서버는 외부 인터넷 접속이 가능한데, 이 서버에만 연결된 Sub 서버는 왜 인터넷이 안 될까?&quot; apt 업데이트나 curl 명령어가 동작하지 않는 &#39;오프라인 서버&#39;는 개발 및 운영에 큰 불편함을 줍니다. 이 문제를 해...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/iptables/">#iptables</a><a class="tag-link" href="/tags/게이트웨이/">#게이트웨이</a><a class="tag-link" href="/tags/gateway/">#gateway</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-15T00:00:00.000Z">2025. 10. 15.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ssh-keygen/">[Linux] SSH Keygen으로 원격 접속 키 생성하기</a></h3><p>SSH Key 인증? SSH Key 인증은 비대칭 암호화라는 방식을 사용합니다. 한 쌍의 키(Key Pair)를 생성하여 하나는 내가 가지고 있고(개인 키, Private Key), 하나는 서버에 등록(공개 키, Public Key)...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Linux] ext4 -> xfs 파일시스템 전환기","description":"개요 OS: Rocky Linux 현재: 1번 베이 디스크 = 메인 디스크 → /dev/sda (OS 설치됨, ext4) 2번 베이 디스크 = 백업 디스크 → /dev/sdb (OS 설치됨, ext4) 파티션 구조 (예시, 메인 디스크 /dev/sda 기준): 파티션 마운트 지점 ---...","datePublished":"2025-09-10T00:00:00.000Z","dateModified":"2025-09-10T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/%ED%8C%8C%EC%9D%BC-%EC%8B%9C%EC%8A%A4%ED%85%9C-%EC%A0%84%ED%99%98/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

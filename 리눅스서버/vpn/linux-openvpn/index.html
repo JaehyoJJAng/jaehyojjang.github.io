@@ -1,0 +1,793 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Linux] VPN 오픈소스 소프트웨어 OpenVPN으로 VPN 서버 구축하기 | Hyo Labs</title><meta name="description" content="개요 24시간 돌아가는 Proxmox 운영 서버에 eve-ng 네트워크 랩 서버가 동작하고 있다. 이전까지는 네트워크 관련 실습을 하고 싶을 때마다 집에서 데스크탑 또는 노트북으로 lab 서버에 접근을 해서 사용 중이었는데 이번에 장기간 숙소(?) 비슷한 곳에서 생활을 하게 되어, 외부..."><link rel="canonical" href="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/vpn/linux-openvpn/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Linux] VPN 오픈소스 소프트웨어 OpenVPN으로 VPN 서버 구축하기 | Hyo Labs"><meta property="og:description" content="개요 24시간 돌아가는 Proxmox 운영 서버에 eve-ng 네트워크 랩 서버가 동작하고 있다. 이전까지는 네트워크 관련 실습을 하고 싶을 때마다 집에서 데스크탑 또는 노트북으로 lab 서버에 접근을 해서 사용 중이었는데 이번에 장기간 숙소(?) 비슷한 곳에서 생활을 하게 되어, 외부..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/vpn/linux-openvpn/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Linux] VPN 오픈소스 소프트웨어 OpenVPN으로 VPN 서버 구축하기</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2024-12-01T00:00:00.000Z">2024. 12. 01.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/VPN/">VPN</a></div><div><strong>읽는 시간</strong><span>11분</span></div></div></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">20개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#1-ca-서버-구성" data-depth="2">1. CA 서버 구성</a><a href="#1-1-easy-rsa-설치" data-depth="3">1-1. Easy-RSA 설치</a><a href="#1-2-pkipublic-key-infrastructure-준비" data-depth="3">1-2. PKI(Public Key Infrastructure) 준비</a><a href="#1-3-cacertificate-authority-인증-기관-생성" data-depth="3">1-3. CA(Certificate Authority, 인증 기관) 생성</a><a href="#2-vpn-서버-구성" data-depth="2">2. VPN 서버 구성</a><a href="#2-1-openvpn과-easy-rsa-설치" data-depth="3">2-1. OpenVPN과 Easy-RSA 설치</a><a href="#2-2-openvpn을-위한-pki-생성" data-depth="3">2-2. OpenVPN을 위한 PKI 생성</a><a href="#2-3-openvpn-서버-인증서-서명-요청csr-및-개인-키-생성" data-depth="3">2-3. OpenVPN 서버 인증서 서명 요청(CSR) 및 개인 키 생성</a><a href="#2-4-openvpn-서버의-csr에-대한-서명" data-depth="3">2-4. OpenVPN 서버의 CSR에 대한 서명</a><a href="#2-5-openvpn의-cryptographic-material-구성" data-depth="3">2-5. OpenVPN의 Cryptographic material 구성</a><a href="#2-6-클라이언트용-인증서와-키-쌍-생성" data-depth="3">2-6. 클라이언트용 인증서와 키 쌍 생성</a><a href="#2-7-serverconf-파일-생성-및-편집을-통한-openvpn-설정" data-depth="3">2-7. server.conf 파일 생성 및 편집을 통한 OpenVPN 설정</a><a href="#2-8-openvpn-서버의-네트워킹-구성-조정" data-depth="3">2-8. OpenVPN 서버의 네트워킹 구성 조정</a><a href="#2-9-방화벽-설정" data-depth="3">2-9. 방화벽 설정</a><a href="#2-10-openvpn-재시작" data-depth="3">2-10. OpenVPN 재시작</a><a href="#2-11-클라이언트용-ovpn-파일-생성을-위한-구성" data-depth="3">2-11. 클라이언트용 .ovpn 파일 생성을 위한 구성</a><a href="#2-12-클라이언트-구성-파일ovpn-생성" data-depth="3">2-12. 클라이언트 구성 파일(.ovpn) 생성</a><a href="#3-클라이언트맥북에서-openvpn에-접속해보기" data-depth="2">3. 클라이언트(맥북)에서 OpenVPN에 접속해보기</a><a href="#nat-설정-이유" data-depth="2">NAT 설정 이유</a><a href="#1080024" data-depth="2">10.8.0.0/24</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<p>24시간 돌아가는 Proxmox 운영 서버에 eve-ng 네트워크 랩 서버가 동작하고 있다.</p>
+<p>이전까지는 네트워크 관련 실습을 하고 싶을 때마다 집에서 데스크탑 또는 노트북으로 lab 서버에 접근을 해서 사용 중이었는데</p>
+<p>이번에 장기간 숙소(?) 비슷한 곳에서 생활을 하게 되어, 외부에서 eve-ng lab 환경에 접근할 수 있는 end-point 진입점이 필요하게 되었다.</p>
+<p>이를 오픈소스 소프트웨어인 OpenVPN을 사용하여 외부에서 집의 lab 서버로 접근하는 방법을 기록해보려고 한다.</p>
+<br>
+<h1 id="vpn-서비스-아키텍쳐">VPN 서비스 아키텍쳐</h1>
+<p><img src="https://github.com/user-attachments/assets/c3b6192e-8a78-49d0-90bf-624c4a0cc7f6" alt="image"></p>
+<p>위 그림은 OpenVPN으로 구성한 VPN 서비스 구성도이다.</p>
+<p>단순히 나의 상황에 맞게 구축한 것이기에, 꼭 위와 같은 구조로 VPN 서버가 구축될 필요는 없다.</p>
+<p>아래에 내용들을 참고해서 구축하고자 하는 환경에 맞게 재구성하는걸 권장한다.</p>
+<br>
+<br>
+<p><strong>VPN 서버</strong></p>
+<ul>
+<li>VPN 서비스를 구동시킬 서버이다.</li>
+</ul>
+<br>
+<p><strong>CA(Certificate Authority) 서버</strong></p>
+<ul>
+<li>VPN 서버에서 사용할 인증서를 발급할 인증기관 서버이다.</li>
+<li>VPN 서버와 통합하여 운영하여도 상관 없으나, 보안상 분리하는 것을 권장하고 있다.</li>
+</ul>
+<br>
+<p><strong>포트포워딩</strong></p>
+<ul>
+<li>공유기 랜포트 하단에 VPN 서버와 CA 서버가 동시에 존재한다.</li>
+<li>외부에서 공유기 포트포워딩을 통해 VPN 서버로 접근할 수 있다.</li>
+</ul>
+<br>
+<p><strong>인프라용 사설 IP</strong></p>
+<ul>
+<li>이 IP를 통해 내부망에서 해당 서버에 SSH 등을 통해 접근하여 서버 구축 작업을 진행하였다.</li>
+<li>파란색 선으로 표시된 네트워크이다. (해당 네트워크는 인터넷이 가능해야함.)</li>
+</ul>
+<br>
+<p><strong>라우팅 구성</strong></p>
+<ul>
+<li>인프라용 사설 IP 대역과 VPN 서비스를 통해 접근하려고 하는 사설 IP 대역(빨간색 네트워크)이 서로 통신할 수 있도록 라우팅이 구성되어 있어야 한다.</li>
+</ul>
+<br>
+<h1 id="vpn-서비스-구축하기">VPN 서비스 구축하기</h1>
+<h2 id="1-ca-서버-구성">1. CA 서버 구성</h2>
+<h3 id="1-1-easy-rsa-설치">1-1. Easy-RSA 설치</h3>
+<ul>
+<li><a href="https://github.com/OpenVPN/easy-rsa/releases">Easy-RSA Releases</a></li>
+</ul>
+<br>
+<p><code>Easy-RSA</code>는 아래에 언급하게 될 <strong>공개 키 인프라(PKI)</strong> 를 관리하는 데 사용되는 도구이다.</p>
+<p>PKI는 공개 키 암호화 시스템을 구현하는 데 필요한 모든 요소를 포함하는 보안 프레임워크로서, 인증서와 개인 키를 생성하고 관리하는 데 사용된다.</p>
+<br>
+<p>SSH로 <code>CA</code> 서버에 접근하여 root 유저가 아닌 일반 유저로 로그인한 후, <code>Easy-RSA</code>를 설치하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">wget</span><span style="color:var(--astro-code-token-string)"> -O</span><span style="color:var(--astro-code-token-string)"> easy-rsa.tgz</span><span style="color:var(--astro-code-token-string)"> https://github.com/OpenVPN/easy-rsa/releases/download/v3.2.1/EasyRSA-3.2.1.tgz</span></span></code></pre>
+<p>여기서 설치된 <code>easy-rsa</code> 패키지의 버전은 <code>3.2.1</code>이다.</p>
+<br>
+<h3 id="1-2-pkipublic-key-infrastructure-준비">1-2. PKI(Public Key Infrastructure) 준비</h3>
+<p>이번 단계에서는 PKI를 생성한다.</p>
+<p>PKI란 암호화와 디지털 인증을 통해 보안 기능을 제공하는 시스템으로 공개 키와 개인 키를 사용하여</p>
+<p>서버와 클라이언트 간의 통신을 암호화하여 안전한 통신을 보장한다.</p>
+<br>
+<p><b style="color:blue;">root 사용자가 아닌 일반 사용자로 CA를 관리해야 하므로 아래의 명령어에서 sudo를 사용하지 않도록 주의하자.</b></p>
+<hr>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 홈 디렉토리에 easy-rsa 디렉토리 생성</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 이전 단계에서 설치한 Easy-RSA 패키지 파일들을 가리키는 심볼릭 링크 생성</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># Easy-RSA 패키지의 새로운 버전이나 업데이트가 있을 때 PKI 스크립트에 자동으로 반영 되는 편리함이 있어 심볼릭 링크를 사용하였음</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ln</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string)"> /usr/share/easy-rsa/*</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa/</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 권한 수정</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">chmod</span><span style="color:var(--astro-code-token-constant)"> 777</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># PKI 초기화</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> easy-rsa</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./easyrsa</span><span style="color:var(--astro-code-token-string)"> init-pki</span></span></code></pre>
+<br>
+<p>아래와 같이 출력되면 성공이다.<br>
+<img src="https://github.com/user-attachments/assets/544886d5-e5f6-4fed-85a5-4711161e1786" alt="image"><br>
+위 작업을 완료하면 CA를 만드는데 필요한 모든 파일이 포함된 디렉토리가 생기는 것을 확인할 수 있다.</p>
+<p>다음 단계에서는 CA의 개인 키와 공개 인증서를 생성한다.</p>
+<br>
+<h3 id="1-3-cacertificate-authority-인증-기관-생성">1-3. CA(Certificate Authority, 인증 기관) 생성</h3>
+<p>CA의 개인 키와 공개 인증서를 생성하기 전에 <code>vars</code>라는 파일을 <code>~/easy-rsa</code> 경로에 생성하고 기본 값을 채워넣어야 한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">vim</span><span style="color:var(--astro-code-token-string)"> vars</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 아래 내용 입력</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">set_var</span><span style="color:var(--astro-code-token-string)"> EASYRSA_REQ_COUNTRY</span><span style="color:var(--astro-code-token-string-expression)">    "KR"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">set_var</span><span style="color:var(--astro-code-token-string)"> EASYRSA_REQ_PROVINCE</span><span style="color:var(--astro-code-token-string-expression)">   "Seoul"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">set_var</span><span style="color:var(--astro-code-token-string)"> EASYRSA_REQ_CITY</span><span style="color:var(--astro-code-token-string-expression)">       "Seoul City"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">set_var</span><span style="color:var(--astro-code-token-string)"> EASYRSA_REQ_ORG</span><span style="color:var(--astro-code-token-string-expression)">        "My Organization"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">set_var</span><span style="color:var(--astro-code-token-string)"> EASYRSA_REQ_EMAIL</span><span style="color:var(--astro-code-token-string-expression)">      "example@example.com"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">set_var</span><span style="color:var(--astro-code-token-string)"> EASYRSA_REQ_OU</span><span style="color:var(--astro-code-token-string-expression)">         "MyTeam"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">set_var</span><span style="color:var(--astro-code-token-string)"> EASYRSA_ALGO</span><span style="color:var(--astro-code-token-string-expression)">           "ec"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">set_var</span><span style="color:var(--astro-code-token-string)"> EASYRSA_DIGEST</span><span style="color:var(--astro-code-token-string-expression)">         "sha512"</span></span></code></pre>
+<p><code>vars</code> 파일에 아래 두 줄의 변수 값이 <code>ec</code>, <code>sha512</code>를 제외한 나머지 값들은 사용자가 원하는 값으로 변경하면 된다.</p>
+<br>
+<p>그리고 다시 <code>./easy-rsa</code>와 <code>build-ca</code> 옵션을 사용하여 CA의 루트 인증서와 개인 키를 생성해주자.</p>
+<p>여기서 루트 인증서란 CA의 최상위 인증서로, CA가 다른 인증서를 발급하고 검증하는 데 사용된다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">./easyrsa</span><span style="color:var(--astro-code-token-string)"> build-ca</span><span style="color:var(--astro-code-token-string)"> nopass</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">Enter</span><span style="color:var(--astro-code-token-string)"> New</span><span style="color:var(--astro-code-token-string)"> CA</span><span style="color:var(--astro-code-token-string)"> Key</span><span style="color:var(--astro-code-token-string)"> Passphrase:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Re-Enter</span><span style="color:var(--astro-code-token-string)"> New</span><span style="color:var(--astro-code-token-string)"> CA</span><span style="color:var(--astro-code-token-string)"> Key</span><span style="color:var(--astro-code-token-string)"> Passphrase:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">.</span><span style="color:var(--astro-code-token-string)"> .</span><span style="color:var(--astro-code-token-string)"> .</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Common</span><span style="color:var(--astro-code-token-string)"> Name</span><span style="color:var(--astro-code-foreground)"> (eg: </span><span style="color:var(--astro-code-token-string)">your</span><span style="color:var(--astro-code-token-string)"> user,</span><span style="color:var(--astro-code-token-string)"> host,</span><span style="color:var(--astro-code-token-string)"> or</span><span style="color:var(--astro-code-token-string)"> server</span><span style="color:var(--astro-code-token-string)"> name</span><span style="color:var(--astro-code-foreground)">) [Easy-RSA CA]: </span><span style="color:var(--astro-code-token-comment)">#enter키 입력</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">CA</span><span style="color:var(--astro-code-token-string)"> creation</span><span style="color:var(--astro-code-token-string)"> complete.</span><span style="color:var(--astro-code-token-string)"> Your</span><span style="color:var(--astro-code-token-string)"> new</span><span style="color:var(--astro-code-token-string)"> CA</span><span style="color:var(--astro-code-token-string)"> certificate</span><span style="color:var(--astro-code-token-string)"> is</span><span style="color:var(--astro-code-token-string)"> at:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">*</span><span style="color:var(--astro-code-foreground)"> /home/proxyuser/easy-rsa/pki/ca.crt</span></span></code></pre>
+<p><code>CN(Common Name)</code>은 편의상 엔터를 입력하여 기본 이름이 되도록 한다.</p>
+<br>
+<div style="border: 2px solid black; padding: 10px; border-radius: 5px;">
+참고: 만약 CA와 상호작용(인증서 서명 또는 취소) 시에 암호를 입력하지 않고 싶다면 `nopass` 옵션을 사용하면 된다.
+<p><code>./easyrsa build-ca nopass</code></p>
+</div>
+<p>위 과정을 완료하고 나면 <code>~/easy-rsa/pki/ca.crt</code>와 <code>~/easy-rsa/pki/private/ca.key</code> 두 개의 파일이 생성된다.</p>
+<br>
+<p><strong>ca.crt</strong></p>
+<ul>
+<li><code>ca.crt</code> 파일은 CA의 공개 인증서 파일이다.</li>
+<li>사용자, 서버 및 클라이언트는  이 인증서를 사용하여 상호 간의 신뢰 관계를 확인하고 통신 중에 데이터 무결성과 보안을 보장한다.</li>
+</ul>
+<br>
+<p><strong>ca.key</strong></p>
+<ul>
+<li><code>ca.key</code> 파일은 CA가 서버 및 클라이언트의 인증서에 서명하는 데 사용하는 개인 키이다.</li>
+<li>이 파일은 안전한 위치에 보관되어야 하고, 만약 이 파일이 탈취당했다면 CA 서버를 빠르게 파기해야 한다.</li>
+</ul>
+<br>
+<p>위 과정을 모두 완료했다면 CA 서버 구성이 끝이 난거다.</p>
+<p>이제 VPN 서버 구성에 들어가보자.</p>
+<br>
+<br>
+<h2 id="2-vpn-서버-구성">2. VPN 서버 구성</h2>
+<p>다음으로 VPN 서버를 구축해보자.</p>
+<p>OpenVPN은 SSL/TLS 기술을 사용하여 VPN 서비스를 구현한다.</p>
+<p>CA 서버를 구축한 이유와 VPN 서버를 구축하는 과정에서 수행하게 되는 여러 작업들을 이해하기 위해서는 <code>SSL/TLS</code> 프로토콜에 대한 이해가 필요하다.</p>
+<p>간략하게 SSL/TLS 프로토콜이 어떻게 동작하는지 알아보고 가자.</p>
+<br>
+<div style="border: 2px solid black; padding: 10px; border-radius: 5px;">
+<p><strong>1. 핸드셰이크</strong></p>
+<ul>
+<li>클라이언트가 서버로 연결을 요청하면, 서버는 클라이언트에게 인증서를 제공한다. 이 인증서는 신원을 확인하는데 사용된다.</li>
+<li>클라이언트는 인증서를 확인한 후에 서버와 암호화 통신에 사용할 임시 세션 키를 교환한다.</li>
+</ul>
+<br>
+<p><strong>2. 데이터 암호화 및 복호화</strong></p>
+<ul>
+<li>핸드셰이크 단계에서 교환된 세션 키를 사용하여 데이터를 암호화하여 전송한다.</li>
+<li>서버는 수신된 데이터를 해당 세션 키를 사용하여 복호화한다.</li>
+</ul>
+<br>
+<p><strong>3. 상호 인증</strong></p>
+<ul>
+<li>SSL/TLS는 클라이언트와 서버 간의 상호 인증을 수행한다</li>
+</ul>
+</div>
+<br>
+<br>
+<h3 id="2-1-openvpn과-easy-rsa-설치">2-1. OpenVPN과 Easy-RSA 설치</h3>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt</span><span style="color:var(--astro-code-token-string)"> update</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> openvpn</span></span></code></pre>
+<br>
+<p>easy-rsa는 <a href="#1-1-easy-rsa-%EC%84%A4%EC%B9%98">Easy-RSA 설치</a>를 참고하여 설치하도록 하자.</p>
+<br>
+<br>
+<p>다음으로 root 유저가 아닌 상태로 <code>easy-rsa</code> 디렉토리를 생성한다.</p>
+<p>아래에 나오는 내용은 앞서 수행한 CA 서버 구축 과정과 흡사하다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">ln</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string)"> /usr/share/easy-rsa/*</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa/</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">chmod</span><span style="color:var(--astro-code-token-constant)"> 777</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa</span></span></code></pre>
+<br>
+<h3 id="2-2-openvpn을-위한-pki-생성">2-2. OpenVPN을 위한 PKI 생성</h3>
+<p>OpenVPN 서버의 개인 키와 인증서를 생성하기 전에 서버 및 클라이언트의 인증서 요청을 관리할 PKI 디렉토리를 생성해야 한다.</p>
+<p>이를 위해서는 역시, 몇 가지 기본 값이 저장되어 있는 <code>vars</code> 파일을 생성해줘야 한다.</p>
+<br>
+<p><code>~/easy-rsa</code> 디렉토리로 이동하여 아래의 내용이 담긴 <code>vars</code> 파일을 만들자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">vim</span><span style="color:var(--astro-code-token-string)"> vars</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">set_var</span><span style="color:var(--astro-code-token-string)"> EASYRSA_ALGO</span><span style="color:var(--astro-code-token-string-expression)"> "ec"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">set_var</span><span style="color:var(--astro-code-token-string)"> EASYRSA_DIGEST</span><span style="color:var(--astro-code-token-string-expression)"> "sha512"</span></span></code></pre>
+<br>
+<p>OpenVPN 서버는 CA(인증기관)이 아니기 때문에 <code>vars</code> 파일에 단 두줄만 있으면 된다.</p>
+<br>
+<p>다음으로는 <code>easyrsa</code> 스크립트를 실행하여 PKI 디렉토리를 생성한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">./easyrsa</span><span style="color:var(--astro-code-token-string)"> init-pki</span></span></code></pre>
+<p>인증서 및 유효성 검사에 대해서는 CA 서버의 CA가 전적으로 책임지고 있으니, 여기서는 CA를 생성할 필요가 없다(=<code>./easyrsa build-ca nopass</code>)</p>
+<br>
+<p>다만, VPN 서버에 PKI를 생성한 이유는 이곳에 인증서 서명 요청(Certificate Signing Request, CSR) 및 공개 인증서를 저장하기 위함이다.</p>
+<br>
+<br>
+<h3 id="2-3-openvpn-서버-인증서-서명-요청csr-및-개인-키-생성">2-3. OpenVPN 서버 인증서 서명 요청(CSR) 및 개인 키 생성</h3>
+<p>이제 VPN 서버에서 개인 키와 인증서 서명 요청(CSR)을 생성하기 위한 준비가 끝났다.</p>
+<p>특히, 인증서 서명 요청은 앞서 구축한 CA 서버로 전송하여 서명된 인증서(Required Certificate)를 만드는데 사용된다.</p>
+<p>이렇게 만들어진 서명된 인증서를 다시 OpenVPN 서버로 전송한 후에 사용할 수 있도록 설치하면 된다.</p>
+<br>
+<p>먼저 <code>~/easy-rsa</code> 디렉토리로 이동 후 <code>easyrsa</code> 스크립트를 <code>gen-req</code> 옵션을 사용하여 실행할 것이다.</p>
+<p>이를 통해 CSR이 생성되는데, 이떄 <code>CN(Common Name)</code>을 지정해 주어야 한다.</p>
+<p>우선 명령어를 보고 설명을 이어나가겠다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># easyrsa 스크립트를 gen-req 옵션과 함께 실행, CN으로 "server"를 사용했고 nopass 옵션을 선택</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./easyrsa</span><span style="color:var(--astro-code-token-string)"> gen-req</span><span style="color:var(--astro-code-token-string)"> server</span><span style="color:var(--astro-code-token-string)"> nopass</span></span></code></pre>
+<br>
+<p>위 명령을 실행하면 다음과 같은 내용이 출력된다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 아래 내용이 출력 됨</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Common</span><span style="color:var(--astro-code-token-string)"> Name</span><span style="color:var(--astro-code-foreground)"> (eg: </span><span style="color:var(--astro-code-token-string)">your</span><span style="color:var(--astro-code-token-string)"> user,</span><span style="color:var(--astro-code-token-string)"> host,</span><span style="color:var(--astro-code-token-string)"> or</span><span style="color:var(--astro-code-token-string)"> server</span><span style="color:var(--astro-code-token-string)"> name</span><span style="color:var(--astro-code-foreground)">) [server]: </span><span style="color:var(--astro-code-token-comment)">#enter키 입력</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Keypair</span><span style="color:var(--astro-code-token-string)"> and</span><span style="color:var(--astro-code-token-string)"> certificate</span><span style="color:var(--astro-code-token-string)"> request</span><span style="color:var(--astro-code-token-string)"> completed.</span><span style="color:var(--astro-code-token-string)"> Your</span><span style="color:var(--astro-code-token-string)"> files</span><span style="color:var(--astro-code-token-string)"> are:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">req:</span><span style="color:var(--astro-code-token-string)"> /home/</span><span style="color:var(--astro-code-token-string-expression)">"vpn_server_user"</span><span style="color:var(--astro-code-token-string)">/easy-rsa/pki/reqs/server.req</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">key:</span><span style="color:var(--astro-code-token-string)"> /home/sammy/</span><span style="color:var(--astro-code-token-string-expression)">"vpn_server_user"</span><span style="color:var(--astro-code-token-string)">/pki/private/server.key</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># server.req라는 인증서 서명 요청 파일과 server.key라는 개인 키가 생성 됨</span></span></code></pre>
+<p><code>./easyrsa gen-req server nopass</code>에서 우선 <b style="color:blue;">CN</b> 값으로 지정한 <b style="color:blue;">server</b>에 대해서 살펴보자.</p>
+<p><strong>사실 CN 값은 어떤 값으로 바꾸든 상관이 없다.</strong></p>
+<p>다만 이 값이 어떤 인증서 서명 요청인지를 알 수 있는 단어를 선택하는 것이 좋다.</p>
+<p>현재 단계에서는 VPN 서버의 CSR을 생성하는 과정에 있어 CN 값으로 <b style="color:blue;">server</b>라는 단어를 선택했다.</p>
+<br>
+<p>VPN 서버의 이름을 <b style="color:blue;">server</b>라고 부르기로 결정했다고 보면 된다.</p>
+<p>여기서 <code>nopass</code> 옵션을 사용한 이유는, 요청 파일 전송 시 암호로 보호되어 권한 문제가 발생하는 것을 방지하기 위함이다.</p>
+<br>
+<div style="border: 2px solid black; padding: 10px; border-radius: 5px;">
+참고: <b style="color:blue;">server</b> 이외의 다른 CN 값을 사용하면 앞으로의 설치 과정 중 몇 개의 파일 이름에 대해서 선택한 CN 값으로 변경해줘야 한다.
+<p>예를 들면, 생성된 파일을 <code>/etc/openvpn</code> 디렉토리에 복사할 때이다.</p>
+<p>또한, <code>/etc/openvpn/server.con</code> 파일에서 설정해 주어야 하는 <code>crt</code>나 <code>key</code> 파일의 이름 역시 변경된 이름으로 지정해야 한다.</p>
+</div>
+<br>
+<br>
+<p>위 과정을 통해 CSR인 <code>server.req</code>와 개인 키인 <code>server.key</code>가 생성되었다.</p>
+<p>이 중 <code>server.key</code> 파일을 <code>/etc/openvpn/server</code> 디렉토리로 복사한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> cp</span><span style="color:var(--astro-code-token-string)"> -R</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa/pki/private/server.key</span><span style="color:var(--astro-code-token-string)"> /etc/openvpn/server/</span></span></code></pre>
+<br>
+<h3 id="2-4-openvpn-서버의-csr에-대한-서명">2-4. OpenVPN 서버의 CSR에 대한 서명</h3>
+<p>이번 단계에서는, 앞서 생성한 OpenVPN 서버의 CSR을 CA 서버로 전송하여 서명된 인증서(Required Certificate)를 발급한다.</p>
+<p>VPN 연결을 요청할 클라이언트가 CA에 대한 정보를 가지고 있고 이를 신뢰한다면, CA가 인증한 OpenVPN 서버 역시 신뢰할 수 있게된다.</p>
+<br>
+<br>
+<p>OpenVPN 서버에서 생성된 CSR을 SCP 명령을 통해 CA 서버에 전송하도록 하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">scp</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa/pki/reqs/server.req</span><span style="color:var(--astro-code-token-string)"> ca_server_usr@ca_server_ip:/tmp</span></span></code></pre>
+<br>
+<br>
+<hr>
+<p><b style="color:red;">주의: 이후 과정은 CA 서버에서 진행하는 과정이다. SSH를 사용하여 CA 서버로 접속 후 아래 작업을 진행한다.</b></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./easyrsa</span><span style="color:var(--astro-code-token-string)"> import-req</span><span style="color:var(--astro-code-token-string)"> /tmp/server.req</span><span style="color:var(--astro-code-token-string)"> server</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 맨 뒤의 server는 server라는 이름으로 요청을 import 하겠다는 뜻이다.</span></span></code></pre>
+<br>
+<p>명령 실행 시 아래 내용이 출력된다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">...</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">The</span><span style="color:var(--astro-code-token-string)"> request</span><span style="color:var(--astro-code-token-string)"> has</span><span style="color:var(--astro-code-token-string)"> been</span><span style="color:var(--astro-code-token-string)"> successfully</span><span style="color:var(--astro-code-token-string)"> imported</span><span style="color:var(--astro-code-token-string)"> with</span><span style="color:var(--astro-code-token-string)"> a</span><span style="color:var(--astro-code-token-string)"> short</span><span style="color:var(--astro-code-token-string)"> name</span><span style="color:var(--astro-code-token-string)"> of:</span><span style="color:var(--astro-code-token-string)"> server</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">You</span><span style="color:var(--astro-code-token-string)"> may</span><span style="color:var(--astro-code-token-string)"> now</span><span style="color:var(--astro-code-token-string)"> use</span><span style="color:var(--astro-code-token-string)"> this</span><span style="color:var(--astro-code-token-string)"> name</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> perform</span><span style="color:var(--astro-code-token-string)"> signing</span><span style="color:var(--astro-code-token-string)"> operations</span><span style="color:var(--astro-code-token-string)"> on</span><span style="color:var(--astro-code-token-string)"> this</span><span style="color:var(--astro-code-token-string)"> request.</span></span></code></pre>
+<p>해당 요청이 <code>server</code> 라는 이름으로 import 되었다는 메시지와 해당 이름으로 서명을 진행할 수 있다고 알려준다.</p>
+<br>
+<p>이제 서명 작업을 진행하기 위해 <code>easyrsa</code> 스크립트를 <code>sign-req</code> 옵션과 함께 실행하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">./easyrsa</span><span style="color:var(--astro-code-token-string)"> sign-req</span><span style="color:var(--astro-code-token-string)"> server</span><span style="color:var(--astro-code-token-string)"> server</span></span></code></pre>
+<br>
+<p><code>./easyrsa sign-req server server</code>에 대해서 잠시 살펴보자.</p>
+<p><code>server</code>가 두 번 나와서 헷갈릴 수도 있는데</p>
+<p>첫번째 <b style="color:blue;">server</b>는 해당 서명 요청에 대한 type을 선언해 주는 것으로 <code>server</code>와 <code>client</code> 두 가지 타입이 존재한다.</p>
+<p>현재는 서버 요청용이므로 <code>server</code>라 선언해 준 것이다.</p>
+<br>
+<p>두번쨰 <b style="color:red;">server</b>는 서명 요청을 import 하는데 정한 이름의 값을 의미한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 아래와 같이 출력 됨</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">You</span><span style="color:var(--astro-code-token-string)"> are</span><span style="color:var(--astro-code-token-string)"> about</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> sign</span><span style="color:var(--astro-code-token-string)"> the</span><span style="color:var(--astro-code-token-string)"> following</span><span style="color:var(--astro-code-token-string)"> certificate.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Please</span><span style="color:var(--astro-code-token-string)"> check</span><span style="color:var(--astro-code-token-string)"> over</span><span style="color:var(--astro-code-token-string)"> the</span><span style="color:var(--astro-code-token-string)"> details</span><span style="color:var(--astro-code-token-string)"> shown</span><span style="color:var(--astro-code-token-string)"> below</span><span style="color:var(--astro-code-token-string)"> for</span><span style="color:var(--astro-code-token-string)"> accuracy.</span><span style="color:var(--astro-code-token-string)"> Note</span><span style="color:var(--astro-code-token-string)"> that</span><span style="color:var(--astro-code-token-string)"> this</span><span style="color:var(--astro-code-token-string)"> request</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">has</span><span style="color:var(--astro-code-token-string)"> not</span><span style="color:var(--astro-code-token-string)"> been</span><span style="color:var(--astro-code-token-string)"> cryptographically</span><span style="color:var(--astro-code-token-string)"> verified.</span><span style="color:var(--astro-code-token-string)"> Please</span><span style="color:var(--astro-code-token-string)"> be</span><span style="color:var(--astro-code-token-string)"> sure</span><span style="color:var(--astro-code-token-string)"> it</span><span style="color:var(--astro-code-token-string)"> came</span><span style="color:var(--astro-code-token-string)"> from</span><span style="color:var(--astro-code-token-string)"> a</span><span style="color:var(--astro-code-token-string)"> trusted</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">source</span><span style="color:var(--astro-code-token-string)"> or</span><span style="color:var(--astro-code-token-string)"> that</span><span style="color:var(--astro-code-token-string)"> you</span><span style="color:var(--astro-code-token-string)"> have</span><span style="color:var(--astro-code-token-string)"> verified</span><span style="color:var(--astro-code-token-string)"> the</span><span style="color:var(--astro-code-token-string)"> request</span><span style="color:var(--astro-code-token-string)"> checksum</span><span style="color:var(--astro-code-token-string)"> with</span><span style="color:var(--astro-code-token-string)"> the</span><span style="color:var(--astro-code-token-string)"> sender.</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Request</span><span style="color:var(--astro-code-token-string)"> subject,</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> be</span><span style="color:var(--astro-code-token-string)"> signed</span><span style="color:var(--astro-code-token-string)"> as</span><span style="color:var(--astro-code-token-string)"> a</span><span style="color:var(--astro-code-token-string)"> server</span><span style="color:var(--astro-code-token-string)"> certificate</span><span style="color:var(--astro-code-token-string)"> for</span><span style="color:var(--astro-code-token-constant)"> 3650</span><span style="color:var(--astro-code-token-string)"> days:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">subject</span><span style="color:var(--astro-code-token-keyword)">=</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">commonName</span><span style="color:var(--astro-code-token-string)"> =</span><span style="color:var(--astro-code-token-string)"> server</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Type</span><span style="color:var(--astro-code-token-string)"> the</span><span style="color:var(--astro-code-token-string)"> word</span><span style="color:var(--astro-code-token-string-expression)"> 'yes'</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> continue,</span><span style="color:var(--astro-code-token-string)"> or</span><span style="color:var(--astro-code-token-string)"> any</span><span style="color:var(--astro-code-token-string)"> other</span><span style="color:var(--astro-code-token-string)"> input</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> abort.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Confirm</span><span style="color:var(--astro-code-token-string)"> request</span><span style="color:var(--astro-code-token-string)"> details:</span><span style="color:var(--astro-code-token-string)"> yes</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">.</span><span style="color:var(--astro-code-token-string)"> .</span><span style="color:var(--astro-code-token-string)"> .</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Certificate</span><span style="color:var(--astro-code-token-string)"> created</span><span style="color:var(--astro-code-token-string)"> at:</span><span style="color:var(--astro-code-token-string)"> /home/proxyuser/easy-rsa/pki/issued/server.crt</span></span></code></pre>
+<p><code>Confirm request details</code> 에는 yes를 입력한다.</p>
+<p>그러면 <code>~/easy-rsa/pki/issued</code> 디렉토리에 <code>server.crt</code> 라는 인증서가 생성된다.</p>
+<p>이 인증서에는 공개 키와 CA 서버의 서명이 포함되어 있다.</p>
+<p>이를 통해 해당 CA 서버를 신뢰하는 클라이언트는 해당 CA 서버의 서명을 포함하고 있는 인증서를 통해 VPN 서버 역시 신뢰하게 된다.</p>
+<br>
+<p><strong>이제 발급된 인증서인 <code>server.crt</code>와 CA 서버의 인증서인 <code>ca.crt</code>를 VPN 서버로 전송하면 된다.</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 이번에는 VPN 서버로 해당 파일들을 전송하므로 VPN 사용자 이름 및 서버 IP를 기입</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">scp</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa/pki/issued/server.crt</span><span style="color:var(--astro-code-token-string)"> vpn_server_user@vpn_server_ip:/tmp</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">scp</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa/pki/ca.crt</span><span style="color:var(--astro-code-token-string)"> vpn_server_user@vpn_server_ip:/tmp</span></span></code></pre>
+<br>
+<hr>
+<p><b style="color:blue;">주의: 다시 VPN 서버로 돌아와 아래 작업을 진행한다.</b></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> cp</span><span style="color:var(--astro-code-token-string)"> /tmp/{server.crt,ca.crt}</span><span style="color:var(--astro-code-token-string)"> /etc/openvpn/server/</span></span></code></pre>
+<br>
+<h3 id="2-5-openvpn의-cryptographic-material-구성">2-5. OpenVPN의 Cryptographic material 구성</h3>
+<p>추가로 사전 공유 비밀 키(<code>tls-crypt</code>)를 생성한다.</p>
+<p>이 사전 공유 비밀 키는 VPN 서버와 Client가 최초에 연결될 때 TLS 인증서를 난독화하여 보안 수준을 향상하는 데 사용된다.</p>
+<p>또한 VPN 서버로 전송되는 패킷의 빠른 처리에도 도움을 준다.</p>
+<p>VPN 서버로 전송된 패킷이 사전 공유 비밀 키를 사용하여 서명된 경우에만 VPN 서버가 패킷을 처리하도록 하고,</p>
+<p>그렇지 않은 경우에는 패킷을 드롭하는 방식으로 작동하기 때문이다.</p>
+<br>
+<p>이를 통해 포트 스캔이나 DoS 공격에도 대처할 수 있도록 도움을 주며 외부에서 VPN 네트워크의 트래픽을 확인하는 것을 더욱 어렵게 한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">openvpn</span><span style="color:var(--astro-code-token-string)"> --genkey</span><span style="color:var(--astro-code-token-string)"> --secret</span><span style="color:var(--astro-code-token-string)"> ta.key</span><span style="color:var(--astro-code-token-comment)"> # openvpn 명령어를 통해 사전 공유 키인 ta.key 생성</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> cp</span><span style="color:var(--astro-code-token-string)"> ta.key</span><span style="color:var(--astro-code-token-string)"> /etc/openvpn/server</span></span></code></pre>
+<br>
+<h3 id="2-6-클라이언트용-인증서와-키-쌍-생성">2-6. 클라이언트용 인증서와 키 쌍 생성</h3>
+<p>원래는 클라이언트 시스템에서 CSR과 개인 키를 생성하고 서명을 위해 CA 서버로 보내는 것이 더 올바른 방법이다.</p>
+<p>하지만 현재 내 상황을 고려했을 때에는 VPN 서버에서 인증서 요청을 생성하고 배포하는 것이 더 적합하다는 판단이 들었다.</p>
+<p>따라서 VPN 서버에서 클라이언트용 CSR을 생성하고 서명받는 절차에 대해서 설명할거다.</p>
+<br>
+<p>이 내용은 앞서 작업했던 내용과 거의 비슷한 방식으로 진행된다.</p>
+<br>
+<p>클라이언트 인증서 및 키 파일을 저장하기 위한 디렉토리를 생성하고, 해당 디렉토리 사용 권한을 제한한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-string)"> -p</span><span style="color:var(--astro-code-token-string)"> ~/client-configs/keys</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">chmod</span><span style="color:var(--astro-code-token-constant)"> 700</span><span style="color:var(--astro-code-token-string)"> -R</span><span style="color:var(--astro-code-token-string)"> ~/client-configs</span></span></code></pre>
+<br>
+<p>그리고 <code>~/easy-rsa</code> 디렉토리로 이동하여 <code>easyrsa</code> 스크립트를 <code>gen-req</code>, <code>nopass</code> 옵션을 사용하여 실행한다.</p>
+<p><code>CN(Common Name)</code>은 <code>client1</code>로 입력한다. 이때 CN은 고유한 값으로 설정되어야 한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./easyrsa</span><span style="color:var(--astro-code-token-string)"> gen-req</span><span style="color:var(--astro-code-token-string)"> client1</span><span style="color:var(--astro-code-token-string)"> nopass</span></span></code></pre>
+<br>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 아래 내용이 출력 됨</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Common</span><span style="color:var(--astro-code-token-string)"> Name</span><span style="color:var(--astro-code-foreground)"> (eg: </span><span style="color:var(--astro-code-token-string)">your</span><span style="color:var(--astro-code-token-string)"> user,</span><span style="color:var(--astro-code-token-string)"> host,</span><span style="color:var(--astro-code-token-string)"> or</span><span style="color:var(--astro-code-token-string)"> server</span><span style="color:var(--astro-code-token-string)"> name</span><span style="color:var(--astro-code-foreground)">) [client1]: </span><span style="color:var(--astro-code-token-comment)">#enter키 입력</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Keypair</span><span style="color:var(--astro-code-token-string)"> and</span><span style="color:var(--astro-code-token-string)"> certificate</span><span style="color:var(--astro-code-token-string)"> request</span><span style="color:var(--astro-code-token-string)"> completed.</span><span style="color:var(--astro-code-token-string)"> Your</span><span style="color:var(--astro-code-token-string)"> files</span><span style="color:var(--astro-code-token-string)"> are:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">req:</span><span style="color:var(--astro-code-token-string)"> /home/vpnserver/easy-rsa/pki/reqs/client1.req</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">key:</span><span style="color:var(--astro-code-token-string)"> /home/vpnserver/easy-rsa/pki/private/client1.key</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># client1.req라는 인증서 서명 요청 파일과 client1.key라는 개인 키가 생성 됨</span></span></code></pre>
+<br>
+<p>클라이언트의 개인 키인 <code>client1.key</code>를 <code>~/client-configs/keys</code> 디렉토리로 복사 후 클라이언트의 CSR을 CA 서버로 전송한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cp</span><span style="color:var(--astro-code-token-string)"> pki/private/client1.key</span><span style="color:var(--astro-code-token-string)"> ~/client-configs/keys/</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">scp</span><span style="color:var(--astro-code-token-string)"> pki/reqs/client1.req</span><span style="color:var(--astro-code-token-string)"> ca_server_user@ca_server_ip:/tmp</span></span></code></pre>
+<br>
+<p><b style="color:red;">주의: 아래 작업은 CA 서버에서 진행된다.</b></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./easyrsa</span><span style="color:var(--astro-code-token-string)"> import-req</span><span style="color:var(--astro-code-token-string)"> /tmp/client1.req</span><span style="color:var(--astro-code-token-string)"> client1</span><span style="color:var(--astro-code-token-comment)"> #client1.req를 서명하기 위해 import</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./easyrsa</span><span style="color:var(--astro-code-token-string)"> sign-req</span><span style="color:var(--astro-code-token-string)"> client</span><span style="color:var(--astro-code-token-string)"> client1</span><span style="color:var(--astro-code-token-comment)"> #client type으로 서명 진행, CN은 client1</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">Type</span><span style="color:var(--astro-code-token-string)"> the</span><span style="color:var(--astro-code-token-string)"> word</span><span style="color:var(--astro-code-token-string-expression)"> 'yes'</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> continue,</span><span style="color:var(--astro-code-token-string)"> or</span><span style="color:var(--astro-code-token-string)"> any</span><span style="color:var(--astro-code-token-string)"> other</span><span style="color:var(--astro-code-token-string)"> input</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> abort.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Confirm</span><span style="color:var(--astro-code-token-string)"> request</span><span style="color:var(--astro-code-token-string)"> details:</span><span style="color:var(--astro-code-token-string)"> yes</span><span style="color:var(--astro-code-token-comment)"> #yes 입력</span></span></code></pre>
+<p>CA 서버에 접속한 후, 전송된 <code>client1.req</code> 파일을 import 하고 서명 요청 type을 client로 지정하고 서명을 진행하자.</p>
+<p>앞서 설명했었지만 다시 설명하면</p>
+<p><code>./easyrsa sign-req client client1</code>에서 <b style="color:blue;">client</b>는 CSR에 대한 서명 요청 type이 clinet 임을 의미한다.</p>
+<br>
+<p>이렇게 생성된 <code>client1.cert</code> 파일을 다시 VPN 서버로 전송하면 된다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">scp</span><span style="color:var(--astro-code-token-string)"> pki/issued/client1.crt</span><span style="color:var(--astro-code-token-string)"> vpn_server_user@your_server_ip:/tmp</span></span></code></pre>
+<br>
+<p><b style="color:blue;">주의: 다시 VPN 서버로 돌아와 진행한다.</b></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cp</span><span style="color:var(--astro-code-token-string)"> /tmp/client1.crt</span><span style="color:var(--astro-code-token-string)"> ~/client-configs/keys/</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cp</span><span style="color:var(--astro-code-token-string)"> ~/easy-rsa/ta.key</span><span style="color:var(--astro-code-token-string)"> ~/client-configs/keys/</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> cp</span><span style="color:var(--astro-code-token-string)"> /etc/openvpn/server/ca.crt</span><span style="color:var(--astro-code-token-string)"> ~/client-configs/keys/</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> chown</span><span style="color:var(--astro-code-token-string-expression)"> "vpn_server_user"</span><span style="color:var(--astro-code-token-string)">.</span><span style="color:var(--astro-code-token-string-expression)">"vpn_server_user"</span><span style="color:var(--astro-code-token-string)"> ~/client-configs/keys/*</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#예) sudo chown garlickim.garlickim ~/client-configs/keys/*</span></span></code></pre>
+<p>전송된 인증서와 <code>ta.key</code>를 <code>~/client-configs/key</code> 디렉토리로 복사한 후 디렉토리와 그 내부 파일에 대한 사용 권한을 지정한다.</p>
+<p>이제 인증서와 관련된 부분은 대부분 마무리 되었다.</p>
+<br>
+<h3 id="2-7-serverconf-파일-생성-및-편집을-통한-openvpn-설정">2-7. server.conf 파일 생성 및 편집을 통한 OpenVPN 설정</h3>
+<p>OpenVPN은 <code>server.conf</code> 파일의 여러 값들을 변경하여 운영 환경에 맞게 설정 진행이 가능하다.</p>
+<br>
+<p>먼저 샘플용 <code>server.conf</code> 파일을 복사하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> cp</span><span style="color:var(--astro-code-token-string)"> /usr/share/doc/openvpn/examples/sample-config-files/server.conf.gz</span><span style="color:var(--astro-code-token-string)"> /etc/openvpn/server</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> gunzip</span><span style="color:var(--astro-code-token-string)"> /etc/openvpn/server/server.conf.gz</span></span></code></pre>
+<br>
+<p>압축이 해제된 server.conf 파일을 vim 텍스트 편집기를 사용하여 편집하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> vim</span><span style="color:var(--astro-code-token-string)"> /etc/openvpn/server/server.conf</span></span></code></pre>
+<br>
+<p>첫번쨰로, <code>HMAC</code> 섹션을 찾자.</p>
+<p>여기에 <code>tls-auth</code> 필드가 기본적으로 활성화되어 있는데 줄의 맨 앞에 <code>;</code>을 입력하여 비활성화 시켜주자.</p>
+<p>그리고 아래에 새로 <code>tls-crypt ta.key</code>를 입력한다.</p>
+<p>이는 앞서 생성했던 사전 공유 비밀 키인 <code>ta.key</code>를 사용하게 하는 옵션이다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-foreground)">;</span><span style="color:var(--astro-code-token-function)">tls-auth</span><span style="color:var(--astro-code-token-string)"> ta.key</span><span style="color:var(--astro-code-token-constant)"> 0</span><span style="color:var(--astro-code-token-comment)"> #';'를 입력하여 옵션 비활성화</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">tls-crypt</span><span style="color:var(--astro-code-token-string)"> ta.key</span><span style="color:var(--astro-code-token-comment)">   # 새로 입력된 부분</span></span></code></pre>
+<p><img src="https://github.com/user-attachments/assets/c1e6e765-3de0-4e23-86bf-aafa2a85c679" alt="image"></p>
+<br>
+<p>다음으로 <code>cipher</code> 필드를 찾자. <code>HMAC</code> 섹션 근처 아래에 위치하고 있다.</p>
+<p>기존에 활성화되어 있던 <code>cipher AES-256-CBC</code>를 주석처리 하고 그 아랫줄에 아래 내용을 입력하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-foreground)">;</span><span style="color:var(--astro-code-token-function)">cipher</span><span style="color:var(--astro-code-token-string)"> AES-256-CBC</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cipher</span><span style="color:var(--astro-code-token-string)"> AES-256-GCM</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">auth</span><span style="color:var(--astro-code-token-string)"> SHA256</span></span></code></pre>
+<p><img src="https://github.com/user-attachments/assets/90517280-b898-4528-9fcb-b743b4c5dd58" alt="image"><br>
+<code>auth SHA256</code>은 HMAC(Hash-based Message Authentication Code)에서 해시 함수로 사용되는 알고리즘 중 하나이며, 앞서 설정한 <code>ta.key</code>와 결합하여 사용되며 메시지 및 데이터의 무결성을 검증한다.</p>
+<br>
+<p>다음으로는 DH(Deffie-Hellman) 매개변수를 지정하는 과정으로 <a href="#2-2-openvpn%EC%9D%84-%EC%9C%84%ED%95%9C-pki-%EC%83%9D%EC%84%B1">2-2. OpenVPN을 위한 PKI 생성</a> 단계에서 <code>vars</code> 파일에 입력한 <code>set_var EASYRSA_ALGO "ec"</code>과 연관이 있다.</p>
+<br>
+<p>사실 이 값은 Elliptic Curve Cryptography(<code>ECC</code>, 타원 곡선 암호화)를 사용하도록 모든 인증서를 구성하게 하는 것으로,</p>
+<p>Diffie-Hellman의 시드 파일은 필요가 없다.</p>
+<p>따라서 <code>dh2048.pem</code> 파일이나 <code>dh.pem</code> 같은 파일은 필요가 없게 되므로 <code>dh dh2048.pem</code> 필드를 주석처리하여 비활성화하고</p>
+<p>그 아래에 <code>dh none</code>을 입력한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-foreground)">;</span><span style="color:var(--astro-code-token-function)">dh</span><span style="color:var(--astro-code-token-string)"> dh2048.pem</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">dh</span><span style="color:var(--astro-code-token-string)"> none</span></span></code></pre>
+<p><img src="https://github.com/user-attachments/assets/fb8e260c-8839-4ab8-951f-d669bbd50899" alt="image"></p>
+<br>
+<p>다은은 OpenVPN 실행 권한에 관련된 설정이다.</p>
+<p>이를 설정하는 이유는 보안상의 이유로 OpenVPN 프로세스가 시스템에서 최소한의 권한만 가지고 접근하도록 하기 위함이다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">user</span><span style="color:var(--astro-code-token-string)"> nobody</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">group</span><span style="color:var(--astro-code-token-string)"> nogroup</span></span></code></pre>
+<p><img src="https://github.com/user-attachments/assets/a94bea70-ae01-4194-9a17-de3a332cc64a" alt="image"><br>
+여기까지하면 기본적인 설정은 모두 마무리가 되었다.</p>
+<p><strong>필자는 여기서 몇 가지를 추가로 더 설정할 예정이다. 이는 필요에 따라 선택적으로 적용하면 된다.</strong></p>
+<br>
+<hr>
+<p>우선 DNS에 대한 설정으로 DNS 섹션을 찾아 아래와 같이 입력한다.</p>
+<p>이렇게 하면 VPN 클라이언트가 VPN 서버로부터 부여받은 IP 주소 정보에 DNS 서버 정보를 추가할 수 있게된다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">push</span><span style="color:var(--astro-code-token-string-expression)"> "dhcp-option DNS Your_DNS_Server's_IP_Address"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#Your_DNS_Server's_IP_Address에 DNS 서버의 IP 주소 입력</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#예) push "dhcp-option DNS 172.16.0.1"</span></span></code></pre>
+<p><img src="https://github.com/user-attachments/assets/3e54a8d1-5d32-4e4b-b0bc-fd4efc97ee91" alt="image"></p>
+<p>이러한 설정을 하는 이유는 내부망에 위치한 DNS 서버를 이용하기 위함이다.</p>
+<p>OpenVPN의 기본 설정으로는 VPN 클라이언트에게 사설 IP는 할당해주지만,</p>
+<p>DNS 서버에 대한 정보는 전달하지 않기 때문에 내부 DNS를 참조하지 못하는 문제가 발생한다.</p>
+<p>이를 위 설정으로 해결이 가능하다.</p>
+<br>
+<hr>
+<p>다음으로는 접근하고자 하는 네트워크에 대한 라우팅 허용이다.</p>
+<p>이를 설정해주지 않으면 내부 네트워크에 접근할 수가 없다.</p>
+<p>아래와 같은 내용의 섹션을 찾아보자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">push</span><span style="color:var(--astro-code-token-string-expression)"> "route IP_Subnet NetMask"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#예) push "route 192.168.0.0 255.255.0.0"</span></span></code></pre>
+<p><img src="https://github.com/user-attachments/assets/0d939fc3-72c3-4e7f-bec4-7cae97910555" alt="image"></p>
+<p><strong>만약 VPN을 통해 접근하고자 하는 네트워크의 서브넷이 192.168.10.0/24, 192.168.20.0/24라면 위와 같이 설정해주면 된다.</strong></p>
+<p>추가로 더 접근을 허용해주고 싶은 네트워크가 있다면 아래에 같은 형식으로 추가하면 된다.</p>
+<br>
+<h3 id="2-8-openvpn-서버의-네트워킹-구성-조정">2-8. OpenVPN 서버의 네트워킹 구성 조정</h3>
+<p>기본적으로 Ubuntu는 들어온 트래픽을 자신을 통해 다른 곳으로 전달하지 않는다.</p>
+<p>라우터의 역할을 하지 않기 때문이다.</p>
+<p>하지만 VPN 서버의 역할을 하기 위해서는 클라이언트들의 요청을 다른 곳으로 전달하는 기능이 필요하다.</p>
+<p>따라서 <code>/etc/sysctl.conf</code> 파일을 다음과 같이 편집해주자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">net.ipv4.ip_forward</span><span style="color:var(--astro-code-token-string)"> =</span><span style="color:var(--astro-code-token-constant)"> 1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#해당 설정값은 ipv4에 대한 트래픽 전달을 활성화 한다는 의미</span></span></code></pre>
+<br>
+<p>변경 사항 저장 후 파일에서 빠져나온 후 변경된 값을 시스템이 읽을 수 있도록 아래 명령을 실행하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> sysctl</span><span style="color:var(--astro-code-token-string)"> -p</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#아래와 같이 출력 됨</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">net.ipv4.ip_forward</span><span style="color:var(--astro-code-token-string)"> =</span><span style="color:var(--astro-code-token-constant)"> 1</span></span></code></pre>
+<br>
+<p>다음으로는 Routing 경로 설정과 라우팅 경로에 대한 메트릭 값 조정이다.</p>
+<p>먼저 라우팅 경로를 설정하도록 하겠다.</p>
+<p>VPN 클라이언트가 접근하고자 하는 네트워크 subnet에 대하여 라우팅 경로를 수동으로 지정해 주었다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> ip</span><span style="color:var(--astro-code-token-string)"> route</span><span style="color:var(--astro-code-token-string)"> add</span><span style="color:var(--astro-code-token-string-expression)"> "Destination_Subnet/prefix via Gateway_IP_Addres"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#에) sudo ip route add 192.168.0.0/24 via 192.168.0.1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#예) sudo ip route add 172.16.0.0/16 via 192.168.0.1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#위와 같은 형식으로 VPN 클라이언트가 접근하고자 하는 네트워크 subnet에 대해 Routing 경로 설정</span></span></code></pre>
+<p>여기서 중요한 것은 게이트웨이 주소(=Gateway Address, <code>via 192.168.0.1</code>)이다.</p>
+<p>예를 들어 VPN 서버가 위치한 사설 네트워크,</p>
+<p>즉 사설 IP 주소 subnet이 <code>192.168.219.0/24</code>이고 게이트웨이가 <code>192.168.219.1</code>이라고 가정해보자.</p>
+<p>VPN 클라이언트는 이 네트워크를 지나 <code>172.16.0.0/16</code> 네트워크 subnet으로 접근하려고 해도</p>
+<p>우선은 거쳐야 하는 게이트웨이가 바로 VPN 서버의 사설 네트워크 subnet의 게이트웨이가 된다.</p>
+<p>그래서 위 예제에 같은 게이트웨이 IP 주소를 사용하고 있는 것이다.</p>
+<p>더욱이, 다음 단계에서 설정할 부분이지만</p>
+<p>VPN 클라이언트들은 NAT를 통해 VPN 서버의 사설 IP 주소를 사용하여 통신을 할 것이기 때문에,</p>
+<p>위와 같이 게이트웨이 IP 주소를 설정하게 되는 것이다.</p>
+<br>
+<p>요약하면 <strong>VPN 서버가 다른 네트워크 subnet에 접근하기 위해서 거쳐야 하는 게이트웨이 IP 주소를 설정해 준다고 보면 된다.</strong></p>
+<br>
+<p>두 번째로 생각해야 할 부분은 바로 라우팅 경로에 대한 metric 값이다.</p>
+<p>metric 값은 낮을수록 우선순위를 가지는데 이것이 잘못 설정되면 트래픽이 가야 할 방향을 찾지 못하고 엉뚱한 곳으로 전송되어 VPN 서비스가 제대로 이루어지지 않게 된다.</p>
+<p>단 해당 포스팅에서는 수동으로 라우팅 경로를 설정했고,</p>
+<p>이때의 메트릭 값은 0이므로 최고의 우선순위를 가지게 된다. 따라서 트래픽이 엉뚱하게 전송되는 현상은 일어나지 않는다.</p>
+<br>
+<p>참고로 우분투에서 라우팅의 메트릭 값 수정 방법은 다음과 같다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 변경하려는 라우팅을 먼저 제거 </span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 이 예제에서는 디폴트 라우팅에 대한 메트릭을 수정함.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> ip</span><span style="color:var(--astro-code-token-string)"> route</span><span style="color:var(--astro-code-token-string)"> del</span><span style="color:var(--astro-code-token-string)"> default</span><span style="color:var(--astro-code-token-string)"> via</span><span style="color:var(--astro-code-token-constant)"> 192.168.219.1</span><span style="color:var(--astro-code-token-string)"> dev</span><span style="color:var(--astro-code-token-string)"> ens18</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> ip</span><span style="color:var(--astro-code-token-string)"> route</span><span style="color:var(--astro-code-token-string)"> add</span><span style="color:var(--astro-code-token-string)"> default</span><span style="color:var(--astro-code-token-string)"> via</span><span style="color:var(--astro-code-token-constant)"> 192.168.219.1</span><span style="color:var(--astro-code-token-string)"> dev</span><span style="color:var(--astro-code-token-string)"> ens18</span><span style="color:var(--astro-code-token-string)"> metric</span><span style="color:var(--astro-code-token-constant)"> 0</span></span></code></pre>
+<br>
+<h3 id="2-9-방화벽-설정">2-9. 방화벽 설정</h3>
+<p>우선 방화벽을 통해 NAT 설정을 활성화하자.</p>
+<p>이 실습에서는 VPN 서버의 <code>ens18</code> 인터페이스가 내부 네트워크를 바라보고 있고,</p>
+<p>이를 통해 VPN 클라이언트가 내부 네트워크에 접근한다.</p>
+<p>따라서 해당 인터페이스에 NAT 설정을 활성화해보도록 하겠다.</p>
+<br>
+<p><code>/etc/ufw/before.rules</code> 파일을 열어서 다음과 같이 수정하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># START OPENVPN RULES</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">-A</span><span style="color:var(--astro-code-token-string)"> POSTROUTING</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string)"> 10.8.0.0/24</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string-expression)"> "Your_dev_Name"</span><span style="color:var(--astro-code-token-string)"> -j</span><span style="color:var(--astro-code-token-string)"> MASQUERADE</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#예) -A POSTROUTING -s 10.8.0.0/24 -o ens160 -j MASQUERADE</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># END OPENVPN RULES</span></span></code></pre>
+<p>여기서 <code>Interface Name</code>에는 NAT를 수행할 네트워크 인터페이스의 이름을 넣는다. 여기서는 <code>ens18</code>이 되겠다.</p>
+<p>위 NAT 설정 값이 헷갈린다면 아래 동작 과정을 참고해보자.</p>
+<br>
+<p><strong>동작 과정</strong></p>
+<ul>
+<li><code>POSTROUTING</code>: 트래픽이 라우팅된 후 실행되는 체인
+<ul>
+<li>클라이언트에서 VPN 서버로 들어온 트래픽이 외부 네트워크로 나가기 직전에 변환된다.</li>
+</ul>
+</li>
+<li><code>-s 10.8.0.0/24</code>: VPN 클라이언트에서 오는 트래픽만 선택한다.</li>
+<li><code>-o ens18</code>: 외부 네트워크로 나가는 인터페이스(예: 인터넷 인터페이스)를 지정한다.</li>
+<li><code>MASQUERADE</code>: NAT 작업의 한 형태로, 출발지 IP를 서버의 외부 인터페이스 IP로 변환한다.</li>
+</ul>
+<p>결과적으로, VPN 클라이언트의 가상 IP(예: <code>10.8.0.2</code>)로 온 트래픽이 서버의 공인 IP(예: <code>203.x.x.x</code>)로 변환되어 외부로 전달된다.</p>
+<br>
+<br>
+<p>다음은 <code>/etc/default/ufw</code> 파일을 편집해주자.</p>
+<p>방화벽에서도 패킷 전달을 허용해줘야 한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-foreground)">DEFAULT_FORWARD_POLICY</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)">"ACCEPT"</span><span style="color:var(--astro-code-token-comment)"> # DROP -&gt; ACCEPT</span></span></code></pre>
+<br>
+<p>마지막으로 방화벽에서 <code>1194/udp</code>에 대한 트래픽을 허용해주도록 설정한다.</p>
+<p>앞서 <code>server.conf</code>의 설정에서 OpenVPN이 사용하는 포트와 프로토콜을 변경했다면 이 값 역시 변경된 값으로 맞춰줘야 한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> ufw</span><span style="color:var(--astro-code-token-string)"> allow</span><span style="color:var(--astro-code-token-string)"> 1194/udp</span></span></code></pre>
+<br>
+<p>변경된 rule이 적용되도록 방화벽 재시작하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> ufw</span><span style="color:var(--astro-code-token-string)"> disable</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> ufw</span><span style="color:var(--astro-code-token-string)"> enable</span></span></code></pre>
+<br>
+<h3 id="2-10-openvpn-재시작">2-10. OpenVPN 재시작</h3>
+<p>OpenVPN은 <code>systemd</code> 서비스로 실행되며, <code>systemctl</code> 명령어로 관리할 수 있다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> enable</span><span style="color:var(--astro-code-token-string)"> --now</span><span style="color:var(--astro-code-token-string)"> openvpn-server@server.service</span></span></code></pre>
+<br>
+<h3 id="2-11-클라이언트용-ovpn-파일-생성을-위한-구성">2-11. 클라이언트용 .ovpn 파일 생성을 위한 구성</h3>
+<p>한 클라이언트만 사용할 단일 파일 작성이 아닌 필요에 따라 고유한 클라이언트 구성 파일, 인증서 및 키를 생성할 수 있는</p>
+<p>클라이언트 구성 프로세스를 구축해보려고 한다.</p>
+<p>이러한 설정을 통해 필요한 클라이언트 설정 파일을 쉽게 만들고 관리할 수 있다.</p>
+<p>마지막으로 이를 통해 최종적으로 클라이언트가 VPN 접속에 사용할 설정을 담은 <code>.ovpn</code> 파일을 생성하면 마무리가 된다.</p>
+<br>
+<br>
+<p>먼저, 이전에 생성한 <code>client-configs</code> 디렉토리 내에 클라이언트 구성 파일을 저장할 새로운 디렉토리를 생성해보자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-string)"> -p</span><span style="color:var(--astro-code-token-string)"> ~/client-configs/files</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cp</span><span style="color:var(--astro-code-token-string)"> /usr/share/doc/openvpn/examples/sample-config-files/client.conf</span><span style="color:var(--astro-code-token-string)"> ~/client-configs/base.conf</span></span></code></pre>
+<br>
+<p>복사한 <code>base.conf</code> 파일을 텍스트 편집기로 열어서 다음과 같은 내용을 설정해주자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">vim</span><span style="color:var(--astro-code-token-string)"> ~/client-configs/base.conf</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># base.conf 파일의 여러 값들을 설정</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">.</span><span style="color:var(--astro-code-token-string)"> .</span><span style="color:var(--astro-code-token-string)"> .</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># The hostname/IP and port of the server.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># You can have multiple remote entries</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># to load balance between the servers.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">remote</span><span style="color:var(--astro-code-token-string-expression)"> "your_server_ip"</span><span style="color:var(--astro-code-token-constant)"> 1194</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">.</span><span style="color:var(--astro-code-token-string)"> .</span><span style="color:var(--astro-code-token-string)"> .</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#"your_server_ip"에 클라이언트가 접근할 수 있는 OpenVPN 서버의 IP 주소를 입력</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#해당 포스팅에서는 공인 IP 주소를 사용</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">----------------------------------------------------------------------------------</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">proto</span><span style="color:var(--astro-code-token-string)"> udp</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#server.conf에서 설정한 값과 같은 프로토콜을 선택</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">----------------------------------------------------------------------------------</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># Downgrade privileges after initialization (non-Windows only)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">user</span><span style="color:var(--astro-code-token-string)"> nobody</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">group</span><span style="color:var(--astro-code-token-string)"> nogroup</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#주석 제거를 통해 옵션을 활성화</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">----------------------------------------------------------------------------------</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># SSL/TLS parms.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># See the server config file for more</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># description. It's best to use</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># a separate .crt/.key file pair</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># for each client. A single ca</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># file can be used for all clients.</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">;</span><span style="color:var(--astro-code-token-function)">ca</span><span style="color:var(--astro-code-token-string)"> ca.crt</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">;</span><span style="color:var(--astro-code-token-function)">cert</span><span style="color:var(--astro-code-token-string)"> client.crt</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">;</span><span style="color:var(--astro-code-token-function)">key</span><span style="color:var(--astro-code-token-string)"> client.key</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#설정 파일 자체에 해당 파일을 추가할 것이므로 주석 처리하여 비활성화</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">----------------------------------------------------------------------------------</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># If a tls-auth key is used on the server</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># then every client must also have the key.</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">;</span><span style="color:var(--astro-code-token-function)">tls-auth</span><span style="color:var(--astro-code-token-string)"> ta.key</span><span style="color:var(--astro-code-token-constant)"> 1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#ta.key 파일 역시 클라이언트 설정 파일에 추가할 것이므로 주석 처리</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">----------------------------------------------------------------------------------</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cipher</span><span style="color:var(--astro-code-token-string)"> AES-256-GCM</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">auth</span><span style="color:var(--astro-code-token-string)"> SHA256</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#ciper와 auth에 대한 세팅이 server.conf 파일과 같도록 추가</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">----------------------------------------------------------------------------------</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">key-direction</span><span style="color:var(--astro-code-token-constant)"> 1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#키 방향 지시값을 1로 설정</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">----------------------------------------------------------------------------------</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">; </span><span style="color:var(--astro-code-token-function)">script-security</span><span style="color:var(--astro-code-token-constant)"> 2</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">; </span><span style="color:var(--astro-code-token-function)">up</span><span style="color:var(--astro-code-token-string)"> /etc/openvpn/update-resolv-conf</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">; </span><span style="color:var(--astro-code-token-function)">down</span><span style="color:var(--astro-code-token-string)"> /etc/openvpn/update-resolv-conf</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">; </span><span style="color:var(--astro-code-token-function)">script-security</span><span style="color:var(--astro-code-token-constant)"> 2</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">; </span><span style="color:var(--astro-code-token-function)">up</span><span style="color:var(--astro-code-token-string)"> /etc/openvpn/update-systemd-resolved</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">; </span><span style="color:var(--astro-code-token-function)">down</span><span style="color:var(--astro-code-token-string)"> /etc/openvpn/update-systemd-resolved</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">; </span><span style="color:var(--astro-code-token-function)">down-pre</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">; </span><span style="color:var(--astro-code-token-function)">dhcp-option</span><span style="color:var(--astro-code-token-string)"> DOMAIN-ROUTE</span><span style="color:var(--astro-code-token-string)"> .</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#위 내용을 base.conf 파일 맨 아래에 추가</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#해당 내용은 Linux 기반의 VPN 클라이언트가 DNS해석을 처리하는 방법에 대한 설정으로 주석 처리된 상태로 입력</span></span></code></pre>
+<p>위 내용과 대조하여 <code>base.conf</code> 파일을 수정해주면 된다.</p>
+<br>
+<p>이제 클라이언트용 <code>.ovpn</code> 파일 생성을 위한 스크립트를 작성하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">vim</span><span style="color:var(--astro-code-token-string)"> ~/client-configs/config.sh</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#!/bin/bash</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># First argument: Client identifier</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">KEY_DIR</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">~/client-configs/keys</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">OUTPUT_DIR</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">~/client-configs/files</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">BASE_CONFIG</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">~/client-configs/base.conf</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-foreground)"> ${BASE_CONFIG} \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string-expression)">    &lt;(</span><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> '&lt;ca&gt;')</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    ${KEY_DIR}</span><span style="color:var(--astro-code-token-string)">/ca.crt</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string-expression)">    &lt;(</span><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> '&lt;/ca&gt;\n&lt;cert&gt;')</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    ${KEY_DIR}</span><span style="color:var(--astro-code-token-string)">/</span><span style="color:var(--astro-code-foreground)">${1}</span><span style="color:var(--astro-code-token-string)">.crt</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string-expression)">    &lt;(</span><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> '&lt;/cert&gt;\n&lt;key&gt;')</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    ${KEY_DIR}</span><span style="color:var(--astro-code-token-string)">/</span><span style="color:var(--astro-code-foreground)">${1}</span><span style="color:var(--astro-code-token-string)">.key</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string-expression)">    &lt;(</span><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> '&lt;/key&gt;\n&lt;tls-crypt&gt;')</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    ${KEY_DIR}</span><span style="color:var(--astro-code-token-string)">/ta.key</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string-expression)">    &lt;(</span><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> '&lt;/tls-crypt&gt;')</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    &gt;</span><span style="color:var(--astro-code-foreground)"> ${OUTPUT_DIR}</span><span style="color:var(--astro-code-token-string)">/</span><span style="color:var(--astro-code-foreground)">${1}</span><span style="color:var(--astro-code-token-string)">.ovpn</span></span></code></pre>
+<br>
+<p><strong>스크립트 설명</strong></p>
+<ul>
+<li>스크립트 파일을 실행하면 <code>base.conf</code> 파일의 사본을 만든다.</li>
+<li>그리고 앞서 클라이언트에 대해 생성한 모든 인증서와 키 파일을 수집하여 그 내용을 추출한 다음에 <code>base.conf</code>의 사본 파일에 해당 내용을 추가한다.</li>
+<li>마지막으로 해당 내용을 새로운 클라이언트 구성 파일인 <code>.ovpn</code>으로 내보낸다.</li>
+</ul>
+<p>단, 새로운 클라이언트를 추가할 때마다 새로운 키와 인증서를 생성한 후 해당 스크립트를 실행해야 한다.</p>
+<p>그리고 새로운 키와 인증서를 생성할 때마다 CN 역시 일치하도록 하여야 하는 것도 잊으면 안된다.</p>
+<br>
+<h3 id="2-12-클라이언트-구성-파일ovpn-생성">2-12. 클라이언트 구성 파일(.ovpn) 생성</h3>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> ~/client-configs</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">bash</span><span style="color:var(--astro-code-token-string)"> config.sh</span><span style="color:var(--astro-code-token-string)"> client1</span></span></code></pre>
+<p>스크립트를 실행하고 나면 <code>.ovpn</code> 파일이 생성된다.</p>
+<br>
+<h2 id="3-클라이언트맥북에서-openvpn에-접속해보기">3. 클라이언트(맥북)에서 OpenVPN에 접속해보기</h2>
+<p><strong>1. OpenVPN 클라이언트 설치</strong></p>
+<p>Mac에서는 OpenVPN 접속을 위해 일반적으로 OpenVPN GUI 클라이언트가 필요하다.</p>
+<p>이번 실습에서는 <code>Tunnelblick</code> 이라는 오픈소스 OpenVPN 클라이언트를 맥북에 설치하여 접속해보려고 한다.</p>
+<br>
+<p><strong>2. OpenVPN 설정 파일 준비 (.ovpn 파일)</strong></p>
+<p>위에서 생성했던 <code>.ovpn</code> 파일을 맥북으로 업로드하고 접속해보겠다.<br>
+<img src="https://github.com/user-attachments/assets/f516353c-a76d-4239-ac62-34d9dde55da2" alt="image"></p>
+<p>클라이언트(맥북)에서 VPN 서버의 내부망(<code>192.168.219.0/24</code>)으로 진입이 된 것을 확인할 수 있다.</p>
+<br>
+<h1 id="vpn에서-nat-설정과-ip-대역1080024의-이해">VPN에서 NAT 설정과 IP 대역(10.8.0.0/24)의 이해</h1>
+<p><a href="#2-9-%EB%B0%A9%ED%99%94%EB%B2%BD-%EC%84%A4%EC%A0%95">방화벽 설정</a> 챕터에서 <code>/etc/ufw/before.rules</code> 파일에 아래와 같은 방화벽 규칙을 설정했던 것이 기억나는가?</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">-A</span><span style="color:var(--astro-code-token-string)"> POSTROUTING</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string)"> 10.8.0.0/24</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string-expression)"> "Your_dev_Name"</span><span style="color:var(--astro-code-token-string)"> -j</span><span style="color:var(--astro-code-token-string)"> MASQUERADE</span></span></code></pre>
+<p>왜 이러한 NAT 설정을 해야하는지, 그리고 <code>10.8.0.0/24</code> 대역을 사용하는 이유가 뭔지에 대해서 간략하게 풀어보려고 한다.</p>
+<br>
+<h2 id="nat-설정-이유">NAT 설정 이유</h2>
+<p>위 명령어는 VPN 네트워크에서 나오는 트래픽을 외부 네트워크(예: 인터넷 등)로 전달할 때 NAT를 적용하는 규칙이다.</p>
+<br>
+<p><strong>1. VPN 클라이언트와 외부 네트워크의 IP 충돌 방지</strong></p>
+<ul>
+<li>VPN 클라이언트는 VPN 서버로부터 가상 IP를 할당 받음 (예: <code>10.8.0.0/24</code>)</li>
+<li>외부 네트워크(인터넷 또는 LAN)는 이 가상 IP 대역을 알지 못하므로, 직접적인 통신이 불가능함.</li>
+<li>NAT를 사용해 VPN 서버가 클라이언트의 트래픽을 자신의 IP(예: <code>ens18</code> 인터페이스의 공인 IP)로 변환해 전달하면, 외부 네트워크는 이를 정상적으로 처리할 수 있게됨.</li>
+</ul>
+<br>
+<p><strong>2. 라우팅 단순화</strong></p>
+<ul>
+<li>NAT를 사용하지 않는 경우에는, 외부 네트워크의 라우터에 VPN 대역(예: <code>10.8.0.0/24</code>)을 추가로 알려야 함.</li>
+</ul>
+<br>
+<h2 id="1080024">10.8.0.0/24</h2>
+<p>해당 대역은 OpenVPN의 기본 가상 네트워크 대역이다. 깊게 생각할 필요가 없다.</p>
+<br>
+<p>반드시 해당 대역을 사용해야하는 것도 아니고, 설정을 통해 해당 대역 변경도 가능하다.</p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-12-25T00:00:00.000Z">2024. 12. 25.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/vpn/docker-wireguard-easy/">[Docker] wg-easy(wireguard-easy) VPN 도커로 구축하기</a></h3><p>VPN ? VPN(Virtual Private Network)는 인터넷을 통해 디바이스 간에 사설 네트워크 연결을 생성해요. VPN은 네트워크를 통해 데이터를 안전하게 익명으로 전송하는데 사용되며, 사용자 IP 주소를 마스킹하고 데이...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/VPN/">VPN</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-12-03T00:00:00.000Z">2024. 12. 03.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/vpn/linux-wireguard-web-ui/">[Linux] wireguard-ui를 활용해 VPN 클라이언트 쉽게 관리하기</a></h3><p>[번외] wireguard-ui를 활용해 클라이언트 키 생성하기 https://github.com/ngoduykhanh/wireguard-ui wireguard 설정을 웹 UI로 관리할 수 있는 wireguard-ui를 사용하면, 브...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/VPN/">VPN</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-12-02T00:00:00.000Z">2024. 12. 02.</time><span>지식 공유</span><span>5분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/vpn/linux-wireguard/">[Linux] VPN 오픈소스 소프트웨어 Wireguard로 VPN 서버 구축하기</a></h3><p>개요 이번 포스팅에서는 Wireguard의 기본 개념, VPN 피어(Peer), 내부 IP 주소에 대해서 간략하게 알아보고, 리눅스 기반의 환경에서 Wireguard를 설치하고 구축하는 방법에 대해서 자세하게 기록해볼겁니다! VPN...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/VPN/">VPN</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2026-06-12T00:00:00.000Z">2026. 06. 12.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/rhcsa/rhcsa-result/">2026년 06월 RHCSA 합격 후기</a></h3><p>거금 50만 원과 만료 압박을 이겨내고 받아낸 RHCSA 합격 수기</p></div><div class="post-card-side"><a class="category-pill" href="/categories/rhcsa/">rhcsa</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/RHCSA/">#RHCSA</a><a class="tag-link" href="/tags/합격-후기/">#합격 후기</a><a class="tag-link" href="/tags/자격증/">#자격증</a><a class="tag-link" href="/tags/Linux/">#Linux</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Linux] VPN 오픈소스 소프트웨어 OpenVPN으로 VPN 서버 구축하기","description":"개요 24시간 돌아가는 Proxmox 운영 서버에 eve-ng 네트워크 랩 서버가 동작하고 있다. 이전까지는 네트워크 관련 실습을 하고 싶을 때마다 집에서 데스크탑 또는 노트북으로 lab 서버에 접근을 해서 사용 중이었는데 이번에 장기간 숙소(?) 비슷한 곳에서 생활을 하게 되어, 외부...","datePublished":"2024-12-01T00:00:00.000Z","dateModified":"2024-12-01T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/vpn/linux-openvpn/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

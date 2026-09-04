@@ -1,0 +1,256 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Linux] ps 명령어로 프로세스 관리 정복하기! | Hyo Labs</title><meta name="description" content="개요 안녕하세요! 리눅스 서버를 운영하다 보면 '대체 어떤 프로세스들이 움직이고 있는 거지?'라는 궁금증이 생길 때가 많으시죠? 시스템이 느려지거나, 특정 서비스가 제대로 동작하는지 확인할 때 등 프로세스 상태를 파악하는 것은 서버 관리의 가장 기본이면서도 중요한 업무입니다. 이때 우리..."><link rel="canonical" href="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/ps-%EB%AA%85%EB%A0%B9%EC%96%B4/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Linux] ps 명령어로 프로세스 관리 정복하기! | Hyo Labs"><meta property="og:description" content="개요 안녕하세요! 리눅스 서버를 운영하다 보면 '대체 어떤 프로세스들이 움직이고 있는 거지?'라는 궁금증이 생길 때가 많으시죠? 시스템이 느려지거나, 특정 서비스가 제대로 동작하는지 확인할 때 등 프로세스 상태를 파악하는 것은 서버 관리의 가장 기본이면서도 중요한 업무입니다. 이때 우리..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/ps-%EB%AA%85%EB%A0%B9%EC%96%B4/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Linux] ps 명령어로 프로세스 관리 정복하기!</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-02-10T00:00:00.000Z">2023. 02. 10.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/리눅스/">리눅스</a></div><div><strong>읽는 시간</strong><span>2분</span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<p>안녕하세요! 리눅스 서버를 운영하다 보면 ’대체 어떤 프로세스들이 움직이고 있는 거지?’라는 궁금증이 생길 때가 많으시죠? 시스템이 느려지거나, 특정 서비스가 제대로 동작하는지 확인할 때 등 프로세스 상태를 파악하는 것은 서버 관리의 가장 기본이면서도 중요한 업무입니다.</p>
+<br>
+<p>이때 우리에게 강력한 무기가 되어주는 것이 바로 <code>ps</code> 명령어입니다.</p>
+<p><code>ps</code>는 ’Process Status’의 약자로, 현재 실행 중인 프로세스들의 스냅샷을 보여주는 아주 유용한 도구입니다.</p>
+<br>
+<p>이번 시간에는 실무에서 자주 마주치는 시나리오를 통해 ps 명령어를 어떻게 활용하여 리눅스 서버의 프로세스를 효과적으로 관리하고 확인할 수 있는지 알아보겠습니다. 😊</p>
+<br>
+<h1 id="시나리오-1-내-서버에-어떤-프로세스들이-돌고-있는거지">시나리오 1: 내 서버에 어떤 프로세스들이 돌고 있는거지?</h1>
+<p>가장 기본적이면서도 중요하죠?</p>
+<p>현재 서버에 실행 중인 모든 프로세스를 한눈에 파악하고 싶을 때 사용합니다.</p>
+<br>
+<p>마치 우리 몸의 모든 세포를 현미경으로 들여다보는 것과 같죠.</p>
+<br>
+<p>이럴 때는 보통 <code>aux</code> 또는 <code>ef</code> 옵션을 조합하여 사용합니다.</p>
+<table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-a</code></td>
+<td>터미널과 연결된 모든 사용자의 프로세스 출력</td>
+</tr>
+<tr>
+<td><code>-u</code></td>
+<td>사용자 중심으로 자세한 정보 출력</td>
+</tr>
+<tr>
+<td><code>-x</code></td>
+<td>터미널에 연결되지 않은 프로세스(데몬 등)까지 출력</td>
+</tr>
+<tr>
+<td><code>-e</code></td>
+<td>모든 프로세스 출력 (<code>-A</code>와 동일)</td>
+</tr>
+<tr>
+<td><code>-f</code></td>
+<td>풀 포맷으로, 프로세스 간의 관계(부모-자식)를 트리 구조처럼 보여줌</td>
+</tr>
+</tbody>
+</table>
+<br>
+<p>💻 출력 결과 예시 (<code>ps aux</code>)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">USER</span><span style="color:var(--astro-code-token-string)">       PID</span><span style="color:var(--astro-code-token-string)"> %CPU</span><span style="color:var(--astro-code-token-string)"> %MEM</span><span style="color:var(--astro-code-token-string)">    VSZ</span><span style="color:var(--astro-code-token-string)">   RSS</span><span style="color:var(--astro-code-token-string)"> TTY</span><span style="color:var(--astro-code-token-string)">      STAT</span><span style="color:var(--astro-code-token-string)"> START</span><span style="color:var(--astro-code-token-string)">   TIME</span><span style="color:var(--astro-code-token-string)"> COMMAND</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">root</span><span style="color:var(--astro-code-token-constant)">         1</span><span style="color:var(--astro-code-token-constant)">  0.0</span><span style="color:var(--astro-code-token-constant)">  0.1</span><span style="color:var(--astro-code-token-constant)"> 168020</span><span style="color:var(--astro-code-token-constant)"> 11424</span><span style="color:var(--astro-code-token-string)"> ?</span><span style="color:var(--astro-code-token-string)">        Ss</span><span style="color:var(--astro-code-token-string)">   Jul19</span><span style="color:var(--astro-code-token-string)">   0:02</span><span style="color:var(--astro-code-token-string)"> /sbin/init</span><span style="color:var(--astro-code-token-string)"> splash</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">root</span><span style="color:var(--astro-code-token-constant)">         2</span><span style="color:var(--astro-code-token-constant)">  0.0</span><span style="color:var(--astro-code-token-constant)">  0.0</span><span style="color:var(--astro-code-token-constant)">      0</span><span style="color:var(--astro-code-token-constant)">     0</span><span style="color:var(--astro-code-token-string)"> ?</span><span style="color:var(--astro-code-token-string)">        S</span><span style="color:var(--astro-code-token-string)">    Jul19</span><span style="color:var(--astro-code-token-string)">   0:00</span><span style="color:var(--astro-code-foreground)"> [kthreadd]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">...</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">www-data</span><span style="color:var(--astro-code-token-constant)">  1234</span><span style="color:var(--astro-code-token-constant)">  0.2</span><span style="color:var(--astro-code-token-constant)">  1.5</span><span style="color:var(--astro-code-token-constant)"> 876543</span><span style="color:var(--astro-code-token-constant)"> 61234</span><span style="color:var(--astro-code-token-string)"> ?</span><span style="color:var(--astro-code-token-string)">        Sl</span><span style="color:var(--astro-code-token-string)">   Jul20</span><span style="color:var(--astro-code-token-string)">   2:34</span><span style="color:var(--astro-code-token-string)"> /usr/sbin/apache2</span><span style="color:var(--astro-code-token-string)"> -k</span><span style="color:var(--astro-code-token-string)"> start</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">myuser</span><span style="color:var(--astro-code-token-constant)">    5678</span><span style="color:var(--astro-code-token-constant)">  0.0</span><span style="color:var(--astro-code-token-constant)">  0.2</span><span style="color:var(--astro-code-token-constant)">  23456</span><span style="color:var(--astro-code-token-constant)">  8765</span><span style="color:var(--astro-code-token-string)"> pts/0</span><span style="color:var(--astro-code-token-string)">    Ss</span><span style="color:var(--astro-code-token-string)">   10:30</span><span style="color:var(--astro-code-token-string)">   0:01</span><span style="color:var(--astro-code-token-string)"> -bash</span></span></code></pre>
+<p>🔍 결과 분석:</p>
+<ul>
+<li><code>USER</code>: 프로세스를 실행한 사용자</li>
+<li><code>PID</code>: 프로세스 고유 ID (Process ID)</li>
+<li><code>%CPU</code>: CPU 사용률</li>
+<li><code>%MEM</code>: 메모리 사용률</li>
+<li><code>VSZ</code>: 가상 메모리 크기</li>
+<li><code>RSS</code>: 실제 사용 중인 메모리(Resident Set Size) 크기</li>
+<li><code>TTY</code>: 프로세스가 연결된 터미널</li>
+<li>`STAT: 프로세스 상태 (S: Sleep, R: Running, Z: Zombie 등)</li>
+<li>`START: 프로세스 시작 시간</li>
+<li><code>TIME</code>: 총 CPU 사용 시간</li>
+<li><code>COMMAND</code>: 실행된 명령어</li>
+</ul>
+<br>
+<br>
+<h1 id="시나리오-2-서버가-갑자기-느려졌어요">시나리오 2: “서버가 갑자기 느려졌어요!”</h1>
+<p>서버가 갑자기 버벅댈 때, 가장 먼저 의심해야 할 것은 특정 프로세스의 비정상적인 리소스 사용입니다.</p>
+<p><code>ps</code> 명령어의 정렬(<code>--sort</code>) 옵션을 사용하면 범인을 쉽게 찾아낼 수 있습니다.</p>
+<br>
+<p><strong>✍️ 예제 커맨드 (CPU 사용량 높은 순)</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">ps</span><span style="color:var(--astro-code-token-string)"> aux</span><span style="color:var(--astro-code-token-string)"> --sort=-%cpu</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> head</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-constant)"> 10</span></span></code></pre>
+<br>
+<p><strong>✍️ 예제 커맨드 (메모리 사용량 높은 순)</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">ps</span><span style="color:var(--astro-code-token-string)"> aux</span><span style="color:var(--astro-code-token-string)"> --sort=-%mem</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> head</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-constant)"> 10</span></span></code></pre>
+<br>
+<p>🔍 결과 분석:</p>
+<ul>
+<li><code>--sort=-%cpu</code>: CPU 사용량(%cpu)을 기준으로 내림차순(-) 정렬합니다.</li>
+<li><code>--sort=-%mem</code>: 메모리 사용량(%mem)을 기준으로 내림차순(-) 정렬합니다.</li>
+</ul>
+<br>
+<h1 id="시나리오-3-특정-사용자가-실행한-프로세스만-보고-싶어요">시나리오 3: “특정 사용자가 실행한 프로세스만 보고 싶어요.”</h1>
+<p>여러 사용자가 함께 사용하는 서버에서 특정 사용자가 실행한 프로세스만 모니터링해야 할 때 유용합니다.</p>
+<br>
+<p><strong>✍️ 예제 커맨드</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">ps</span><span style="color:var(--astro-code-token-string)"> -u</span><span style="color:var(--astro-code-token-string)"> myuser</span><span style="color:var(--astro-code-token-string)"> -f</span></span></code></pre>
+<br>
+<p><strong>💻 출력 결과 예시</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">UID</span><span style="color:var(--astro-code-token-string)">        PID</span><span style="color:var(--astro-code-token-string)">  PPID</span><span style="color:var(--astro-code-token-string)">  C</span><span style="color:var(--astro-code-token-string)"> STIME</span><span style="color:var(--astro-code-token-string)"> TTY</span><span style="color:var(--astro-code-token-string)">          TIME</span><span style="color:var(--astro-code-token-string)"> CMD</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">myuser</span><span style="color:var(--astro-code-token-constant)">    5678</span><span style="color:var(--astro-code-token-constant)">  5677</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-string)"> 10:30</span><span style="color:var(--astro-code-token-string)"> pts/0</span><span style="color:var(--astro-code-token-string)">    00:00:01</span><span style="color:var(--astro-code-token-string)"> -bash</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">myuser</span><span style="color:var(--astro-code-token-constant)">    5800</span><span style="color:var(--astro-code-token-constant)">  5678</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-string)"> 11:20</span><span style="color:var(--astro-code-token-string)"> pts/0</span><span style="color:var(--astro-code-token-string)">    00:00:00</span><span style="color:var(--astro-code-token-string)"> ps</span><span style="color:var(--astro-code-token-string)"> -u</span><span style="color:var(--astro-code-token-string)"> myuser</span><span style="color:var(--astro-code-token-string)"> -f</span></span></code></pre>
+<br>
+<h1 id="시나리오-4-내가-원하는-정보만-쏙쏙-뽑아보자">시나리오 4: “내가 원하는 정보만 쏙쏙 뽑아보자!</h1>
+<p><code>ps aux</code>나 <code>ps -ef</code>는 정해진 형식의 많은 정보를 보여줍니다.</p>
+<p>하지만 때로는 <code>PID</code>, <code>CPU</code> 사용률, 명령어처럼 딱 필요한 몇 가지 정보만 보고 싶을 때가 있습니다.</p>
+<br>
+<p>이럴 때 사용하는 것이 바로 <code>-eo</code> 옵션입니다.</p>
+<ul>
+<li><code>-e</code>: 모든 프로세스를 대상으로 합니다.</li>
+<li><code>-o (--format)</code>: 사용자가 원하는 출력 컬럼을 직접 지정합니다.</li>
+</ul>
+<br>
+<p><strong>✍️ 예제 커맨드</strong></p>
+<p>서버에서 PID, 부모 PID, CPU 사용률, 메모리 사용률, 그리고 실행된 명령어만 확인하고, 메모리 사용량이 높은 순으로 정렬하고 싶다고 가정해 봅시다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">ps</span><span style="color:var(--astro-code-token-string)"> -eo</span><span style="color:var(--astro-code-token-string)"> pid,ppid,%cpu,%mem,cmd</span><span style="color:var(--astro-code-token-string)"> --sort=-%mem</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> head</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-constant)"> 10</span></span></code></pre>
+<br>
+<p><strong>💻 출력 결과 예시</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)"> PID</span><span style="color:var(--astro-code-token-string)">  PPID</span><span style="color:var(--astro-code-token-string)"> %CPU</span><span style="color:var(--astro-code-token-string)"> %MEM</span><span style="color:var(--astro-code-token-string)"> CMD</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)"> 1234</span><span style="color:var(--astro-code-token-constant)">  1233</span><span style="color:var(--astro-code-token-constant)">  0.2</span><span style="color:var(--astro-code-token-constant)">  1.5</span><span style="color:var(--astro-code-token-string)"> /usr/sbin/apache2</span><span style="color:var(--astro-code-token-string)"> -k</span><span style="color:var(--astro-code-token-string)"> start</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)"> 1235</span><span style="color:var(--astro-code-token-constant)">  1233</span><span style="color:var(--astro-code-token-constant)">  0.2</span><span style="color:var(--astro-code-token-constant)">  1.5</span><span style="color:var(--astro-code-token-string)"> /usr/sbin/apache2</span><span style="color:var(--astro-code-token-string)"> -k</span><span style="color:var(--astro-code-token-string)"> start</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)"> 9876</span><span style="color:var(--astro-code-token-constant)">     1</span><span style="color:var(--astro-code-token-constant)">  5.5</span><span style="color:var(--astro-code-token-constant)">  1.2</span><span style="color:var(--astro-code-token-string)"> /usr/bin/mysqld</span><span style="color:var(--astro-code-token-string)"> --daemonized</span><span style="color:var(--astro-code-token-string)"> --pid-file=/var/run/mysqld/mysqld.pid</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)"> 5678</span><span style="color:var(--astro-code-token-constant)">  5677</span><span style="color:var(--astro-code-token-constant)">  0.0</span><span style="color:var(--astro-code-token-constant)">  0.2</span><span style="color:var(--astro-code-token-string)"> -bash</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)"> ...</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-12-16T00:00:00.000Z">2025. 12. 16.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ubuntu에서-rocky로-마이그레이션/">[Linux] Ubuntu 24.04 -&gt; Rocky 10 마이그레이션</a></h3><p>개요 기존 홈서버에서 운영 중인 Ubuntu 24.04 서버의 모든 서비스( Docker , Gatsby , 데이터 등등)를 새로운 Rocky 서버로 누락 없이 이관하기 위한 과정을 기록해보려고 합니다. 사전 준비 작업 전에, 양쪽...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-11-10T00:00:00.000Z">2025. 11. 10.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/디스크-복구-이슈/">[Linux] 테스트 서버 디스크 장애 이슈</a></h3><p>개요 OS : Rocky 8.10 디스크 구성 /dev/sda : 메인 디스크 /dev/sdb : 백업 디스크 상황 평소에 서버 로그에 READ sda .... , swap 관련 메시지가 간간히 보였음. 어느 날 I/O 관련 로그가...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-19T00:00:00.000Z">2025. 10. 19.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/linux_gateway/">[Linux] 리눅스 서버를 게이트웨이로 만드는 방법 (iptables)</a></h3><p>개요 &quot;Main 서버는 외부 인터넷 접속이 가능한데, 이 서버에만 연결된 Sub 서버는 왜 인터넷이 안 될까?&quot; apt 업데이트나 curl 명령어가 동작하지 않는 &#39;오프라인 서버&#39;는 개발 및 운영에 큰 불편함을 줍니다. 이 문제를 해...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/iptables/">#iptables</a><a class="tag-link" href="/tags/게이트웨이/">#게이트웨이</a><a class="tag-link" href="/tags/gateway/">#gateway</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-15T00:00:00.000Z">2025. 10. 15.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ssh-keygen/">[Linux] SSH Keygen으로 원격 접속 키 생성하기</a></h3><p>SSH Key 인증? SSH Key 인증은 비대칭 암호화라는 방식을 사용합니다. 한 쌍의 키(Key Pair)를 생성하여 하나는 내가 가지고 있고(개인 키, Private Key), 하나는 서버에 등록(공개 키, Public Key)...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Linux] ps 명령어로 프로세스 관리 정복하기!","description":"개요 안녕하세요! 리눅스 서버를 운영하다 보면 '대체 어떤 프로세스들이 움직이고 있는 거지?'라는 궁금증이 생길 때가 많으시죠? 시스템이 느려지거나, 특정 서비스가 제대로 동작하는지 확인할 때 등 프로세스 상태를 파악하는 것은 서버 관리의 가장 기본이면서도 중요한 업무입니다. 이때 우리...","datePublished":"2023-02-10T00:00:00.000Z","dateModified":"2023-02-10T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/ps-%EB%AA%85%EB%A0%B9%EC%96%B4/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

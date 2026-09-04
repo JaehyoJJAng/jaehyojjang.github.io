@@ -1,0 +1,286 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[OPNsense 가이드] 오픈 소스 방화벽(OPNsense) 가이드 [2] - 고급 규칙 설정 | Hyo Labs</title><meta name="description" content="In &amp; Out 방화벽 규칙을 생성할 때 가장 헷갈리는 부분은 단연코 트래픽의 방향일 거라고 생각합니다. In , Out 어디로 설정해야할 지 저도 처음에는 굉장히 헤맸던 적이 있습니다. 사진에 보이는 것처럼 방화벽 규칙 리스트에 화살표 모양으로 된 부분이 보이시죠? 여기서 오른쪽( →..."><link rel="canonical" href="https://jaehyojjang.dev/opnsense/opnsense-2/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[OPNsense 가이드] 오픈 소스 방화벽(OPNsense) 가이드 [2] - 고급 규칙 설정 | Hyo Labs"><meta property="og:description" content="In &amp; Out 방화벽 규칙을 생성할 때 가장 헷갈리는 부분은 단연코 트래픽의 방향일 거라고 생각합니다. In , Out 어디로 설정해야할 지 저도 처음에는 굉장히 헤맸던 적이 있습니다. 사진에 보이는 것처럼 방화벽 규칙 리스트에 화살표 모양으로 된 부분이 보이시죠? 여기서 오른쪽( →..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/opnsense/opnsense-2/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[OPNsense 가이드] 오픈 소스 방화벽(OPNsense) 가이드 [2] - 고급 규칙 설정</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2025-01-20T00:00:00.000Z">2025. 01. 20.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/OPNsense-방화벽/">OPNsense 방화벽</a></div><div><strong>읽는 시간</strong><span>4분</span></div></div></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">3개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#1-특정-네트워크로의-접근만-허용하기" data-depth="2">1. 특정 네트워크로의 접근만 허용하기</a><a href="#2-특정-네트워크로의-접근-차단하기" data-depth="2">2. 특정 네트워크로의 접근 차단하기</a><a href="#3-인터넷-연결은-허용-but-private-network-접근은-차단" data-depth="2">3. 인터넷 연결은 허용! BUT. Private Network 접근은 차단</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="in--out"><code>In</code> &amp; <code>Out</code></h1>
+<p>방화벽 규칙을 생성할 때 가장 헷갈리는 부분은 단연코 트래픽의 방향일 거라고 생각합니다.</p>
+<p><code>In</code>, <code>Out</code> 어디로 설정해야할 지 저도 처음에는 굉장히 헤맸던 적이 있습니다.</p>
+<br>
+<p><img alt="image" loading="lazy" decoding="async" width="604" height="144" src="/_astro/opnsense2-1.E0psa9jb_1o8mOP.webp"><br>
+사진에 보이는 것처럼 방화벽 규칙 리스트에 화살표 모양으로 된 부분이 보이시죠?</p>
+<p>여기서 오른쪽(<code>→</code>) 화살표는 <code>In</code>을 의미하고,</p>
+<p>왼쪽(<code>←</code>) 화살표는 <code>Out</code>을 의미합니다.</p>
+<br>
+<p>사전적인 의미로 풀어보자면 <code>In</code>은 방화벽 인터페이스로 들어오는 트래픽을 의미하고,</p>
+<p><code>Out</code>은 방화벽 인터페이스에서 나가는 것을 뜻한다고 합니다.</p>
+<br>
+<p>그럼에도 이 방향에 대해서 다소 애매한 면이 있습니다.</p>
+<br>
+<p>제일 많이 헷갈리는 부분 중 하나는 <strong>방화벽 내부에서의 트래픽 흐름인데요.</strong></p>
+<p>결론부터 말씀드리면 방화벽 내부에서의 트래픽 흐름은 고려할 필요가 전혀 없습니다.</p>
+<br>
+<p>이렇게 혼동이 오는 이유 중 가장 큰 이유는 방화벽 장비와 그 인터페이스를 분리해서 생각하기 때문인데요.</p>
+<p>아래 그림을 보면서 이해해볼게요!<br>
+<img alt="image" loading="lazy" decoding="async" width="701" height="644" src="/_astro/opnsense2-2.BRAHDHTY_Z1rT0X5.webp"></p>
+<br>
+<p>여기서 <code>Host </code>에서 <code>Host 2</code>로 통신을 한다고 가정해보겠습니다.</p>
+<p>그럼 우리는 보통</p>
+<ul>
+<li><strong>(1) Host 1에서 출발한 트래픽이 <code>LAN 1</code>에 포트에 도착</strong></li>
+<li><strong>(2) <code>LAN 1</code> 포트에서 <code>LAN 2</code> 포트로 트래픽 전달</strong></li>
+<li><strong>(3) <code>LAN 2</code>포트에서 HOST 2로 트래픽 전송</strong></li>
+</ul>
+<p>위와 같은 방식으로 생각하시는 분들이 많을겁니다. 너무나도 맞는 생각이구요.</p>
+<p>그렇다면 여기서 어떤 것이 <code>IN</code>이고 <code>OUT</code> 인걸까요?</p>
+<br>
+<p><code>(1)</code>은 아무래도 <code>IN</code>이 맞는 것 같습니다.</p>
+<p><code>(3)</code>은 <code>OUT</code>이 확실하구요.</p>
+<p><code>(2)</code>가 조금 애매하네요.</p>
+<p><code>LAN 1</code>에서 보내고 있으니 <code>OUT</code> 인지, 또 <code>LAN 2</code>에서는 받는 입장이니 <code>IN</code> 같기도 하고 ..</p>
+<br>
+<p><strong>(2)는 생각할 필요가 전혀 없습니다.</strong></p>
+<p><code>(2)</code>는 방화벽 내부에서 흐르는 트래픽으로 <strong><code>IN</code>도 <code>OUT</code>도 아닙니다.</strong></p>
+<p>방화벽에서 <code>IN</code>과 <code>OUT</code>을 구별하는 기준은, 철저히 방화벽 입장에서 바라 보았을 때 트래픽이 어떻게 흐르는지 정해집니다.</p>
+<br>
+<p><img alt="image" loading="lazy" decoding="async" width="619" height="518" src="/_astro/opnsense2-3.B25YyD21_1mNprs.webp"></p>
+<p><strong>방화벽으로 향하는 트래픽은 모두 <code>IN</code>으로 인식</strong> 하면 되고,</p>
+<p><strong>방화벽 밖으로 빠져나가는 트래픽은 <code>OUT</code>으로 인식</strong> 하면 됩니다.</p>
+<p>심플하죠?</p>
+<br>
+<h1 id="inbound--all-deny-outbound--all-pass"><code>Inbound</code> = ALL DENY, <code>OUTBOUND</code> = ALL PASS</h1>
+<p>방화벽 규칙을 적용할 때는 <code>INBOUND</code> 규칙을 생성하는 것이 가장 기본적입니다.</p>
+<p>그 이유는 인바운드 규칙을 통해 외부 네트워크에서 내부 네트워크로 들어오는 트래픽 제어가 가능하기 때문이죠.</p>
+<p>기본적으로 WAN 인터페이스나 새로 생성된 인터페이스의 경우에는 초기에 아무런 규칙(자동 설정 규칙 제외)이 설정되어 있지 않습니다.</p>
+<br>
+<p>아무런 규칙이 설정되어 있지 않는 경우 방화벽은 기본적으로 인바운드 트래픽에 대해서 <code>ALL DENY</code> 정책을 유지합니다.<br>
+<img alt="image" loading="lazy" decoding="async" width="1059" height="305" src="/_astro/opnsense2-4.DHGro9yy_1nArJ6.webp"></p>
+<br>
+<p>외부와의 경계가 되는 <code>WAN</code> 인터페이스의 경우에는 인바운드 트래픽에 대해서 <code>ALL Deny</code> 정책이 기본이 되어야 하는 것이 당연하다고 볼 수 있습니다.</p>
+<p>반대로 <code>OUTBOUND</code>의 경우에는 <code>ALL PASS</code>가 유지되도록 되어 있습니다.</p>
+<p>이러한 설정 때문에 <code>WAN</code> 인터페이스에서 아무런 규칙이 없어도 내부의 호스트들이 인터넷과 통신이 가능한 이유였죠.</p>
+<br>
+<h1 id="방화벽-규칙">방화벽 규칙?</h1>
+<p>이제부터 몇 가지 기본적인 방화벽 규칙에 대해서 살펴보도록 하겠습니다.</p>
+<p>이러한 규칙을 잘 조합하여 응용하면 사용자 환경에 맞는 규칙은 얼마든지 생성할 수 있습니다.</p>
+<br>
+<h2 id="1-특정-네트워크로의-접근만-허용하기">1. 특정 네트워크로의 접근만 허용하기</h2>
+<p>제 실습 환경 기준으로 <code>Internal</code> 인터페이스에 할당된 네트워크인 <code>192.168.100.0/24</code>에서 <code>LAN</code> 네트워크인 <code>192.168.1.0/24</code>로 접근을 허용해보도록 하겠습니다.</p>
+<br>
+<p>왼쪽 메뉴에서 <code>Firewall</code> -&gt; <code>Rules</code> -&gt; <code>Internal</code>로 이동할게요. 그리고 화면 오른쪽에 <code>+</code> 버튼을 눌러 새 규칙을 생성하겠습니다.<br>
+<img alt="image" loading="lazy" decoding="async" width="1071" height="665" src="/_astro/opnsense2-5.Cbp8sRfV_Z1QLKg2.webp"></p>
+<br>
+<p><code>Action</code>은 <code>Pass</code>로 지정해주세요.</p>
+<p><code>Interface</code>는 해당 률이 적용되는 인터페이스를 의미합니다. 현재 저는 <code>Internal</code> 인터페이스에 이 룰을 적용시킬 것이므로 기본으로 설정되어 있는 값 그대로 두겠습니다.</p>
+<br>
+<p><code>Direction</code>은 <code>IN</code>으로 설정합니다.</p>
+<p>혹시 여기서 <strong><code>192.168.100.0/24</code> 네트워크에서 <code>192.168.1.0/24</code>로의 접근이라고 생각하여 <code>OUT</code>으로 설정하시면 안됩니다.</strong></p>
+<p>위에서 이해했던 <strong>방화벽의 트래픽 방향에 대해서 다시 한번 강조하면 방화벽 규칙은 철저하게 방화벽 입장에서 생각해주세요!</strong></p>
+<p>방화벽 입장에서는 <code>192.168.100.0/24</code> 네트워크에서 출발한 트래픽이 들어오는 것이므로 <code>IN</code>이 맞습니다.</p>
+<br>
+<p><code>Source</code>의 경우에는 클릭하면 여러 카테고리가 나오는데요.</p>
+<p>여기서 <code>Networks</code> 카테고리에는 방화벽 인터페이스 이름이 나타납니다.</p>
+<p>각 인터페이스는 하나의 네트워크를 의미해요. 예를 들어 <code>Internal NET</code>은 Internal 인터페이스에 대한 네트워크 전체를 의미합니다.</p>
+<p>또는 <code>Internal address</code>는 해당 인터페이스의 주소 즉, <code>192.168.100.1</code>을 의미해요.</p>
+<br>
+<p>지금 제가 설정하려는 규칙은 <code>Internal</code> 네트워크(<code>192.168.100.0/24</code>) 대역들이 <code>LAN</code> 네트워크(<code>192.168.1.0/24</code>) 대역에 접근하도록 하기 위함이니</p>
+<p><code>Internal net</code>으로 설정해줘야 합니다.</p>
+<br>
+<p><code>Destination</code>의 경우에는 <code>192.168.1.0/24</code> 네트워크 즉, <code>LAN net</code>을 선택해주시면 됩니다.</p>
+<br>
+<p><code>Save</code> 버튼을 눌러 설정을 저장하고 나오시면 방금 생성한 규칙이 인터페이스에 생성됩니다.</p>
+<p>그리고 화면 우측 상단에 <code>Apply Changes</code>가 나오구요 이걸 클릭해 설정을 적용하시면 됩니다.<br>
+<img alt="image" loading="lazy" decoding="async" width="1543" height="293" src="/_astro/opnsense2-6.C973DBv2_25lqSx.webp"><br>
+이렇게 되면 <code>Internal</code> 네트워크에 속한 호스트들이 <code>LAN</code> 네트워크에 속한 호스트들과 통신을 할 수 있습니다.</p>
+<br>
+<h2 id="2-특정-네트워크로의-접근-차단하기">2. 특정 네트워크로의 접근 차단하기</h2>
+<p>차단 규칙의 설정은 앞선 접근 규칙의 설정에서 <code>Action</code>만 변경해 주면 됩니다.</p>
+<p>기존 동작인 <code>Pass</code>에서 <code>Block</code> 또는 <code>Reject</code> 중 하나를 선택해주세요.</p>
+<p>두 선택지 모두 <strong>차단을 위한 Action</strong> 이지만, 그 동작에는 약간의 차이가 있습니다.</p>
+<br>
+<table>
+<thead>
+<tr>
+<th>Block</th>
+<th>Reject</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>- 패킷 조용히 삭제<br>- 발신자에게 어떠한 응답도 보내지 않음<br>- 발신자는 패킷이 어떻게 되었는지 알 수 없음</td>
+<td>- 패킷이 삭제되지만, 발신자에게 오류 메시지 반환<br>- TCP 연결의 경우 TCP RST 패킷이 반환<br>- 발신자는 패킷이 차단되었다는 것을 명확히 알 수 있음</td>
+</tr>
+</tbody>
+</table>
+<br>
+<h2 id="3-인터넷-연결은-허용-but-private-network-접근은-차단">3. 인터넷 연결은 허용! BUT. Private Network 접근은 차단</h2>
+<p>방화벽 내부에 Private Network 많은 경우에는 이러한 Private Network를 어떻게 관리할 수 있을까요?</p>
+<br>
+<p>방화벽 내부에 <code>P1</code>, <code>P2</code>, <code>P3</code> 라는 Private Network가 존재한다고 가정하고, 여기에 추가로 <code>P4</code> 라는 새로운 Private Network가 생성되었다고 가정해볼게요.</p>
+<br>
+<p>그런데 <code>P4</code> 네트워크의 경우 보안상 민감하여 확실한 격리가 필요합니다.</p>
+<p>그로 인해 <code>P4</code> 네트워크는 <code>P1</code>, <code>P2</code>, <code>P3</code> 네트워크와 완전히 단절되어야 합니다. 그렇지만 외부(인터넷)으로는 통신이 가능해야 하죠.</p>
+<br>
+<p>이런 경우에 방화벽 규칙을 적용한다고 가정해보겠습니다.</p>
+<p>먼저 <code>P1</code> 네트워크 인터페이스에 새로 생성된 <code>P4</code>로의 접근을 차단해야 하고, <code>P2</code>, <code>P3</code>역시 이러한 규칙을 생성해야 합니다.</p>
+<br>
+<p>또한 <code>P4</code> 네트워크는 인터넷에 대한 접근이 필요하므로 목적지를 <code>0.0.0.0/0</code>으로 설정하는 <code>Pass</code> 규칙을 생성해야 하는데,</p>
+<p>이렇게 되면 다른 Private Network에서 접근할 수 있는 문제가 생깁니다.</p>
+<br>
+<p>만약 이 상황에서 <code>P1</code>, <code>P2</code>, <code>P3</code> 네트워크 역시 보안상 이유로 격리해야 한다면? <code>P4</code> 규칙에도 각 네트워크에 대한 접근 차단 규칙을 설정해야 합니다.</p>
+<br>
+<p>여기서 관리해야 할 네트워크가 더 늘어난다면? 관리 포인트가 늘어날 수록 관리자만 힘들어집니다.</p>
+<br>
+<br>
+<p><code>Aliases</code>와 <code>Destination invert</code>를 사용하면 이러한 문제를 해결할 수 있습니다.</p>
+<p>먼저 <code>Firewall</code> -&gt; <code>Aliases</code> 메뉴로 접근해주세요.</p>
+<p>여기서 Private Network에 주소에 대한 Alias를 작성해주면 됩니다.</p>
+<br>
+<p><img alt="image" loading="lazy" decoding="async" width="1554" height="530" src="/_astro/opnsense2-7.D1CUu9T-_Z1ho2NR.webp"><br>
+<code>Content</code>는 각 Private Network에 대한 CIDR을 입력해 콤마로 구분하여 작성해주면 됩니다.</p>
+<p>그리고 저장한 후 다시 <code>Firewall</code> -&gt; <code>Rules</code> -&gt; <code>Internal</code> 메뉴로 이동하여 새로운 규칙을 생성할게요.</p>
+<p>앞서 살펴본 <a href="#1-%ED%8A%B9%EC%A0%95-%EB%84%A4%ED%8A%B8%EC%9B%8C%ED%81%AC%EB%A1%9C%EC%9D%98-%EC%A0%91%EA%B7%BC%EB%A7%8C-%ED%97%88%EC%9A%A9%ED%95%98%EA%B8%B0">1. 특정 네트워크로의 접근만 허용하기</a>에서와 같이 Action은 <code>Pass</code>, Source는 해당 인터페이스의 <code>net</code>(Internal net)으로 설정합니다.</p>
+<p>여기서 핵심은 <strong>Destination 설정인데요.</strong></p>
+<p><code>Destination</code>을 방금 Aliases에서 만든 <code>Private_Network</code>로 지정해주세요.<br>
+<img alt="image" loading="lazy" decoding="async" width="1289" height="612" src="/_astro/opnsense2-8.BDobPOfj_Z2azi0a.webp"><br>
+그리고 <code>Destination / Invert</code>를 체크해주세요.</p>
+<p>이렇게 하면 Destination에 대해서 반전이 일어납니다.</p>
+<p>그럼 <strong>Private Network를 목적지로 하는 패킷을 제외한 나머지</strong> 패킷에 대해서만 Pass가 되고 나머지는 Block이 되죠.</p>
+<br>
+<br>
+<h1 id="마무리">마무리</h1>
+<p>이번 포스팅을 통해 OPNsense 구축에 있어서 많은 도움이 되었으면 좋겠습니다.</p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-01-15T00:00:00.000Z">2025. 01. 15.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/opnsense/opnsense-1/">[OPNsense 가이드] 오픈 소스 방화벽(OPNsense) 가이드 [1] - 규칙 설정하기</a></h3><p>개요 LAN 인터페이스의 초기 방화벽 규칙 내용과, 새로운 인터페이스 생성, 방화벽 규칙을 적용하는 방법에 대해서 기록해보려고 합니다. LAN 인터페이스 살펴보기 OPNsense를 최초로 구축 시 생성되는 기본 LAN 인터페이스에 대...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/OPNsense-방화벽/">OPNsense 방화벽</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2026-06-12T00:00:00.000Z">2026. 06. 12.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/rhcsa/rhcsa-result/">2026년 06월 RHCSA 합격 후기</a></h3><p>거금 50만 원과 만료 압박을 이겨내고 받아낸 RHCSA 합격 수기</p></div><div class="post-card-side"><a class="category-pill" href="/categories/rhcsa/">rhcsa</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/RHCSA/">#RHCSA</a><a class="tag-link" href="/tags/합격-후기/">#합격 후기</a><a class="tag-link" href="/tags/자격증/">#자격증</a><a class="tag-link" href="/tags/Linux/">#Linux</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-12-28T00:00:00.000Z">2025. 12. 28.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/language/python/rapidfuzz/">[Python] 정규표현식으로 안되는 데이터 RapidFuzz로 매핑하기</a></h3><p>개요 최근 사내 서버 비용 관리 대시보드를 만들면서 겪었던 문제를 Fuzz Matching 라이브러리인 rapidfuzz 를 통해 해결한 경험을 공유하려고 합니다. 데이터 정규화 난제 ... 사내 인프라팀에서 관리하는 DB와, 자산팀...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Python/">Python</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/rapidfuzz/">#rapidfuzz</a><a class="tag-link" href="/tags/데이터-정규화/">#데이터 정규화</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-12-26T00:00:00.000Z">2025. 12. 26.</time><span>지식 공유</span><span>6분 읽기</span></div><h3><a class="post-title-link" href="/cicd/jenkins/jenkins-gitlab-배포-자동화/">[Jenkins] 젠킨스(Jenkins)와 깃랩(Gitlab) 웹훅(Webhook) 연동하는 방법</a></h3><p>개요 팀원이 GitLab에 push 만 하면, 1. GitLab Webhook 이 Jenkins 빌드를 트리거하고 2. Jenkins가 Frontend(Vue3) / API(Flask) Docker 이미지를 빌드하여 GitLab Co...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Jenkins/">Jenkins</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[OPNsense 가이드] 오픈 소스 방화벽(OPNsense) 가이드 [2] - 고급 규칙 설정","description":"In & Out 방화벽 규칙을 생성할 때 가장 헷갈리는 부분은 단연코 트래픽의 방향일 거라고 생각합니다. In , Out 어디로 설정해야할 지 저도 처음에는 굉장히 헤맸던 적이 있습니다. 사진에 보이는 것처럼 방화벽 규칙 리스트에 화살표 모양으로 된 부분이 보이시죠? 여기서 오른쪽( →...","datePublished":"2025-01-20T00:00:00.000Z","dateModified":"2025-01-20T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/opnsense/opnsense-2/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

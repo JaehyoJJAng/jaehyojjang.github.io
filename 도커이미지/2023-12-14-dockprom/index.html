@@ -1,0 +1,229 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Docker] 도커(Docker) 컨테이너 모니터링 솔루션 - Dockprom | Hyo Labs</title><meta name="description" content="Dockprom"><link rel="canonical" href="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4%EC%9D%B4%EB%AF%B8%EC%A7%80/2023-12-14-dockprom/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Docker] 도커(Docker) 컨테이너 모니터링 솔루션 - Dockprom | Hyo Labs"><meta property="og:description" content="Dockprom"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4%EC%9D%B4%EB%AF%B8%EC%A7%80/2023-12-14-dockprom/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Docker] 도커(Docker) 컨테이너 모니터링 솔루션 - Dockprom</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-05-18T00:00:00.000Z">2023. 05. 18.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/도커-이미지/">도커 이미지</a></div><div><strong>읽는 시간</strong><span>1분</span></div><div><strong>태그</strong><span><a href="/tags/도커-이미지/">#도커 이미지</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">4개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#️-사전-준비" data-depth="2">▪️ 사전 준비</a><a href="#️-도커로-설치" data-depth="2">▪️ 도커로 설치</a><a href="#-hash-암호" data-depth="3">• HASH 암호</a><a href="#️-결과" data-depth="2">▪️ 결과</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="️-dockprom">◾️ Dockprom</h1>
+<ul>
+<li><a href="https://github.com/stefanprodan/dockprom">Dockprom</a></li>
+</ul>
+<br>
+<p>DockProm을 사용하여 도커 컨테이너에 대한 모니터링을 설정하고 Grafana로 모니터링 통계를 직관적으로 표시해보자.
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/4a6337fb-7ed8-4c50-a662-6f39a07382cc" alt="image"></p>
+<br>
+<h2 id="️-사전-준비">▪️ 사전 준비</h2>
+<ul>
+<li>Docker Engine &gt;= 1.13</li>
+<li>Docker Compose &gt;= 1.11</li>
+</ul>
+<br>
+<h2 id="️-도커로-설치">▪️ 도커로 설치</h2>
+<ul>
+<li>컨테이너 구성
+<ul>
+<li>∙ <code>alertmanager</code></li>
+<li>∙ <code>Prometheus</code> (metrics database) <code>http://:9090</code></li>
+<li>∙ <code>Prometheus-Pushgateway</code> (push acceptor for ephemeral and batch jobs) <code>http://:9091</code></li>
+<li>∙ <code>AlertManager</code> (alerts management) <code>http://:9093</code></li>
+<li>∙ <code>Grafana</code> (visualize metrics) <code>http://:3000</code></li>
+<li>∙ <code>NodeExporter</code> (host metrics collector)</li>
+<li>∙ <code>cAdvisor</code> (containers metrics collector)</li>
+<li>∙ <code>Caddy</code> (reverse proxy and basic auth provider for prometheus and alertmanage</li>
+</ul>
+</li>
+</ul>
+<br>
+<p><strong>1. 프로젝트 clone</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">git</span><span style="color:var(--astro-code-token-string)"> clone</span><span style="color:var(--astro-code-token-string)"> https://github.com/stefanprodan/dockprom</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> dockprom</span></span></code></pre>
+<br> 
+<p><strong>2. Grafana 설정</strong></p>
+<p>clone 받은 그대로 기본 설정으로 설치를 진행하고, 나는 여기서 grafana 컨테이너에 아래와 같은 환경 변수 값을 추가하였다.<br>
+(로그인 없이 Grafana에 접속되며, 관리자는 로그인하도록 수정하도록 설정)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">  ....</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">  grafana:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    image:</span><span style="color:var(--astro-code-token-string)"> grafana/grafana:10.2.2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    container_name:</span><span style="color:var(--astro-code-token-string)"> grafana</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    volumes:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">      -</span><span style="color:var(--astro-code-token-string)"> grafana_data:/var/lib/grafana</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">      -</span><span style="color:var(--astro-code-token-string)"> ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">      -</span><span style="color:var(--astro-code-token-string)"> ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    environment:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">      ....</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">      -</span><span style="color:var(--astro-code-token-string)"> GF_AUTH_ANONYMOUS_ENABLED=</span><span style="color:var(--astro-code-token-constant)">true</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">      -</span><span style="color:var(--astro-code-token-string)"> GF_AUTH_ANONYMOUS_ORG_NAME=Main</span><span style="color:var(--astro-code-token-string)"> Org.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">      -</span><span style="color:var(--astro-code-token-string)"> GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    restart:</span><span style="color:var(--astro-code-token-string)"> unless-stopped</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    expose:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">      -</span><span style="color:var(--astro-code-token-constant)"> 3000</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    networks:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">      -</span><span style="color:var(--astro-code-token-string)"> monitor-net</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    labels:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">      org.label-schema.group:</span><span style="color:var(--astro-code-token-string-expression)"> "monitoring"</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    </span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">  ....</span></span></code></pre>
+<p><code>ORG_ROLE</code> 옵션은 <code>Admin</code> / <code>Editor</code> / <code>Viewer</code> 중 선택하여 설정<br>
+자세한 내용은 다음 링크 클릭 👉 <a href="https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/">https://grafana.com/docs/grafana/latest/administration/roles-and-permissions/</a></p>
+<br>
+<p><strong>3. 컨테이너 실행</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker-compose</span><span style="color:var(--astro-code-token-string)"> up</span><span style="color:var(--astro-code-token-string)"> -d</span><span style="color:var(--astro-code-token-string)"> --build</span></span></code></pre>
+<br>
+<h3 id="-hash-암호">• HASH 암호</h3>
+<p>Caddy 컨테이너가 v2로 업데이트됨에 따라 기존 캐디 컨테이너에 대한 일반 텍스트 암호를 해시된 암호참조로 바꿔주어야 한다.<br>
+👉 <a href="https://github.com/stefanprodan/dockprom?tab=readme-ov-file#Updating-Caddy-to-v2">https://github.com/stefanprodan/dockprom?tab=readme-ov-file#Updating-Caddy-to-v2</a></p>
+<br>
+<p>아래 명령어를 사용하여 <code>ADMIN_PASSWORD_HASH</code> 옵션에 들어갈 해쉬 암호를 생성해주도록 하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> run</span><span style="color:var(--astro-code-token-string)"> --rm</span><span style="color:var(--astro-code-token-string)"> caddy</span><span style="color:var(--astro-code-token-string)"> caddy</span><span style="color:var(--astro-code-token-string)"> hash-password</span><span style="color:var(--astro-code-token-string)"> --plaintext</span><span style="color:var(--astro-code-token-string-expression)"> 'ADMIN_PASSWORD'</span><span style="color:var(--astro-code-foreground)">  </span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">$2a$14$HFH46i2Vq8ajOp1eso/EwOvVEiRe7Qn92BfAQfo94Ikiv/x.PNcc6</span></span></code></pre>
+<br>
+<p>docker-compose.yaml 파일을 아래와 같이 수정</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">  caddy</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    image</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> caddy:2.7.5</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">    ....</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    environment</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      ADMIN_USER</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${ADMIN_USER:-admin}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      ADMIN_PASSWORD</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${ADMIN_PASSWORD:-admin}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">      # 위에서 생성된 해쉬 암호 기입</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">      # "You may need to escape any $ with another $" 에러를 방지하기 위해 '$' 이스케이프 처리</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      ADMIN_PASSWORD_HASH</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> $$2a$$14$$uJgNxeOc/SqWV59wocIRuuELlYQzVgyaNuuuxmuB3Go/c1nQpNVPS</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">    ....</span></span></code></pre>
+<br>
+<h2 id="️-결과">▪️ 결과</h2>
+<p><img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/e8283efb-e984-41d0-8099-60f89c3c547d" alt="image"></p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-06-10T00:00:00.000Z">2024. 06. 10.</time><span>지식 공유</span><span>5분 읽기</span></div><h3><a class="post-title-link" href="/도커이미지/technitium/">[Docker] Technitium DNS Server</a></h3><p>Docker DNS</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-이미지/">도커 이미지</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/도커-이미지/">#도커 이미지</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-03-01T00:00:00.000Z">2024. 03. 01.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/도커이미지/2024-03-01-rocket-chat/">[Docker] Rocket.Chat 오픈소스 메신저</a></h3><p>RocketChat</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-이미지/">도커 이미지</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/도커-이미지/">#도커 이미지</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-02-05T00:00:00.000Z">2024. 02. 05.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/도커이미지/2024-02-05-goaccess/">[Docker] Nginx Proxy Manager용 GoAccess 실시간 대시보드 구축하기</a></h3><p>GoAccess</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-이미지/">도커 이미지</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/도커-이미지/">#도커 이미지</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-01-05T00:00:00.000Z">2024. 01. 05.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/도커이미지/2024-01-05-rustdesk/">[Docker] 오픈소스 원격 관리 도커로 구축하기 (RustDesk)</a></h3><p>RustDesk</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-이미지/">도커 이미지</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/도커-이미지/">#도커 이미지</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Docker] 도커(Docker) 컨테이너 모니터링 솔루션 - Dockprom","description":"Dockprom","datePublished":"2023-05-18T00:00:00.000Z","dateModified":"2023-05-18T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4%EC%9D%B4%EB%AF%B8%EC%A7%80/2023-12-14-dockprom/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

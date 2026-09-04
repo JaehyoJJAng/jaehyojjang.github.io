@@ -1,0 +1,317 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Docker] 도커 프라이빗 레지스트리(Docker Private Registry) 서버 구축 | Hyo Labs</title><meta name="description" content="이미지 레지스트리 서버 구축"><link rel="canonical" href="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4/2023-07-10-docker-registry/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Docker] 도커 프라이빗 레지스트리(Docker Private Registry) 서버 구축 | Hyo Labs"><meta property="og:description" content="이미지 레지스트리 서버 구축"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4/2023-07-10-docker-registry/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Docker] 도커 프라이빗 레지스트리(Docker Private Registry) 서버 구축</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-07-10T00:00:00.000Z">2023. 07. 10.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/도커/">도커</a></div><div><strong>읽는 시간</strong><span>3분</span></div><div><strong>태그</strong><span><a href="/tags/Docker/">#Docker</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">10개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#-이미지-저장-공간" data-depth="2">‣ 이미지 저장 공간</a><a href="#-이미지이름-작명-방법" data-depth="2">‣ 이미지이름 작명 방법</a><a href="#-official-image" data-depth="2">‣ Official image</a><a href="#-서버-스펙" data-depth="2">‣ 서버 스펙</a><a href="#-registry-구축" data-depth="2">‣ Registry 구축</a><a href="#-insecure-registries" data-depth="2">‣ insecure-registries</a><a href="#-push--pull-테스트" data-depth="2">‣ Push / Pull 테스트</a><a href="#-push-테스트" data-depth="3">‣ Push 테스트</a><a href="#-pull-테스트" data-depth="3">‣ Pull 테스트</a><a href="#-배포된-이미지는-어디로" data-depth="2">‣ 배포된 이미지는 어디로?</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="︎-image-registry">▶︎ Image registry</h1>
+<p><img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/72339afd-2072-4a0f-8d8e-1bd267637851" alt="image"><br>
+이미지 레지스트리는 이미지를 저장하는 저장소이다.</p>
+<p>아마 <u>‘Github’</u>를 들어봤을거다.</p>
+<p>Github는 코드를 저장하는 저장소인데 개발자는 Github를 사용해서 자신의 소스 코드를 쉽게 보관하고</p>
+<p>다른 개발자들과 공유할 수 있다.</p>
+<p>Image Registry도 Github와 매우 비슷하다.</p>
+<p>가장 많이 사용되는 Public Image Registry는 <u>‘Docker Hub’</u>인데</p>
+<p>github가 코드를 저장하는 저장소라면 docker hub는 이미지를 저장하는 저장소라고 보면 될 것 같다.</p>
+<p>Docker hub에는 소스 코드를 작성해서 만들어진 애플리케이션과 그 애플리케이션을 실행할 수 있는 환경이 모두 포함되어 있는 이미지를 저장하는 곳이다.</p>
+<br>
+<p><img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/7cf29d51-ad88-4e6a-b079-0629630c247a" alt="image"><br>
+이미지 레지스트리는 기본적으로 이미지를 다운로드하고 업로드 하는 기능을 제공한다.</p>
+<p>그리고 이미지 레지스트리에 있는 이미지들을 검색하고 필요한 이미지를 찾아볼 수 있다.</p>
+<p>이미지 레지스트리는 이미지의 버전을 관리하기 때문에 사용자는 이미지를 다운로드할 때 특정 버전의 이미지를 지정해서 다운받을 수도 있다.</p>
+<p>또한, 원하는 사용자만 이미지를 다운로드 받도록 인증 처리와 권한 관리 기능도 제공하며</p>
+<p>안전한 이미지를 다운로드 받을 수 있도록 업로드된 이미지의 보안을 검증하는 기능 또한 제공한다.</p>
+<p>마지막으로 DevOps가 파이프라인 기능과 연계해서 이미지를 업로드 했을 때 자동으로 배포가 이루어질 수 있도록 하는 연계 기능이나 알림 기능도 제공한다.</p>
+<br>
+<h2 id="-이미지-저장-공간">‣ 이미지 저장 공간</h2>
+<p>이미지가 저장되는 공간은 크게 세 가지로 분류 해볼 수 있겠다.</p>
+<p>먼저 도커가 설치되어 있는 호스트 머신의 로컬 스토리지이다.<br>
+<img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/674f0341-b01e-4a1f-845e-71e030c9916c" alt="image"></p>
+<br>
+<p>그리고 온라인 저장소는 크게 두 가지로 종류로 나눌 수 있는데</p>
+<p>주로 기업에서 많이 사용하는 프라이빗 레지스트리와 도커 허브 같은 퍼블릭 레지스트리가 그 예시가 되겠다.</p>
+<br>
+<p><img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/9a8c453a-4ed7-4c3e-b32e-7ece01a6cbff" alt="image"><br>
+<code>docker run nginx</code>에서 이미지의 이름을 지정하면 먼저 로컬 스토리지에서 해당하는 이미지가 있는지 검색한다.<br>
+(여기서 로컬 스토리지는 도커를 실행하는 호스트 OS의 특정 폴더를 의미함(<code>/var/lib/docker</code>))</p>
+<p>그래서 이 로컬 스토리지에 이미지가 있으면 바로 실행이 되고,</p>
+<p>스토리지에 이미지가 없으면 호스트 외부의 온라인 레지스트리에서 이미지를 로컬 스토리지로 다운로드 받는다.<br>
+<img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/91745f85-d970-45c2-8099-49d5f4d4ac58" alt="image"></p>
+<br>
+<p><img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/d47732fc-ef13-4cc3-894e-394d693f5d98" alt="image"><br>
+그리고 다운로드 받은 로컬 스토리지의 이미지를 사용해서 컨테이너를 실행하게 되는거다.</p>
+<p>그리고 이제 다음부터는 nginx 이미지를 가지고 컨테이너를 생성할 일이 생기면 온라인 레지스트리에서 이미지를 검색하지 않고</p>
+<p>로컬 스토리지에서 nginx 이미지를 검색해 바로 컨테이너가 생성되게 된다.</p>
+<br>
+<h2 id="-이미지이름-작명-방법">‣ 이미지이름 작명 방법</h2>
+<p>도커 이미지 네이밍 규칙은 이미지를 만들고 공유하는데에 있어 꼭 필요한 정보이기 때문에 꼼꼼하게 알아보도록 하자.</p>
+<br>
+<p><img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/d078f855-6ad3-446c-99da-f9d3a5a21686" alt="image"><br>
+이미지 이름은 크게 <u>레지스트리 주소, 프로젝트 명, 이미지 명, 이미지 태그</u>로 구성된다.</p>
+<p>레지스트리 주소는 어떤 레지스트리를 사용할지 지정한다.</p>
+<p>위에서 말했듯이 도커 허브 말고도 레지스트리가 여러 개 있을 수도 있기 때문에</p>
+<p>이미지를 어떤 레지스트리에서 가져올지 지정해주어야 한다.</p>
+<p>이 레지스트리 주소가 비어있는 경우에는 기본 값으로 지정된 레지스트리(<code>docker.io</code>)가 사용된다.<br>
+<img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/b4502359-900a-4e0e-ab00-6e21dc9f30f8" alt="image"></p>
+<br>
+<p>만약 내 개인 레지스트리 서버 주소가 <code>wttwiki.com</code>이고 이 레지스트리에서 이미지를 다운받고 싶다면</p>
+<p>맨 앞에 <code>wttwiki.com</code>이라는 레지스트리의 주소를 입력해주어야 한다.</p>
+<p>아무것도 적지 않으면 도커 허브의 레지스트리 주소인 <code>docker.io</code>가 기본 값으로 사용된다.</p>
+<br>
+<p>프로젝트명은 이미지를 보관하는 폴더 같은 개념이다.</p>
+<p>레지스트리마다 이 프로젝트를 정의하는 방식이 저마다 다를 수 있는데</p>
+<p>도커 허브의 경우에는 가입한 사용자의 계정명이 프로젝트 명이 된다.</p>
+<p>그리고 이미지명은 다운로드 받을 이미지명을 의미하고, 이미지 태그는 이미지가 가지고 있는 버전을 의미한다.</p>
+<br>
+<h2 id="-official-image">‣ Official image</h2>
+<p>그런데 <code>nginx</code> 이미지의 경우</p>
+<p><code>레지스트리 / 프로젝트명 / 이미지 태그</code>가 제외된 채 이미지명만 덩그러니 써도 컨테이너가 정상적으로 생성이 되는데 왜 그런걸까?</p>
+<p><img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/72098cfc-ec30-4435-815f-151ff0d184f2" alt="image"><br>
+도커는 도커사가 직접 검증한 이미지는 오피셜 이미지로 제공하고 있는데</p>
+<p>이 오피셜 이미지는 라이브러리라는 프로젝트에서 관리하고 있다. 그래서 별도로 계정명을 지정하지 않으면 라이브러리가 기본 값으로 적용된다.</p>
+<p>즉, 공식 nginx 이미지는 아래와 같은 축약된 이미지명이 된다는 뜻이다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker.io/library/nginx:latest</span></span></code></pre>
+<br>
+<h1 id="︎-레지스트리-구축">▶︎ 레지스트리 구축</h1>
+<ul>
+<li>개인용, 테스트용으로 제일 많이 사용되는 Private Registry인 <code>docker.io/registry</code>를 구축해보자.</li>
+</ul>
+<br>
+<h2 id="-서버-스펙">‣ 서버 스펙</h2>
+<ul>
+<li>Ubuntu 18.04</li>
+<li>Docker 18.09</li>
+<li>Docker-Compose v2.15.1</li>
+</ul>
+<br>
+<h2 id="-registry-구축">‣ Registry 구축</h2>
+<p><strong>1. docker-compose.yaml 파일을 작성할 디렉토리 생성</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> mkdir</span><span style="color:var(--astro-code-token-string)"> -p</span><span style="color:var(--astro-code-token-string)"> /docker/docker-registry</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> cd</span><span style="color:var(--astro-code-token-string)"> /docker/docker-registry</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> vim</span><span style="color:var(--astro-code-token-string)"> docker-compose.yaml</span></span></code></pre>
+<br>
+<p><strong>2. docker-compose.yaml 작성</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">version</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "3"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">services</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  docker-registry</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    image</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> registry:latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    restart</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> always</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    ports</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">"5001:5000"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    volumes</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">"regi-data:/var/lib/registry/docker/registry/v2"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    container_name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> registry</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">volumes</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-foreground)">  </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  regi-data</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-foreground)"> {}</span></span></code></pre>
+<p>registry 컨테이너가 종료되면 컨테이너 내부의 이미지 레지스트리들이 전부 날라가기 때문에 이미지 레지스트리 저장 경로인 /var/lib/registry/docker/registry/v2를 도커 볼륨에 맵핑해주었다.</p>
+<br>
+<p><strong>3. docker-compose 실행</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker-compose</span><span style="color:var(--astro-code-token-string)"> up</span><span style="color:var(--astro-code-token-string)"> -d</span><span style="color:var(--astro-code-token-string)"> --build</span></span></code></pre>
+<br>
+<p><strong>4. Listen Port 확인</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> netstat</span><span style="color:var(--astro-code-token-string)"> -anp</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> '5001'</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">tcp6</span><span style="color:var(--astro-code-token-constant)">       0</span><span style="color:var(--astro-code-token-constant)">      0</span><span style="color:var(--astro-code-token-string)"> :::5001</span><span style="color:var(--astro-code-token-string)">                 :::*</span><span style="color:var(--astro-code-token-string)">                    LISTEN</span><span style="color:var(--astro-code-token-string)">      9389/docker-proxy</span></span></code></pre>
+<h2 id="-insecure-registries">‣ insecure-registries</h2>
+<ul>
+<li><strong>Pull (다운로드) 하려는 서버에 설정함</strong></li>
+</ul>
+<br>
+<p><code>/etc/docker/daemon.json</code> 파일을 열어 아래 insecure-registries 부분을 추가한다.<br>
+registry 실행 시 포워딩된 Port가 5001번이기 때문에 5001번 포트를 입력하면 된다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-foreground)">{</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">  # ...</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">  "insecure-registries"</span><span style="color:var(--astro-code-token-string)"> :</span><span style="color:var(--astro-code-foreground)"> [</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">      "localhost:5001"</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  ],</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">}</span></span></code></pre>
+<br>
+<h2 id="-push--pull-테스트">‣ Push / Pull 테스트</h2>
+<p>Registry 서버 구축이 완료되었으니 간단한 Dockerfile을 생성하여 Push / Pull 테스트를 진행해보자.</p>
+<br>
+<h3 id="-push-테스트">‣ Push 테스트</h3>
+<p><strong>1. Dockerfile 작성</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="dockerfile"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">FROM</span><span style="color:var(--astro-code-foreground)"> alpine:latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">CMD</span><span style="color:var(--astro-code-foreground)"> [</span><span style="color:var(--astro-code-token-string-expression)">"echo"</span><span style="color:var(--astro-code-foreground)">, </span><span style="color:var(--astro-code-token-string-expression)">"Hello World"</span><span style="color:var(--astro-code-foreground)">]</span></span></code></pre>
+<br>
+<p><strong>2. 이미지 빌드</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> build</span><span style="color:var(--astro-code-token-string)"> --tag</span><span style="color:var(--astro-code-token-string)"> yshrim12/helloworld</span><span style="color:var(--astro-code-token-string)"> .</span></span></code></pre>
+<br>
+<p><strong>3. Image 태그 생성</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> tag</span><span style="color:var(--astro-code-token-string)"> yshrim12/helloworld</span><span style="color:var(--astro-code-token-string)"> localhost:5001/helloworld:0.1</span></span></code></pre>
+<br>
+<p><strong>4. 생성된 태그 확인</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> images</span><span style="color:var(--astro-code-token-string)"> localhost:5001/helloworld:0.1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">REPOSITORY</span><span style="color:var(--astro-code-token-string)">                  TAG</span><span style="color:var(--astro-code-token-string)">       IMAGE</span><span style="color:var(--astro-code-token-string)"> ID</span><span style="color:var(--astro-code-token-string)">       CREATED</span><span style="color:var(--astro-code-token-string)">       SIZE</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">localhost:5001/helloworld</span><span style="color:var(--astro-code-token-constant)">   0.1</span><span style="color:var(--astro-code-token-constant)">       370770081562</span><span style="color:var(--astro-code-token-constant)">   6</span><span style="color:var(--astro-code-token-string)"> weeks</span><span style="color:var(--astro-code-token-string)"> ago</span><span style="color:var(--astro-code-token-string)">   7.66MB</span></span></code></pre>
+<br>
+<p><strong>5. Registry에 Push로 이미지 업로드</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> push</span><span style="color:var(--astro-code-token-string)"> localhost:5001/helloworld:0.1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">The</span><span style="color:var(--astro-code-token-string)"> push</span><span style="color:var(--astro-code-token-string)"> refers</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> repository</span><span style="color:var(--astro-code-foreground)"> [localhost:5001/helloworld]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">b2191e2be29d:</span><span style="color:var(--astro-code-token-string)"> Pushed</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">0.1:</span><span style="color:var(--astro-code-token-string)"> digest:</span><span style="color:var(--astro-code-token-string)"> sha256:b0b7cb83d326af085d96165b4a3defc585c16ad07bbd55ca520cf87bef07ac3a</span><span style="color:var(--astro-code-token-string)"> size:</span><span style="color:var(--astro-code-token-constant)"> 527</span></span></code></pre>
+<br>
+<h3 id="-pull-테스트">‣ Pull 테스트</h3>
+<ul>
+<li>위에서 업로드된 localhost:5001/helloworld:0.1 이미지를 Pull로 받아와보자.</li>
+</ul>
+<br>
+<p><strong>1. 그 전에 태그로 생성된 localhost:5001/helloworld:0.1 이미지를 삭제하자</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> rmi</span><span style="color:var(--astro-code-token-string)"> localhost:5001/helloworld:0.1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Untagged:</span><span style="color:var(--astro-code-token-string)"> localhost:5001/helloworld:0.1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Untagged:</span><span style="color:var(--astro-code-token-string)"> localhost:5001/helloworld@sha256:b0b7cb83d326af085d96165b4a3defc585c16ad07bbd55ca520cf87bef07ac3a</span></span></code></pre>
+<br>
+<p><strong>2. Pull로 다운로드 받아보자</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> pull</span><span style="color:var(--astro-code-token-string)"> localhost:5001/hellworld:0.1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">0.1:</span><span style="color:var(--astro-code-token-string)"> Pulling</span><span style="color:var(--astro-code-token-string)"> from</span><span style="color:var(--astro-code-token-string)"> helloworld</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Digest:</span><span style="color:var(--astro-code-token-string)"> sha256:b0b7cb83d326af085d96165b4a3defc585c16ad07bbd55ca520cf87bef07ac3a</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Status:</span><span style="color:var(--astro-code-token-string)"> Downloaded</span><span style="color:var(--astro-code-token-string)"> newer</span><span style="color:var(--astro-code-token-string)"> image</span><span style="color:var(--astro-code-token-string)"> for</span><span style="color:var(--astro-code-token-string)"> localhost:5001/helloworld:0.1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">localhost:5001/helloworld:0.1</span></span></code></pre>
+<br>
+<p><strong>3. 마지막으로 받아온 이미지를 컨테이너로 실행해 테스트해보자</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> run</span><span style="color:var(--astro-code-token-string)"> localhost:5001/helloworld:0.1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Hello</span><span style="color:var(--astro-code-token-string)"> World</span></span></code></pre>
+<p>정상적으로 작동한다.</p>
+<br>
+<h2 id="-배포된-이미지는-어디로">‣ 배포된 이미지는 어디로?</h2>
+<p>docker push를 사용하여 로컬 Registry 서버에 이미지를 업로드했을 때 업로드된 이미지들은 어디서 확인이 가능한걸까?<br>
+<a href="#registry-%EA%B5%AC%EC%B6%95%ED%95%98%EA%B8%B0">registry-구축하기</a> 여기서 작성했던 docker-compose.yaml의 volumes 항목을 보도록 하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">    volumes</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">"regi-data:/var/lib/registry/docker/registry/v2"</span></span></code></pre>
+<p>Push된 이미지들은 도커 볼륨에 매핑되어 컨테이너가 다운되더라도 레지스트리들이 보존된다. 어떤 이미지들이 업로드 되었는지 궁금하다면 컨테이너의 맵핑된 볼륨을 찾아보면 될 것이다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> exec</span><span style="color:var(--astro-code-token-string)"> registry</span><span style="color:var(--astro-code-token-string)"> ls</span><span style="color:var(--astro-code-token-string)"> -lh</span><span style="color:var(--astro-code-token-string)"> /var/lib/registry/docker/registry/v2/repositories</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">drwxr-xr-x</span><span style="color:var(--astro-code-token-constant)">    5</span><span style="color:var(--astro-code-token-string)"> root</span><span style="color:var(--astro-code-token-string)">     root</span><span style="color:var(--astro-code-token-string)">        4.0K</span><span style="color:var(--astro-code-token-string)"> Sep</span><span style="color:var(--astro-code-token-constant)"> 21</span><span style="color:var(--astro-code-token-string)"> 08:20</span><span style="color:var(--astro-code-token-string)"> helloworld</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-07-25T00:00:00.000Z">2024. 07. 25.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/도커/2024-07-25-containers-cpuset/">[Docker] 컨테이너(Container)에 할당되는 CPU 제한하기</a></h3><p>개요 이번 게시글에서는 도커 컨테이너에서 CPU를 최적으로 활용하는 방법에 대해서 기록해보려고 한다. 호스트 CPU Core 정보 확인 먼저 컨테이너에 CPU를 최적으로 할당하기 위해서는, 현재 호스트 시스템의 CPU 정보에 대해서...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커/">도커</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker/">#Docker</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-04-20T00:00:00.000Z">2024. 04. 20.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/도커/2024-04-20-ddos-npm-stream/">[Docker] 게임 서버 디도스(DDoS) 예방 캠페인 - NPM(Nginx Proxy Manger)의 Stream 기능 활용기</a></h3><p>개요 이번 게시글에서는 홈서버에서 게임 서버를 운영하면서 겪은 DDoS 공격 문제와 이를 해결하기 위해 AWS Lightsail 과 NPM( Nginx Proxy Manager )를 활용한 경험을 기록해보려고 한다. 문제 상황 최근...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커/">도커</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker/">#Docker</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-02-20T00:00:00.000Z">2024. 02. 20.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/도커/2024-02-15-percentage-simulator/">[Docker] 배그 최고급 꾸러기 시뮬레이터 배포</a></h3><p>개요 최고급 꾸러미에 대한 확률 체감을 위한 시뮬레이터 프로그램을 구현하고 도커로 배포하였음. 배포 로직은 AWS EC2 인스턴스에 도커를 사용하여 nginx proxy manager를 배포하고 리버스 프록시로 홈 서버에 있는 시뮬레...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커/">도커</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker/">#Docker</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-02-16T00:00:00.000Z">2024. 02. 16.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/도커/2024-02-16-leafy-3tier-architecture/">[Docker] (Leafy) 3Tier 아키텍처 구성</a></h3><p>3 Tier 아키텍처 구성</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커/">도커</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker/">#Docker</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Docker] 도커 프라이빗 레지스트리(Docker Private Registry) 서버 구축","description":"이미지 레지스트리 서버 구축","datePublished":"2023-07-10T00:00:00.000Z","dateModified":"2023-07-10T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4/2023-07-10-docker-registry/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

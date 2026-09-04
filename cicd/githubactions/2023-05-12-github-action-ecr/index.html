@@ -1,0 +1,401 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Github Actions] ECR 이미지 배포 자동화 | Hyo Labs</title><meta name="description" content="Github Actions #13"><link rel="canonical" href="https://jaehyojjang.dev/cicd/githubactions/2023-05-12-github-action-ecr/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Github Actions] ECR 이미지 배포 자동화 | Hyo Labs"><meta property="og:description" content="Github Actions #13"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/cicd/githubactions/2023-05-12-github-action-ecr/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Github Actions] ECR 이미지 배포 자동화</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-04-22T00:00:00.000Z">2023. 04. 22.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/Github-Actions/">Github Actions</a></div><div><strong>읽는 시간</strong><span>3분</span></div><div><strong>태그</strong><span><a href="/tags/GitHub-Actions/">#GitHub Actions</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">9개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#1-iam-계정-생성" data-depth="2">1. IAM 계정 생성</a><a href="#1-1-ecr-페이지에서-생성하기" data-depth="3">1-1 ECR 페이지에서 생성하기</a><a href="#1-2-aws-cli로-생성하기" data-depth="3">1-2 AWS CLI로 생성하기</a><a href="#2-github-환경변수-설정" data-depth="2">2. Github 환경변수 설정</a><a href="#3-배포-프로젝트-설정" data-depth="2">3. 배포 프로젝트 설정</a><a href="#4-workflow-작성" data-depth="2">4. workflow 작성</a><a href="#5-배포-결과-확인" data-depth="2">5. 배포 결과 확인</a><a href="#1-이미지-삭제" data-depth="2">1. 이미지 삭제</a><a href="#2-레포지토리-삭제" data-depth="2">2. 레포지토리 삭제</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="ecr">ECR</h1>
+<ul>
+<li>Elastic Container Registry</li>
+<li>관련 공식 래퍼런스 - <a href="https://docs.aws.amazon.com/ko_kr/AmazonECR/latest/userguide/getting-started-cli.html">AWS CLI에서 Amazon ECR 사용</a></li>
+</ul>
+<br>
+<p>ECR은 아마존에서 관리하는 이미지 등록 및 관리 서비스이다.<br>
+Private 레포지터리 및 IAM 권한 기반으로 이미지를 관리할 수 있다.<br>
+<a href="https://docs.aws.amazon.com/ko_kr/AmazonECR/latest/userguide/what-is-ecr.html">https://docs.aws.amazon.com/ko_kr/AmazonECR/latest/userguide/what-is-ecr.html</a></p>
+<br>
+<h1 id="이미지-배포-자동화">이미지 배포 자동화</h1>
+<p>Github Actions를 사용하여 AWS의 ECR 리소스에 도커 이미지를 자동으로 배포하는 작업을 진행해보자.</p>
+<br>
+<h2 id="1-iam-계정-생성">1. IAM 계정 생성</h2>
+<p><strong>먼저 IAM 계정에 ECR 권한을 추가해줘야 한다.</strong><br>
+IAM 계정 만드는 과정은 <a href="https://jaehyojjang.dev/aws-basic/aws-1-iam/">[AWS] IAM</a>를 참고하도록 하자.</p>
+<br>
+<p><strong>1. 정책 추가에서 AmazonEC2ContainerRegistryFullAccess 권한을 추가한다.</strong><br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/a6e61509-7c85-4647-950c-801d3e6ebf39" alt="image"></p>
+<br>
+<p>권한 생성 후 이미지를 올릴 ECR에서 레포지토리를 생성해줘야 한다. ECR에서 레포지토리를 생성하는 방법에는 2가지 있는데</p>
+<ul>
+<li>AWS ECR 플랫폼 페이지에서 직접 생성한다.</li>
+<li>AWS CLI를 설치하여 명령어로 생성한다.</li>
+</ul>
+<p>오늘 두 가지 방법 모두 다뤄볼 것이다.</p>
+<br>
+<h3 id="1-1-ecr-페이지에서-생성하기">1-1 ECR 페이지에서 생성하기</h3>
+<p><strong>1. <a href="https://aws.amazon.com/ko/ecr/">https://aws.amazon.com/ko/ecr/</a> ECR 페이지에 접속하자.</strong><br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/1d625d8d-65b3-4f84-ac47-3464833d3061" alt="image"><br>
+화면 우측의 레포지토리 생성을 클릭해주자.</p>
+<br>
+<p><strong>2. 프라이빗 레포와 퍼블릭 레포 설정이 있는데 비공개로 사용할 것이기에 프라이빗을 선택해주도록 한다.</strong><br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/78d0da9a-35f5-4fb8-822a-d787e8805d14" alt="image"><br>
+레포지토리 이름은 배포할 도커 이미지에 맞는 적당한 이름을 지어주도록 하자.</p>
+<br>
+<p><strong>3. 레포지토리 생성 완료</strong><br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/6c0315a5-9133-4af8-b521-8468d53bf49f" alt="image"><br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/1ec81bb4-34c7-4a8b-9131-9115b3274f15" alt="image"><br>
+레포지토리를 생성하고나서 우측 상단에 푸시 명령 보기를 클릭하면 이미지를 바로 업로드할 수 있는 명령어들이 나온다.<br>
+여기서 이걸 따라하여 바로 도커 이미지를 업로드할 수도 있지만 나는 <strong>Github Actions</strong>를 사용하여 ECR 업로드 기능을 자동화할 것이다.</p>
+<br>
+<h3 id="1-2-aws-cli로-생성하기">1-2 AWS CLI로 생성하기</h3>
+<ul>
+<li>설치 환경: CentOS 7</li>
+</ul>
+<br>
+<p>AWS CLI를 사용하기 위해서는 AWS CLI를 설치해줘야 한다.<br>
+설치를 하는 자세한 방법은 <a href="https://jaehyojjang.dev/aws-basic/aws-cli-install-on-linux/">리눅스에 AWS CLI 설치하기</a>를 참고하도록 하자.</p>
+<br>
+<p><strong>0. 도커 설치하기</strong><br>
+<a href="https://jaehyojjang.dev/docker-install/1-docker-install-centos7/">[Docker] 도커 설치하기 - Install Docker [CentOS7]</a> 포스트 참고하기</p>
+<br>
+<p><strong>1. AWS Configure 설정하기</strong><br>
+위에서 생성한 IAM 계정의 <strong>Access Key ID</strong>와 <strong>Secret Access Key</strong>를 aws configure에 설정해줘야 한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> aws</span><span style="color:var(--astro-code-token-string)"> configure</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">AWS</span><span style="color:var(--astro-code-token-string)"> Access</span><span style="color:var(--astro-code-token-string)"> Key</span><span style="color:var(--astro-code-token-string)"> ID</span><span style="color:var(--astro-code-foreground)"> [None]: AKIxxxxxxxxxxxx</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">AWS</span><span style="color:var(--astro-code-token-string)"> Secret</span><span style="color:var(--astro-code-token-string)"> Access</span><span style="color:var(--astro-code-token-string)"> Key</span><span style="color:var(--astro-code-foreground)"> [None]: VyQ+xxxxxxxxxxxxxxxxxxx</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Default</span><span style="color:var(--astro-code-token-string)"> region</span><span style="color:var(--astro-code-token-string)"> name</span><span style="color:var(--astro-code-foreground)"> [None]: ap-northeast-2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Default</span><span style="color:var(--astro-code-token-string)"> output</span><span style="color:var(--astro-code-token-string)"> format</span><span style="color:var(--astro-code-foreground)"> [None]: json</span></span></code></pre>
+<br>
+<p><strong>2. 기본 레지스트리 인증하기</strong></p>
+<p>AWS CLI를 설치 및 구성했으면, 기본 레지스트리에 대해 Docker CLI를 인증합니다. 이렇게 하면 docker 명령이 Amazon ECR을 사용하여 이미지를 푸시하고 가져올 수 있습니다. AWS CLI는 인증 절차를 간소화하는 get-login-password 명령을 제공합니다.</p>
+<p>이 get-login-password는 AWS CLI을(를) 사용 시 Amazon ECR 프라이빗 레지스트리에 인증하는 데 선호되는 방법입니다. AWS와 상호 작용하기 위해 AWS CLI을(를) 구성했는지 확인합니다. 자세한 내용은 AWS Command Line Interface사용 설명서의 AWS CLI구성 기초 섹션을 참조하세요.</p>
+<p>Amazon ECR 인증 토큰을 docker login 명령에 전달할 때 사용자 이름으로 AWS 값을 사용하고, 인증하려는 Amazon ECR 레지스트리 URI를 지정합니다. 여러 레지스트리에 대해 인증하는 경우 각 레지스트리에 대해 명령을 반복해야 합니다.</p>
+<blockquote>
+<p>🔺 중요</p>
+<p>오류가 발생하거나 get-login-password 명령을 사용할 수 없는 경우 최신 버전의 AWS CLI를 사용 중인지 확인하세요. AWS CLI를 설치하거나 최신 버전으로 업그레이드하는 방법에 대한 자세한 내용은 AWS Command Line Interface 사용 설명서의 <a href="https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html">AWS Command Line Interface</a> 설치를 참조하세요.</p>
+</blockquote>
+<br>
+<p><strong>get-login-password (AWS CLI)</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> aws</span><span style="color:var(--astro-code-token-string)"> ecr</span><span style="color:var(--astro-code-token-string)"> get-login-password</span><span style="color:var(--astro-code-token-string)"> --region</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">region-nam</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">|</span><span style="color:var(--astro-code-token-function)"> docker</span><span style="color:var(--astro-code-token-string)"> login</span><span style="color:var(--astro-code-token-string)"> --username</span><span style="color:var(--astro-code-token-string)"> AWS</span><span style="color:var(--astro-code-token-string)"> --password-stdin</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">aws_account_i</span><span style="color:var(--astro-code-foreground)">d</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)">.dkr.ecr.</span><span style="color:var(--astro-code-token-keyword)">&lt;</span><span style="color:var(--astro-code-token-string)">region-nam</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)">.amazonaws.com</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> aws</span><span style="color:var(--astro-code-token-string)"> ecr</span><span style="color:var(--astro-code-token-string)"> get-login-password</span><span style="color:var(--astro-code-token-string)"> --region</span><span style="color:var(--astro-code-token-string)"> ap-northeast-2</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">|</span><span style="color:var(--astro-code-token-function)"> docker</span><span style="color:var(--astro-code-token-string)"> login</span><span style="color:var(--astro-code-token-string)"> --username</span><span style="color:var(--astro-code-token-string)"> AWS</span><span style="color:var(--astro-code-token-string)"> --password-stdin</span><span style="color:var(--astro-code-token-string)"> 795748368257.dkr.ecr.ap-northeast-2.amazonaws.com</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">WARNING!</span><span style="color:var(--astro-code-token-string)"> Your</span><span style="color:var(--astro-code-token-string)"> password</span><span style="color:var(--astro-code-token-string)"> will</span><span style="color:var(--astro-code-token-string)"> be</span><span style="color:var(--astro-code-token-string)"> stored</span><span style="color:var(--astro-code-token-string)"> unencrypted</span><span style="color:var(--astro-code-token-string)"> in</span><span style="color:var(--astro-code-token-string)"> /home/jaehyo/.docker/config.json.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Configure</span><span style="color:var(--astro-code-token-string)"> a</span><span style="color:var(--astro-code-token-string)"> credential</span><span style="color:var(--astro-code-token-string)"> helper</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> remove</span><span style="color:var(--astro-code-token-string)"> this</span><span style="color:var(--astro-code-token-string)"> warning.</span><span style="color:var(--astro-code-token-string)"> See</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">https://docs.docker.com/engine/reference/commandline/login/#credentials-store</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Login</span><span style="color:var(--astro-code-token-string)"> Succeeded</span></span></code></pre>
+<br>
+<p><strong>3. 레포지토리 생성하기</strong></p>
+<p>Amazon ECR에 푸시할 이미지가 준비되었으면 이를 보유할 리포지토리를 생성해야 합니다. 이 예에서는 hello-repository라는 리포지토리를 생성합니다. 나중에 이 리포지토리에 hello-world:latest 이미지를 푸시하게 됩니다. 리포지토리를 생성하려면 다음 명령을 실행합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> aws</span><span style="color:var(--astro-code-token-string)"> ecr</span><span style="color:var(--astro-code-token-string)"> create-repository</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">    --repository-name</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">생성할</span><span style="color:var(--astro-code-token-string)"> 레포지토리</span><span style="color:var(--astro-code-token-string)"> 이</span><span style="color:var(--astro-code-foreground)">름</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">    --image-scanning-configuration</span><span style="color:var(--astro-code-token-string)"> scanOnPush=</span><span style="color:var(--astro-code-token-constant)">true</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">    --region</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">Region</span><span style="color:var(--astro-code-token-string)"> Nam</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span></span></code></pre>
+<br>
+<p>나의 경우 아래처럼 작성하였다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> aws</span><span style="color:var(--astro-code-token-string)"> ecr</span><span style="color:var(--astro-code-token-string)"> create-repository</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">    --repository-name</span><span style="color:var(--astro-code-token-string)"> ecr-test</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">    --image-scanning-configuration</span><span style="color:var(--astro-code-token-string)"> scanOnPush=</span><span style="color:var(--astro-code-token-constant)">true</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">    --region</span><span style="color:var(--astro-code-token-string)"> ap-northeast-2</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">{</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    "repository"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "repositoryArn"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "arn:aws:ecr:ap-northeast-2:795748368257:repository/ecr-test"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "registryId"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "795748368257"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "repositoryName"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "ecr-test"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "repositoryUri"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "795748368257.dkr.ecr.ap-northeast-2.amazonaws.com/ecr-test"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "createdAt"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "2023-10-18T14:36:50+09:00"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "imageTagMutability"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "MUTABLE"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "imageScanningConfiguration"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "scanOnPush"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-constant)"> true</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        },</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "encryptionConfiguration"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "encryptionType"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "AES256"</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        }</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    }</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">}</span></span></code></pre>
+<br>
+<p><strong>4. 정상적으로 생성되었는지 확인해보자.</strong><br>
+(aws 계정 내의 ECR 레포지토리 나열)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 모든 ECR 레포지토리 나열</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> aws</span><span style="color:var(--astro-code-token-string)"> ecr</span><span style="color:var(--astro-code-token-string)"> describe-repositories</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">{</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    "repositories"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-foreground)"> [</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "repositoryArn"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "arn:aws:ecr:ap-northeast-2:795748368257:repository/ecr-test"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "registryId"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "795748368257"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "repositoryName"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "ecr-test"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "repositoryUri"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "795748368257.dkr.ecr.ap-northeast-2.amazonaws.com/ecr-test"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "createdAt"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "2023-10-18T14:36:50+09:00"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "imageTagMutability"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "MUTABLE"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "imageScanningConfiguration"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">                "scanOnPush"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-constant)"> true</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">            },</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "encryptionConfiguration"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">                "encryptionType"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "AES256"</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">            }</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        }</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    ]</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">}</span></span></code></pre>
+<br>
+<h2 id="2-github-환경변수-설정">2. Github 환경변수 설정</h2>
+<p><img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/666d5400-7a3e-4b41-8eef-c74aa11e0c5e" alt="image"><br>
+본인 깃허브 프로젝트 - Settings - Secrets and variables - Actions 에서 Repository Secret 생성</p>
+<br>
+<h2 id="3-배포-프로젝트-설정">3. 배포 프로젝트 설정</h2>
+<p>파이썬 웹 프레임워크인 FastAPI 기반으로 작성된 간단한 프로젝트를 배포할 것이다.</p>
+<br>
+<p><strong>1. 프로젝트 구조</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> tree</span><span style="color:var(--astro-code-token-string)"> -L</span><span style="color:var(--astro-code-token-constant)"> 2</span><span style="color:var(--astro-code-token-string)"> .</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├──</span><span style="color:var(--astro-code-token-string)"> Dockerfile</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├──</span><span style="color:var(--astro-code-token-string)"> requirements</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">│  </span><span style="color:var(--astro-code-token-string)"> └──</span><span style="color:var(--astro-code-token-string)"> requirements.txt</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">└──</span><span style="color:var(--astro-code-token-string)"> server.py</span></span></code></pre>
+<br>
+<p><strong>2. server.py</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">from</span><span style="color:var(--astro-code-foreground)"> fastapi </span><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> FastAPI</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> socket</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">app </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)"> FastAPI </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> FastAPI</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">@app</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">get</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">'/hostname'</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">def</span><span style="color:var(--astro-code-token-function)"> get_hostname</span><span style="color:var(--astro-code-foreground)">() </span><span style="color:var(--astro-code-token-punctuation)">-&gt;</span><span style="color:var(--astro-code-foreground)"> dict</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">]</span><span style="color:var(--astro-code-foreground)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    hostname </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> socket</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">gethostname</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    return</span><span style="color:var(--astro-code-token-punctuation)"> {</span><span style="color:var(--astro-code-token-string-expression)">'hostname'</span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)"> hostname</span><span style="color:var(--astro-code-token-punctuation)">}</span></span></code></pre>
+<p>서버의 호스트네임을 리턴해주는 간단한 코드이다.</p>
+<br>
+<h2 id="4-workflow-작성">4. workflow 작성</h2>
+<p><strong>배포를 위한 Github Actions workflow를 작성해보도록 하자.</strong></p>
+<p>.github/workflows/deploy.yaml</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> build fastapi project</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">on</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  workflow_dispatch</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">  # push:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">  #   branches:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">  #     - main</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">  #   pull_request:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">  #     - main</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">jobs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  fastapi</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Build fastapi project image to ECR</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    runs-on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ubuntu-latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "1. github runner's repository checkout"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> actions/checkout@v3</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">      # 이미지 태그에 시간 설정을 하기 위해 현재 시간 가져오기</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "2. Get Seoul current time"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 1466587594/get-current-time@v2</span><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        id</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> current-time</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        with</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          format</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> YYYY-MM-DDTHH-mm-ss</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          utcOffset</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "+09:00"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "3. Show current time"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> echo "CurrentTime=${{ steps.current-time.outputs.formattedTime }}"</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "4. Configure AWS credentials"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> aws-actions/configure-aws-credentials@v1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        with</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          aws-access-key-id</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ secrets.AWS_ACCESS_KEY_ID }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          aws-secret-access-key</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ secrets.AWS_SECRET_ACCESS_KEY }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          aws-region</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ap-northeast-2</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "5. Login to Amazon ECR"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        id</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> login-ecr</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> aws-actions/amazon-ecr-login@v1</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "6. Build, tag, and push image to Amazon ECR"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        env</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          ECR_REPO</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "ecr-test"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          IAM_ID</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "795748368257"</span><span style="color:var(--astro-code-token-comment)"> # 해당 값은 비공개 처리되어야 함. 깃허브 환경변수에 등록하는 것을 추천.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)"> |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          docker build --tag app:${{ steps.current-time.outputs.formattedTime}} ./apps</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          docker tag app:${{ steps.current-time.outputs.formattedTime}} ${{ env.IAM_ID}}.dkr.ecr.ap-northeast-2.amazonaws.com/${{ env.ECR_REPO }}:${{ steps.current-time.outputs.formattedTime }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          docker push ${{ env.IAM_ID }}.dkr.ecr.ap-northeast-2.amazonaws.com/${{ env.ECR_REPO }}:${{ steps.current-time.outputs.formattedTime }}</span></span></code></pre>
+<br>
+<h2 id="5-배포-결과-확인">5. 배포 결과 확인</h2>
+<p>정상적으로 배포가 되었는지 ECR 레포지토리 이미지 목록을 조회해보자. AWS CLI로 조회해볼 것이다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 특정 ECR 레포지토리의 이미지 목록 조회</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> aws</span><span style="color:var(--astro-code-token-string)"> ecr</span><span style="color:var(--astro-code-token-string)"> list-images</span><span style="color:var(--astro-code-token-string)"> --repository-name</span><span style="color:var(--astro-code-token-string)"> ecr-test</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">{</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    "imageIds"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-foreground)"> [</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "imageDigest"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "sha256:22117f178da3a29bfbda1591d2045bb80326a97fb348a39681412a477008a150"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "imageTag"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "2023-10-18T15-46-59"</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        }</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    ]</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">}</span></span></code></pre>
+<p><strong>이미지 태그가 current time으로 태깅된 것 보이는가? 아주 정상적으로 배포가 완료되었다!.</strong></p>
+<br>
+<h1 id="clean-up">Clean Up</h1>
+<p>이제 배포했던 이미지와 레포지토리를 AWS CLI 상에서 삭제해볼 것이다.</p>
+<br>
+<h2 id="1-이미지-삭제">1. 이미지 삭제</h2>
+<p>리포지토리 중 하나에 있는 이미지가 더 이상 필요하지 않거나 저장해 두기 싫은 경우 batch-delete-image 명령을 사용하여 이를 삭제할 수 있습니다. 이미지를 삭제하려면 이미지가 들어 있는 리포지토리 및 이미지의 imageTag 또는 imageDigest 값을 지정해야 합니다. 다음은 이미지 태그 hello-repository를 사용하여 latest 리포지토리에 있는 이미지를 삭제하는 예제입니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> aws</span><span style="color:var(--astro-code-token-string)"> ecr</span><span style="color:var(--astro-code-token-string)"> batch-delete-image</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">--repository-name </span><span style="color:var(--astro-code-token-string)">ecr-test</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">--image-ids </span><span style="color:var(--astro-code-token-string)">imageTag=2023-10-18T15-46-59</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">--region </span><span style="color:var(--astro-code-token-string)">ap-northeast-2</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">{</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    "imageIds"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-foreground)"> [</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "imageDigest"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "sha256:22117f178da3a29bfbda1591d2045bb80326a97fb348a39681412a477008a150"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "imageTag"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "2023-10-18T15-46-59"</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        }</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    ],</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    "failures"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-foreground)"> []</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">}</span></span></code></pre>
+<br>
+<h2 id="2-레포지토리-삭제">2. 레포지토리 삭제</h2>
+<p>이미지의 전체 리포지토리가 더 이상 필요하지 않거나 저장해 두고 싶지 않으면 리포지토리를 삭제하면 됩니다. 기본적으로, 이미지가 들어 있는 리포지토리는 삭제할 수 없지만, –force 플래그를 사용하면 가능합니다. 이미지가 들어 있는 리포지토리(및 리포지토리 안에 있는 모든 이미지)를 삭제하려면 다음 명령을 실행합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> aws</span><span style="color:var(--astro-code-token-string)"> ecr</span><span style="color:var(--astro-code-token-string)"> delete-repository</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      --repository-name</span><span style="color:var(--astro-code-token-string)"> ecr-test</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      --force</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      --region</span><span style="color:var(--astro-code-token-string)"> ap-northeast-2</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">{</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    "repository"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "repositoryArn"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "arn:aws:ecr:ap-northeast-2:795748368257:repository/ecr-test"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "registryId"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "795748368257"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "repositoryName"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "ecr-test"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "repositoryUri"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "795748368257.dkr.ecr.ap-northeast-2.amazonaws.com/ecr-test"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "createdAt"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "2023-10-18T14:36:50+09:00"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "imageTagMutability"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "MUTABLE"</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    }</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">}</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-03T00:00:00.000Z">2023. 06. 03.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-03-cicd-usage-3/">[Github Actions] 컨테이너 환경의 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (3)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-02T00:00:00.000Z">2023. 06. 02.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-02-cicd-usage-2/">[Github Actions] 일반 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (2)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-01T00:00:00.000Z">2023. 06. 01.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-01-cicd-usage-1/">[Github Actions] 개인 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (1)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-05-11T00:00:00.000Z">2023. 05. 11.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-05-11-clound-type-deployment/">[Github Actions] Github Actions + 클라우드 타입(Cloud Type)으로 애플리케이션 배포하기</a></h3><p>Github Actions #12</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Github Actions] ECR 이미지 배포 자동화","description":"Github Actions #13","datePublished":"2023-04-22T00:00:00.000Z","dateModified":"2023-04-22T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/cicd/githubactions/2023-05-12-github-action-ecr/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

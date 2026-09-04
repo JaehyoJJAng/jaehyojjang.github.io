@@ -1,0 +1,302 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Github Actions] Github Actions + 클라우드 타입(Cloud Type)으로 애플리케이션 배포하기 | Hyo Labs</title><meta name="description" content="Github Actions #12"><link rel="canonical" href="https://jaehyojjang.dev/cicd/githubactions/2023-05-11-clound-type-deployment/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Github Actions] Github Actions + 클라우드 타입(Cloud Type)으로 애플리케이션 배포하기 | Hyo Labs"><meta property="og:description" content="Github Actions #12"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/cicd/githubactions/2023-05-11-clound-type-deployment/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Github Actions] Github Actions + 클라우드 타입(Cloud Type)으로 애플리케이션 배포하기</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-05-11T00:00:00.000Z">2023. 05. 11.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/Github-Actions/">Github Actions</a></div><div><strong>읽는 시간</strong><span>1분</span></div><div><strong>태그</strong><span><a href="/tags/GitHub-Actions/">#GitHub Actions</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="준비사항">준비사항</h1>
+<ul>
+<li><a href="https://github.com/">Github 계정</a></li>
+<li><a href="https://cloudtype.io/">클라우드타입 계정</a></li>
+</ul>
+<br>
+<h1 id="프로젝트-트리">프로젝트 트리</h1>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> tree</span><span style="color:var(--astro-code-token-string)"> -L</span><span style="color:var(--astro-code-token-constant)"> 2</span><span style="color:var(--astro-code-token-string)"> ./</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├──</span><span style="color:var(--astro-code-token-string)"> README.md</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">└──</span><span style="color:var(--astro-code-token-string)"> react-app</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> Dockerfile</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> LICENSE</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> index.html</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> package-lock.json</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> package.json</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> public</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> src</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> vite.config.js</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    └──</span><span style="color:var(--astro-code-token-string)"> yarn.lock</span></span></code></pre>
+<br>
+<h1 id="dockerfile">Dockerfile</h1>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="dockerfile"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">FROM</span><span style="color:var(--astro-code-foreground)"> node:16-buster </span><span style="color:var(--astro-code-token-keyword)">AS</span><span style="color:var(--astro-code-foreground)"> builder</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">WORKDIR</span><span style="color:var(--astro-code-foreground)"> /app</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">COPY</span><span style="color:var(--astro-code-foreground)"> package*.json .</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">RUN</span><span style="color:var(--astro-code-foreground)"> npm ci</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">COPY</span><span style="color:var(--astro-code-foreground)"> ./ ./</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">RUN</span><span style="color:var(--astro-code-foreground)"> npm run build</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># Production 런타임 - Nginx</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">FROM</span><span style="color:var(--astro-code-foreground)"> nginxinc/nginx-unprivileged:1.23 </span><span style="color:var(--astro-code-token-keyword)">AS</span><span style="color:var(--astro-code-foreground)"> runner</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">WORKDIR</span><span style="color:var(--astro-code-foreground)"> /usr/share/nginx/html</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">COPY</span><span style="color:var(--astro-code-foreground)"> --from-builder /app/dist .</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">ARG</span><span style="color:var(--astro-code-foreground)"> PORT=8080</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">EXPOSE</span><span style="color:var(--astro-code-foreground)"> ${PORT}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">CMD</span><span style="color:var(--astro-code-foreground)"> [ </span><span style="color:var(--astro-code-token-string-expression)">"nginx"</span><span style="color:var(--astro-code-foreground)">, </span><span style="color:var(--astro-code-token-string-expression)">"-g"</span><span style="color:var(--astro-code-foreground)">, </span><span style="color:var(--astro-code-token-string-expression)">"daemon off;"</span><span style="color:var(--astro-code-foreground)">]</span></span></code></pre>
+<br>
+<h1 id="깃허브-토큰-설정">깃허브 토큰 설정</h1>
+<p><strong>a. 저장소 시크릿 설정하기</strong><br>
+앞서 생성한 GHP(Github Personal Token)을 Github Actions을 적용하려는 저장소에 설정. 저장소의 <code>Settings</code> &gt; <code>Security</code> &gt; <code>Secrets and variables</code> 으로 이동<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/405ed370-0d72-45ec-9436-16e5ab29f5a3" alt="image"></p>
+<br>
+<h1 id="클라우드-타입-프로젝트-생성">클라우드 타입 프로젝트 생성</h1>
+<p><img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/909ca6d7-04ae-4332-932d-af103999f20c" alt="image"></p>
+<br>
+<h1 id="workflow-작성">Workflow 작성</h1>
+<p><strong>a. 배포된 React 앱에 Github Actions 적용</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Deploy to cloudtype</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">on</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  push</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    branches</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">main</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  workflow_dispatch</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">jobs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  deploy</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    runs-on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ubuntu-latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "1. Checkout"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> actions/checkout@v2</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "2. Connect deploy key"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> cloudtype-github-actions/connect@v1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        with</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          token</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ secrets.CLOUDTYPE_TOKEN }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          ghtoken</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ secrets.GHP_TOKEN }}</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Deploy</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> cloudtype-github-actions/deploy@v1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        with</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          token</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ secrets.CLOUDTYPE_TOKEN }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          project</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 20911876/react-app</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          stage</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> main</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          yaml</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)"> |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            name: react</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            app: web</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            options:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">              docbase: /build</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">              nodeversion: 14</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">              spa: true</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            context:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">              git:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">                url: git@github.com:${{ github.repository }}.git</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">                ref: ${{ github.ref }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">              preset: react</span></span></code></pre>
+<br>
+<p><strong>b. 프라이빗 레지스트리 이미지 배포 - Github Container Registry</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Create and Publish a Docker Image, Deploy to CloudType</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">on</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  push</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    branches</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">main</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  workflow_dispatch</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">env</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  REGISTRY</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> yshrim12</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  IMAGE_NAME</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> react</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  DOCKER_USERNAME</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ secrets.DOCKER_USERNAME }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  DOCKER_PASSWORD</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ secrets.DOCKER_PASSWORD }}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">jobs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  build-and-push-image</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    runs-on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ubuntu-latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "1. Checkout repository"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> actions/checkout@v3</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "2. Log in to the Docker hub"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> docker/login-action@f054a8b539a109f9f41c372932f1ae047eff08c9</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        with</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          username</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ env.DOCKER_USERNAME }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          password</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ env.DOCKER_PASSWORD }}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "3. Extract metadata (tags,labels) for docker"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        id</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> meta</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> docker/metadata-action@98669ae865ea3cffbcbaa878cf57c20bbf1c6c38</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        with</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          images</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "4. Build and push docker image"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> docker/build-push-action@ad44023a93711e3deb337508980b4b5e9bcdc5dc</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        with</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          context</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ./</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          push</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> true</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          tags</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ steps.meta.outputs.tags }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          labels</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ steps.meta.outputs.labels }}</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "5. Deploy to CloudType"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> cloudtype-github-actions/deploy@v1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        with</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          token</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ secrets.CLOUDTYPE_TOKEN }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          project</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 20911876/react-app</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          stage</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> main</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          yaml</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)"> |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            name: react</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            app: container</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            options:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">              ports: 8080</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">              image: ${{ steps.meta.outputs.tags }}</span></span></code></pre>
+<br>
+<h1 id="배포-결과">배포 결과</h1>
+<p><strong>a. Github Actions</strong><br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/3a7a1bd5-f497-4384-be23-4fb189060fd8" alt="image"></p>
+<br>
+<p><strong>b. CloudType</strong><br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/4df4285a-e97f-4fa8-83fb-1e1a0cc81848" alt="image"></p>
+<br>
+<p><strong>b. 웹 <a href="https://port-0-react-k19y2kljmc7933.sel4.cloudtype.app/">https://port-0-react-k19y2kljmc7933.sel4.cloudtype.app/</a></strong><br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/e792f292-a72a-4f7f-85e3-6bed003bd41f" alt="image"></p>
+<br>
+<h1 id="ref">Ref</h1>
+<ul>
+<li><a href="https://docs.cloudtype.io/guide/cicd/github-actions">GitHub Actions - 클라우드 타입</a></li>
+</ul>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-03T00:00:00.000Z">2023. 06. 03.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-03-cicd-usage-3/">[Github Actions] 컨테이너 환경의 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (3)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-02T00:00:00.000Z">2023. 06. 02.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-02-cicd-usage-2/">[Github Actions] 일반 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (2)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-01T00:00:00.000Z">2023. 06. 01.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-01-cicd-usage-1/">[Github Actions] 개인 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (1)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-04-22T00:00:00.000Z">2023. 04. 22.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-05-12-github-action-ecr/">[Github Actions] ECR 이미지 배포 자동화</a></h3><p>Github Actions #13</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Github Actions] Github Actions + 클라우드 타입(Cloud Type)으로 애플리케이션 배포하기","description":"Github Actions #12","datePublished":"2023-05-11T00:00:00.000Z","dateModified":"2023-05-11T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/cicd/githubactions/2023-05-11-clound-type-deployment/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

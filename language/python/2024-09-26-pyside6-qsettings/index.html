@@ -1,0 +1,231 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[PySide6] 프로그램 종료 후에도 설정 값을 유지시키는 방법 (QSettings) | Hyo Labs</title><meta name="description" content="개요 사용자가 만든 GUI 애플리케이션에서, 사용자가 입력한 설정(예: 페이지 수, URL 등)을 프로그램 종료 후에도 자동으로 저장하고, 이를 불러오는 방법에 대해 기록해보려고 한다. PySide6의 QSettings 클래스를 사용하면, 복잡한 파일 입출력 없이 간편하게 애플리케이션..."><link rel="canonical" href="https://jaehyojjang.dev/language/python/2024-09-26-pyside6-qsettings/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[PySide6] 프로그램 종료 후에도 설정 값을 유지시키는 방법 (QSettings) | Hyo Labs"><meta property="og:description" content="개요 사용자가 만든 GUI 애플리케이션에서, 사용자가 입력한 설정(예: 페이지 수, URL 등)을 프로그램 종료 후에도 자동으로 저장하고, 이를 불러오는 방법에 대해 기록해보려고 한다. PySide6의 QSettings 클래스를 사용하면, 복잡한 파일 입출력 없이 간편하게 애플리케이션..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/language/python/2024-09-26-pyside6-qsettings/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[PySide6] 프로그램 종료 후에도 설정 값을 유지시키는 방법 (QSettings)</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2024-09-26T00:00:00.000Z">2024. 09. 26.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/Python/">Python</a></div><div><strong>읽는 시간</strong><span>1분</span></div><div><strong>태그</strong><span><a href="/tags/Python/">#Python</a></span></div></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<p>사용자가 만든 GUI 애플리케이션에서,</p>
+<p>사용자가 입력한 설정(예: 페이지 수, URL 등)을 프로그램 종료 후에도 자동으로 저장하고, 이를 불러오는 방법에 대해 기록해보려고 한다.</p>
+<br>
+<p>PySide6의 <code>QSettings</code> 클래스를 사용하면, 복잡한 파일 입출력 없이 간편하게 애플리케이션 설정을 관리할 수 있다!</p>
+<br>
+<h1 id="qsettings란">QSettings란?</h1>
+<p>PySide6의 <code>QSettings</code> 클래스는 운영체제에 맞게 설정을 저장하는 기능을 제공하고 있다.</p>
+<br>
+<ul>
+<li><strong>Windows</strong>: 레지스트리에 저장</li>
+<li><strong>macOS</strong>: plist 파일에 저장</li>
+<li><strong>Linux</strong>: 보통 .ini 파일 형식으로 저장</li>
+</ul>
+<p>개발자는 파일 경로나 데이터베이스를 직접 관리할 필요 없이,</p>
+<p>QSettings의 간단한 인터페이스를 통해 설정 값을 저장하고 불러올 수 있다.</p>
+<p><strong>정말 좋은 기능 같다!</strong></p>
+<br>
+<h1 id="qsettings-사용-방법">QSettings 사용 방법</h1>
+<p><strong>1. QSettings 객체 생성</strong></p>
+<p>우선, 애플리케이션의 식별을 위해</p>
+<p><code>회사명</code>과 <code>애플리케이션명</code> 등을 인자로 전달하여 QSettings 객체를 생성해주자.</p>
+<br>
+<p>이 때 <code>회사명</code>, <code>애플리케이션명</code>은 본인이 임의로 지정한 것으로 구현자가 원하는 키워드로 변경해도 상관 없다.</p>
+<br>
+<p><strong>2. 설정 값 저장하기</strong></p>
+<p>사용자가 입력한 값을 저장하려면 <code>setValue(key, value)</code> 메소드를 사용한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:var(--astro-code-foreground)">settings</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">setValue</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"page_count"</span><span style="color:var(--astro-code-token-punctuation)">, page_count)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">settings</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">setValue</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"delay"</span><span style="color:var(--astro-code-token-punctuation)">, delay)</span></span></code></pre>
+<br>
+<p><strong>3. 설정 값 불러오기</strong></p>
+<p>저장된 값을 불러올 때는 <code>value(key, defaultValue)</code> 메서드를 사용하면 된다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:var(--astro-code-foreground)">page_count </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> settings</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">value</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"page_count"</span><span style="color:var(--astro-code-token-punctuation)">, </span><span style="color:var(--astro-code-token-constant)">0</span><span style="color:var(--astro-code-token-punctuation)">)</span><span style="color:var(--astro-code-token-comment)">  # 기본값 0</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">delay </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> settings</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">value</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"delay"</span><span style="color:var(--astro-code-token-punctuation)">, </span><span style="color:var(--astro-code-token-constant)">0</span><span style="color:var(--astro-code-token-punctuation)">)</span><span style="color:var(--astro-code-token-comment)">            # 기본값 0</span></span></code></pre>
+<br>
+<h1 id="예제-코드">예제 코드</h1>
+<p>아래 코드는 <code>QSettings</code>를 활용해 UI에 입력된 페이지 수와 딜레이 값을 저장하고 불러오는 예제 코드이다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> sys</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">from</span><span style="color:var(--astro-code-foreground)"> PySide6</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">QtWidgets </span><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> QApplication</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)"> QMainWindow</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)"> QVBoxLayout</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)"> QWidget</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)"> QLineEdit</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)"> QLabel</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)"> QPushButton</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">from</span><span style="color:var(--astro-code-foreground)"> PySide6</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">QtCore </span><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> QSettings</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">class</span><span style="color:var(--astro-code-token-function)"> MainWindow</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-function)">QMainWindow</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> __init__</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">        super</span><span style="color:var(--astro-code-token-punctuation)">().</span><span style="color:var(--astro-code-token-function)">__init__</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        # QSettings 객체 생성 (회사명, 애플리케이션명)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">settings </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> QSettings</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"MyCompany"</span><span style="color:var(--astro-code-token-punctuation)">, </span><span style="color:var(--astro-code-token-string-expression)">"MyApp"</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        # UI 구성</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">page_label </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> QLabel</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"페이지 수:"</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">page_input </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> QLineEdit</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">delay_label </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> QLabel</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"딜레이 (초):"</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">delay_input </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> QLineEdit</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">save_button </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> QPushButton</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"저장"</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">save_button</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">clicked</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">connect</span><span style="color:var(--astro-code-token-punctuation)">(self.save_settings)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        layout </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> QVBoxLayout</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        layout</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">addWidget</span><span style="color:var(--astro-code-token-punctuation)">(self.page_label)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        layout</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">addWidget</span><span style="color:var(--astro-code-token-punctuation)">(self.page_input)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        layout</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">addWidget</span><span style="color:var(--astro-code-token-punctuation)">(self.delay_label)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        layout</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">addWidget</span><span style="color:var(--astro-code-token-punctuation)">(self.delay_input)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        layout</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">addWidget</span><span style="color:var(--astro-code-token-punctuation)">(self.save_button)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        container </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> QWidget</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        container</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">setLayout</span><span style="color:var(--astro-code-token-punctuation)">(layout)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">setCentralWidget</span><span style="color:var(--astro-code-token-punctuation)">(container)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        # 애플리케이션 시작 시 설정 불러오기</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">load_settings</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> load_settings</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        """이전에 저장된 설정 값을 불러옵니다."""</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">page_input</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">setText</span><span style="color:var(--astro-code-token-punctuation)">(self.settings.</span><span style="color:var(--astro-code-token-function)">value</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"page_count"</span><span style="color:var(--astro-code-token-punctuation)">, </span><span style="color:var(--astro-code-token-string-expression)">""</span><span style="color:var(--astro-code-token-punctuation)">))</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">delay_input</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">setText</span><span style="color:var(--astro-code-token-punctuation)">(self.settings.</span><span style="color:var(--astro-code-token-function)">value</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"delay"</span><span style="color:var(--astro-code-token-punctuation)">, </span><span style="color:var(--astro-code-token-string-expression)">""</span><span style="color:var(--astro-code-token-punctuation)">))</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> save_settings</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        """현재 UI에 입력된 값을 설정에 저장합니다."""</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">settings</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">setValue</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"page_count"</span><span style="color:var(--astro-code-token-punctuation)">, self.page_input.</span><span style="color:var(--astro-code-token-function)">text</span><span style="color:var(--astro-code-token-punctuation)">())</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">settings</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">setValue</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">"delay"</span><span style="color:var(--astro-code-token-punctuation)">, self.delay_input.</span><span style="color:var(--astro-code-token-function)">text</span><span style="color:var(--astro-code-token-punctuation)">())</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> closeEvent</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-token-parameter)"> event</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        """프로그램 종료 시 자동으로 설정을 저장합니다."""</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">save_settings</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">        super</span><span style="color:var(--astro-code-token-punctuation)">().</span><span style="color:var(--astro-code-token-function)">closeEvent</span><span style="color:var(--astro-code-token-punctuation)">(event)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">if</span><span style="color:var(--astro-code-token-constant)"> __name__</span><span style="color:var(--astro-code-token-keyword)"> ==</span><span style="color:var(--astro-code-token-string-expression)"> '__main__'</span><span style="color:var(--astro-code-token-punctuation)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    app </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> QApplication</span><span style="color:var(--astro-code-token-punctuation)">(sys.argv)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    window </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> MainWindow</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    window</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">show</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    sys</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">exit</span><span style="color:var(--astro-code-token-punctuation)">(app.</span><span style="color:var(--astro-code-token-function)">exec</span><span style="color:var(--astro-code-token-punctuation)">())</span></span></code></pre>
+<p>위 코드를 실행하면, 사용자가 입력한 페이지 수와 딜레이 값이 프로그램 종료 시 자동으로 저장되며,</p>
+<p>다음 실행 시 자동으로 불러와진다 !~</p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-11-10T00:00:00.000Z">2025. 11. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/language/python/orm-todo/">[Python] ORM 기반 ToDo 프로젝트 만들어보기</a></h3><p>개요 만들 것 단일 테이블( Todo )만 사용함. 기본 CRUD만 집중 배울 것 MySQL 연결 설정 ORM 모델 정의 기본 CRUD 작업 API 개발 및 테스트 과정 실습에 사용될 기술 스택 백엔드: Flask , SQLAlche...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Python/">Python</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Python/">#Python</a><a class="tag-link" href="/tags/ORM/">#ORM</a><a class="tag-link" href="/tags/Object-Relational-Mapping/">#Object-Relational Mapping</a><a class="tag-link" href="/tags/ToDo-프로젝트/">#ToDo 프로젝트</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-01-11T00:00:00.000Z">2025. 01. 11.</time><span>지식 공유</span><span>5분 읽기</span></div><h3><a class="post-title-link" href="/language/python/orm-basic/">[Python] ORM 실습으로 깊게 파헤치기!</a></h3><p>1. ORM이란? 🤔 ORM (Object-Relational Mapping) 의 핵심 개념 ORM은 객체-관계 매핑 의 약자로, 파이썬의 객체와 데이터베이스의 테이블을 자동으로 연결해주는 기술입니다! 매핑 관계 이해하기! Pyth...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Python/">Python</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Python/">#Python</a><a class="tag-link" href="/tags/ORM/">#ORM</a><a class="tag-link" href="/tags/Object-Relational-Mapping/">#Object-Relational Mapping</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-01-10T00:00:00.000Z">2025. 01. 10.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/language/python/2025-01-10-hardware-certification/">[Python] FastAPI와 SQLite를 활용하여 ORM 기반 인증 서버 구현해보기!</a></h3><p>1. 개요 저번주에 요청 받았던 의뢰 작업에 대한 내용을 간단하게 공유해보려고 합니다. 의뢰자분께서는 사내에서 영업부 팀원들이 사용할 수 있는 메일 전송 자동화 프로그램이 필요하다고 하셨어요! 의뢰자님께서 다음과 같은 기능이 필요하다...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Python/">Python</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Python/">#Python</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-11-09T00:00:00.000Z">2024. 11. 09.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/language/python/2024-11-09-logger/">[Python] 파이썬 로깅 (logging)</a></h3><p>logging</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Python/">Python</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Python/">#Python</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[PySide6] 프로그램 종료 후에도 설정 값을 유지시키는 방법 (QSettings)","description":"개요 사용자가 만든 GUI 애플리케이션에서, 사용자가 입력한 설정(예: 페이지 수, URL 등)을 프로그램 종료 후에도 자동으로 저장하고, 이를 불러오는 방법에 대해 기록해보려고 한다. PySide6의 QSettings 클래스를 사용하면, 복잡한 파일 입출력 없이 간편하게 애플리케이션...","datePublished":"2024-09-26T00:00:00.000Z","dateModified":"2024-09-26T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/language/python/2024-09-26-pyside6-qsettings/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

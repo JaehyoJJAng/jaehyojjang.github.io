@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>도커기반 모니터링 | Hyo Labs</title><meta name="description" content="도커기반 모니터링 카테고리 게시글 목록입니다."><link rel="canonical" href="https://jaehyojjang.dev/categories/%EB%8F%84%EC%BB%A4%EA%B8%B0%EB%B0%98-%EB%AA%A8%EB%8B%88%ED%84%B0%EB%A7%81/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="도커기반 모니터링 | Hyo Labs"><meta property="og:description" content="도커기반 모니터링 카테고리 게시글 목록입니다."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/categories/%EB%8F%84%EC%BB%A4%EA%B8%B0%EB%B0%98-%EB%AA%A8%EB%8B%88%ED%84%B0%EB%A7%81/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/" aria-current="page">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><section><h1 class="page-title">도커기반 모니터링</h1><p class="page-description">11개 게시글</p></section><section class="section-block"><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-03-11T00:00:00.000Z">2025. 03. 11.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/cadvisor/">[Docker / 모니터링] cAdvisor로 컨테이너 관리하기</a></h3><p>혹시! 반쪽짜리 모니터링을 하고 계신가요? 개인 프로젝트나 토이 프로젝트를 위해 홈서버를 운영하시는 분들이라면 한 번쯤 모니터링 시스템 구축을 고민해 보셨을 거에요! 많은 분들이 업계 표준 조합인 Prometheus + Grafana...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/cAdvisor/">#cAdvisor</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-03-10T00:00:00.000Z">2025. 03. 10.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/grafana-nginx-exporter/">[Docker / 모니터링] nginx 메트릭(Metric) 시각화하기</a></h3><p>개요 사진 출처: Grafana의 Nginx 대시보드 nginx는 많은 웹 서버 환경에서 필수적으로 사용되죠? 저또한 홈서버 상단에 nginx가 위치해있습니다. nginx를 운영하다보면 nginx 의 상태와 트래픽을 실시간으로 모니터...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-02-10T00:00:00.000Z">2025. 02. 10.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/opensearch/">[Docker / 모니터링] Opensearch 설치 및 대시보드 설정하기</a></h3><p>개요 Opensearch는 AWS에서 기존의 ElasticSearch 버전을 포크( fork )하여 개발된 프로젝트입니다. Opensearch가 개발된 배경을 자세하게 알아보고 싶다면 링크를 참고해보세요. 이번 포스팅에서는 Opens...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-03-11T00:00:00.000Z">2024. 03. 11.</time><span>지식 공유</span><span>5분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/plg-stack/">[Docker / 모니터링] PLG(Promtail, Loki, Grafana)로 로그 관리 시스템 구축</a></h3><p>개요 바로 이전 게시글에서 ELK + Filebeat로 로그 관리 시스템 구축을 진행했었다. 개인용 서버에서 무거운 ELK 스택을 쓸 이유가 굳이 있을까? 라는 생각이 들었다. 그리고 ELK 스택은 무엇보다 러닝 커브가 좀 있다. 노...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker/">#Docker</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-03-10T00:00:00.000Z">2024. 03. 10.</time><span>지식 공유</span><span>5분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/elk-stack/">[Docker / 모니터링] ELK + Filebeat로 로그 관리 시스템 구축</a></h3><p>개요 최근 운영 중인 리눅스 서버들을 모니터링 하기 위해서 Prometheus와 Grafana를 통해 각 서버들의 메트릭을 수집하고 시각화를 해봤었다. (Prometheus의 node-exporter로 서버 모니터링하기) 이번에는 각...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker/">#Docker</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-03-10T00:00:00.000Z">2024. 03. 10.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/grafana-influxdb-telegraf/">[Docker / 모니터링] Grafana + InfluxDB + Telegraf로 리소스 모니터링 대시보드 구축하기</a></h3><p>개요 이번 게시글에서는 Telegraf 로 서버의 각종 지표(Metric)을 수집하고, InfluxDB 라는 데이터 저장소에 차곡차곡 저장한 뒤, Grafana를 통해 수집한 지표를 직관적인 대시보드로 시각화하는 방법에 대해 기록해보...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Grafana/">#Grafana</a><a class="tag-link" href="/tags/InfluxDB/">#InfluxDB</a><a class="tag-link" href="/tags/Telegraf/">#Telegraf</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-03-03T00:00:00.000Z">2024. 03. 03.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/prometheus-grafana-node_exporter/">[Docker / 모니터링] 서버 리소스 모니터링 스택 구축하기 (prometheus + grafana + node-exporter)</a></h3><p>개요 prometheus , node-exporter , grafana 를 사용하여 리눅스 기반 서버들의 리소스를 모니터링할 수 있는 대시보드를 구축해볼 것이다. 대략적인 구성은 다음과 같다. 위 사진을 기반으로 exporter -&gt;...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker/">#Docker</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-02-23T00:00:00.000Z">2024. 02. 23.</time><span>지식 공유</span><span>6분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/docker-zabbix/">[Docker / 모니터링] Zabbix로 서버 모니터링 및 알림 보내기</a></h3><p>Zabbix 모니터링 구축</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker/">#Docker</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-02-22T00:00:00.000Z">2024. 02. 22.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/docker-librenms/">[Docker / 모니터링] LibreNMS 설치 및 네트워크 장비 등록하기</a></h3><p>LibreNMS https://www.librenms.org/ LibreNMS는 강력한 기능과 직관적인 UI로, Cisco 스위치나 라우터 같은 다양한 네트워크 장비를 모니터링하는 데 최적화된 오픈소스 솔루션이다. LibreNMS의...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker/">#Docker</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-02-20T00:00:00.000Z">2024. 02. 20.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/docker-influxdb-grafana-proxmox/">[Docker / 모니터링] InfluxDB와 Grafana로 Proxmox VM 모니터링</a></h3><p>Influx DB, Grafana</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker/">#Docker</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-02-20T00:00:00.000Z">2024. 02. 20.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/docker-grafana-loki-rsyslog/">[Docker / 모니터링] rsyslog, journal 로그 Grafana로 연동하기</a></h3><p>모니터링 인프라 구축</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker/">#Docker</a></div></div></article></div></section></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

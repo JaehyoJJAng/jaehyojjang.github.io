@@ -1,0 +1,227 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Ansible] Ansible, 왜 엉뚱한 계정으로 접속을 시도할까요? | Hyo Labs</title><meta name="description" content="앤서블! 왜 로그인된 계정으로 접속을 시도할까요? Ansible을 설치하고, 설레는 마음으로 관리 서버들과의 연결을 확인하기 위해 첫 명령어를 날려봅니다! 그런데 우리를 반겨주는 것은 초록색 SUCCESS 가 아닌, 빨간색 UNREACHABLE 메시지일 때가 있습니다. 제 경우에는 다음..."><link rel="canonical" href="https://jaehyojjang.dev/iac/ansible/ansible-%EA%B6%8C%ED%95%9C-%EC%98%A4%EB%A5%98/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Ansible] Ansible, 왜 엉뚱한 계정으로 접속을 시도할까요? | Hyo Labs"><meta property="og:description" content="앤서블! 왜 로그인된 계정으로 접속을 시도할까요? Ansible을 설치하고, 설레는 마음으로 관리 서버들과의 연결을 확인하기 위해 첫 명령어를 날려봅니다! 그런데 우리를 반겨주는 것은 초록색 SUCCESS 가 아닌, 빨간색 UNREACHABLE 메시지일 때가 있습니다. 제 경우에는 다음..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/iac/ansible/ansible-%EA%B6%8C%ED%95%9C-%EC%98%A4%EB%A5%98/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Ansible] Ansible, 왜 엉뚱한 계정으로 접속을 시도할까요?</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2024-05-25T00:00:00.000Z">2024. 05. 25.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/Ansible/">Ansible</a></div><div><strong>읽는 시간</strong><span>2분</span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2024년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">2개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#이유-앤서블은-ssh의-규칙을-그대로-따릅니다" data-depth="2">이유: 앤서블은 SSH의 규칙을 그대로 따릅니다.</a><a href="#해결책-원격-사용자를-명확히-알려줍시다" data-depth="2">해결책: 원격 사용자를 명확히 알려줍시다!</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="앤서블-왜-로그인된-계정으로-접속을-시도할까요">앤서블! 왜 로그인된 계정으로 접속을 시도할까요?</h1>
+<p>Ansible을 설치하고, 설레는 마음으로 관리 서버들과의 연결을 확인하기 위해 첫 명령어를 날려봅니다!</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">ansible</span><span style="color:var(--astro-code-token-string)"> all</span><span style="color:var(--astro-code-token-string)"> -m</span><span style="color:var(--astro-code-token-string)"> ping</span></span></code></pre>
+<br>
+<p>그런데 우리를 반겨주는 것은 초록색 <code>SUCCESS</code>가 아닌, 빨간색 <code>UNREACHABLE</code> 메시지일 때가 있습니다.</p>
+<br>
+<p>제 경우에는 다음과 같은 메시지가 보이네요.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">192.168.219.121</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> UNREACHABLE!</span><span style="color:var(--astro-code-foreground)"> =</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">"changed"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-constant)"> false</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">"msg"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "Failed to connect to the host via ssh: Warning: Permanently added '192.168.219.121' (ED25519) to the list of known hosts.\r\nansible-master@192.168.219.121: Permission denied (publickey,password)."</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">"unreachable"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-constant)"> true</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">}</span></span></code></pre>
+<br>
+<p>분명 관리 노드(192.168.219.121)의 접속 계정은 <code>ansible-node1</code>인데, 왜 자꾸 제어 노드(마스터 서버)의 계정(<code>ansible-master</code>)으로 접속을 시도하다가 권한 오류가 발생하는걸까요?</p>
+<br>
+<p>오늘은 이 당황스러운 오류의 원인과 해결책, 그리고 앤서블을 더 ‘앤서블답게’ 사용하는 전문가 팁까지 쉽고 명확하게 기록해보려고 합니다.</p>
+<br>
+<h2 id="이유-앤서블은-ssh의-규칙을-그대로-따릅니다">이유: 앤서블은 SSH의 규칙을 그대로 따릅니다.</h2>
+<p>결론부터 말하자면, 앤서블의 이런 동작은 오류가 아니라 지극히 정상적인 기본 동작입니다.</p>
+<p>그 이유는 바로 <strong>’단순함’과 ‘일관성’</strong> 에 있습니다.</p>
+<br>
+<p>앤서블은 복잡한 자체 통신 프로토콜 대신, 우리에게 매우 익숙한 <strong>SSH</strong> 를 기반으로 동작합니다.</p>
+<p>따라서 앤서블의 기본 접속 방식은 표준 SSH의 규칙을 그대로 따르죠.</p>
+<br>
+<p>터미널에서 다른 서버로 SSH 접속을 시도하는 상황을 떠올려 볼까요?</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 'ansible-master' 계정으로 로그인된 서버에서 아래 명령을 실행하면?</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ssh</span><span style="color:var(--astro-code-token-constant)"> 192.168.219.121</span></span></code></pre>
+<p>위와 같이 접속하려는 사용자 이름을 명시하지 않으면,</p>
+<p>SSH는 <strong>현재 로그인된 사용자의 계정(<code>ansible-master</code>)</strong> 으로 <code>192.168.219.121</code> 서버에 접속을 시도합니다.</p>
+<br>
+<p>너무나 당연한 SSH의 규칙이죠.</p>
+<br>
+<p>앤서블도 마찬가지입니다.</p>
+<p>우리가 별다른 설정을 하지 않으면, <strong>명령을 실행하는 현재 사용자 계정으로</strong> 모든 관리 노드에 접속을 시도하는 것이죠.</p>
+<br>
+<h2 id="해결책-원격-사용자를-명확히-알려줍시다">해결책: 원격 사용자를 명확히 알려줍시다!</h2>
+<p>이제 원인을 알았으니 해결 방법은 너무나도 간단합니다.</p>
+<p>앤서블 인벤토리 파일(<code>/etc/ansible/hosts</code>)에 접속하려는 호스트와 사용할 계정을 명확하게 알려주면 됩니다!</p>
+<br>
+<p>이때 사용하는 변수가 바로 <code>ansible_user</code> 입니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># /etc/ansible/hosts</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">[all]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># IP 주소 뒤에 어떤 계정을 사용할지 명시해줍니다.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">192.168.219.121</span><span style="color:var(--astro-code-token-string)"> ansible_user=ansible-node1</span></span></code></pre>
+<br>
+<p>이렇게 수정하고 다시 <code>ping</code> 테스트를 해보면,</p>
+<p>앤서블은 <code>192.168.219.121</code>에 접속할 때 <code>ansible-node1</code> 계정을 사용하게 되어 깔끔한 성공 메시지를 보게 될겁니다.</p>
+<br>
+<h1 id="잠깐-그럼-제어-노드에서-root로-실행하면-편하지-않을까요">잠깐, 그럼 제어 노드에서 root로 실행하면 편하지 않을까요?</h1>
+<p>이런 궁금증이 생길 수 있습니다. “어차피 관리 노드에서 root 권한 작업도 해야 하니, 그냥 제어 노드에서 root 계정으로 앤서블을 실행하면 편하지 않을까?”</p>
+<br>
+<p>결론부터 말씀드리면, 전혀 그렇지 않으며 <strong>매우 위험한 발상입니다.</strong></p>
+<p>실무 환경에서는 보안상의 이유로 절대 권장되지 않습니다.</p>
+<br>
+<p><strong>최소 권한의 원칙 위배</strong></p>
+<p>root는 모든 것을 파괴할 수 있는 절대반지입니다. 제어 노드의 root 계정이 실수나 해킹으로 탈취되면, 연결된 모든 서버가 한 번에 장악되는 끔찍한 재앙으로 이어질 수 있습니다.</p>
+<br>
+<p><strong>감사 및 추적의 어려움</strong></p>
+<p>모든 작업을 root가 수행하면, 나중에 문제가 발생했을 때 어떤 변경이 ‘누구’ 또는 ’어떤 자동화 프로세스’에 의해 이루어졌는지 추적하기가 매우 어렵습니다.</p>
+<br>
+<h1 id="앤서블의-정석-필요할-때만-관리자로-become">앤서블의 정석: 필요할 때만 관리자로! <code>become</code></h1>
+<p>그렇다면 패키지 설치나 서비스 재시작처럼 root 권한이 필요한 작업은 어떻게 할까요?</p>
+<p>바로 이럴 때를 위해 앤서블의 핵심 기능인 <strong>권한 상승(Privilege Escalation), <code>become</code></strong> 이 존재합니다.</p>
+<br>
+<p><code>become</code>은 평소에는 일반 계정(ansible-node1)으로 서버에 접속해 작업을 수행하다가,</p>
+<p>root 권한이 필요한 특정 작업을 만났을 때만 sudo 명령을 통해 잠시 관리자 권한을 빌려와 작업을 수행하게 만드는 우아한 기능입니다.</p>
+<br>
+<p><strong>플레이북 예시</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-foreground)">---</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">- </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Nginx 웹서버 설치 및 실행</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  hosts</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> all</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  tasks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> nginx 최신 버전 설치</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      apt</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> nginx</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        state</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      become</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> yes</span><span style="color:var(--astro-code-token-comment)">  # &lt;-- 이 작업을 실행할 때만 sudo를 통해 root 권한을 획득!</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> nginx 서비스 시작</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      service</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> nginx</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        state</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> started</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      become</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> yes</span><span style="color:var(--astro-code-token-comment)">  # &lt;-- 이 작업도 root 권한이 필요하므로 become 사용!</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-05-25T00:00:00.000Z">2025. 05. 25.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/variable-detail/">[Ansible] Ansible 변수(Variable) 더 자세하게 알아보기 - 인벤토리부터 매직 변수까지 🧙‍♂️</a></h3><p>개요 오늘은 앤서블을 더욱 강력하고 유연하게 만들어주는 핵심 기능, 바로 변수(Variables) 에 대해 깊이 파고드는 시간을 갖겠습니다. 각기 다른 환경과 수많은 서버를 관리해야 할 때, 변수는 우리를 하드코딩의 늪에서 구해줄 동...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-05-21T00:00:00.000Z">2025. 05. 21.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/kubespray/">[Ansible] 앤서블 기반 Kubespray로 쿠버네티스 정말 간단하게 설치하기!</a></h3><p>개요 이전에 저는 앤서블로 쿠버네티스를 설치하는 방법에 대해서 기록하였습니다. 이번 게시글에서는 Kubespray 라는 앤서블 기반의 프로젝트를 활용하여 정말! 간편하게 쿠버네티스를 설치하는 방법에 대해서 기록해보려고 합니다. Kub...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-05-20T00:00:00.000Z">2025. 05. 20.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/k8s-설치/">[Ansible] Ansible로 쿠버네티스(k8s) 클러스터 완전 자동 구축하기 (A-Z)</a></h3><p>개요 쿠버네티스 클러스터 설치를 Ansible을 사용하여 완전 자동으로 구축하는 방법에 대해서 기록해보려고 합니다. 수동으로 한 단계씩 설치하다보면 실수도 잦고, 여러 노드에 동일한 작업을 반복하는 게 여간 번거로운 일이 아니죠. �...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-05-21T00:00:00.000Z">2024. 05. 21.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/ansible-class-2/">[Ansible] 앤서블 초보 탈출! 2단계: 변수, 조건, 반복문으로 레벨업하기!</a></h3><p>개요 안녕하세요! 앤서블 1단계 수업을 무사히 마치고 돌아오신 것을 환영합니다. 🥳 지난 시간에는 nginx를 설치하는 간단한 플레이북을 작성하고 실제로 테스트까지 진행하였습니다. 하지만 실제 업무는 그렇게 단순하지 않겠죠? 서버마...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Ansible] Ansible, 왜 엉뚱한 계정으로 접속을 시도할까요?","description":"앤서블! 왜 로그인된 계정으로 접속을 시도할까요? Ansible을 설치하고, 설레는 마음으로 관리 서버들과의 연결을 확인하기 위해 첫 명령어를 날려봅니다! 그런데 우리를 반겨주는 것은 초록색 SUCCESS 가 아닌, 빨간색 UNREACHABLE 메시지일 때가 있습니다. 제 경우에는 다음...","datePublished":"2024-05-25T00:00:00.000Z","dateModified":"2024-05-25T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/iac/ansible/ansible-%EA%B6%8C%ED%95%9C-%EC%98%A4%EB%A5%98/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

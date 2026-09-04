@@ -1,0 +1,365 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[k8s] 쿠버네티스 클러스터 버전 업그레이드 방법 및 주의사항 | Hyo Labs</title><meta name="description" content="k8s 버전 정책 (Skew Policy) 쿠버네티스는 업스트림 마이너 버전을 평균 4개월에 한 번씩 Release 합니다. 그렇기에 새로운 마이너 버전이 Release 되는 시점이 바로 쿠버네티스 버전을 업그레이드하는 적절한 시기가 되는거죠. Release 목록은 다음 링크에서 확인할..."><link rel="canonical" href="https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2025-03-20-cluster-upgrade/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[k8s] 쿠버네티스 클러스터 버전 업그레이드 방법 및 주의사항 | Hyo Labs"><meta property="og:description" content="k8s 버전 정책 (Skew Policy) 쿠버네티스는 업스트림 마이너 버전을 평균 4개월에 한 번씩 Release 합니다. 그렇기에 새로운 마이너 버전이 Release 되는 시점이 바로 쿠버네티스 버전을 업그레이드하는 적절한 시기가 되는거죠. Release 목록은 다음 링크에서 확인할..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2025-03-20-cluster-upgrade/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[k8s] 쿠버네티스 클러스터 버전 업그레이드 방법 및 주의사항</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2025-03-20T00:00:00.000Z">2025. 03. 20.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/쿠버네티스/">쿠버네티스</a></div><div><strong>읽는 시간</strong><span>4분</span></div><div><strong>태그</strong><span><a href="/tags/쿠버네티스/">#쿠버네티스</a></span></div></div></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">6개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#control-plane" data-depth="2">Control Plane</a><a href="#worker-node" data-depth="2">Worker Node</a><a href="#error-createjob" data-depth="2">ERROR CreateJob</a><a href="#원인-분석-및-해결책" data-depth="3">원인 분석 및 해결책</a><a href="#cni-파드-동기화-실패" data-depth="2">CNI 파드 동기화 실패</a><a href="#원인-분석-및-해결책-1" data-depth="3">원인 분석 및 해결책</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="k8s-버전-정책-skew-policy">k8s 버전 정책 (Skew Policy)</h1>
+<p>쿠버네티스는 업스트림 마이너 버전을 평균 4개월에 한 번씩 Release 합니다.</p>
+<p>그렇기에 새로운 마이너 버전이 Release 되는 시점이 바로 쿠버네티스 버전을 업그레이드하는 적절한 시기가 되는거죠.</p>
+<br>
+<p>Release 목록은 다음 링크에서 확인할 수 있습니다.<br>
+<a href="https://github.com/kubernetes/kubernetes/tree/master/CHANGELOG">k8s.changelog</a></p>
+<br>
+<div style="border: 2px solid black; padding: 10px; border-radius: 5px;">
+<b>주의사항</b>
+<p>쿠버네티스의 버전은 단계별로 진행해야해요!</p>
+<ul>
+<li>1. kubeadm 공식 문서에서 지원하는 “마이너 버전 업그레이드 경로”(v1.29 -&gt; v1.30 등)를 확인하기!</li>
+<li>2. 메이저(1.x -&gt; 2.x) 건너뛰기는 불가해요! 마이너 버전은 한 단계씩(v1.29 -&gt; v1.30 -&gt; v1.31 …)만 가능하다는 걸 잊지마세요!</li>
+</ul>
+</div>
+<br>
+<p>또한, 쿠버네티스 구성 요소 간에 지원되는 버전 차이는 다음과 같아요.<br>
+(<a href="https://kubernetes.io/ko/releases/version-skew-policy/">버전 차이(Skew) 정책</a>)</p>
+<br>
+<ul>
+<li>구성 요소 중 <code>kube-apiserver</code>의 버전은 가장 최신 버전이어야 함.</li>
+<li><code>controller-manager</code>, <code>kube-schedular</code>는 <code>kube-apiserver</code>보다 한 버전 낮게 설정 가능</li>
+<li><code>kubelet</code>, <code>kube-proxy</code>는 <code>kube-apiserver</code>보다 두 버전 낮게 설정 가능</li>
+<li><code>kubectl</code>은 <code>kube-apiserver</code>를 기준으로 한 버전 차이 내에서 지원함.</li>
+</ul>
+<br>
+<h1 id="업그레이드-전-준비-사항">업그레이드 전 준비 사항</h1>
+<p><strong>1. 현재 버전, 구성 확인하기</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> nodes</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># NAME       STATUS   ROLES    AGE   VERSION</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># cp-node    Ready    control-plane  …  v1.29.11</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># worker-1   Ready    &lt;none&gt;        …  v1.29.11</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># worker-2   Ready    &lt;none&gt;        …  v1.29.11</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubeadm</span><span style="color:var(--astro-code-token-string)"> version</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubelet</span><span style="color:var(--astro-code-token-string)"> --version</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> version</span><span style="color:var(--astro-code-token-string)"> --client</span></span></code></pre>
+<br>
+<p><strong>2. 지원 가능한 업그레이드 경로 확인</strong></p>
+<ul>
+<li>kubeadm 공식 문서에서 지원하는 “마이너 버전 업그레이드 경로”(v1.29 → v1.30 등)를 확인</li>
+<li>메이저(1.x → 2.x) 건너뛰기는 불가, 마이너 버전은 한 단계씩(v1.29 → v1.30 → v1.31 …)만 가능</li>
+</ul>
+<br>
+<p><strong>3. 백업</strong></p>
+<p><code>etcd</code> 스냅샷 확보하기. (선택)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># control-plane 노드에서</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">ETCDCTL_API</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">3</span><span style="color:var(--astro-code-token-function)"> etcdctl</span><span style="color:var(--astro-code-token-string)"> snapshot</span><span style="color:var(--astro-code-token-string)"> save</span><span style="color:var(--astro-code-token-string)"> ~/etcd-backup-</span><span style="color:var(--astro-code-foreground)">$(</span><span style="color:var(--astro-code-token-function)">date</span><span style="color:var(--astro-code-token-string)"> +%F</span><span style="color:var(--astro-code-foreground)">)</span><span style="color:var(--astro-code-token-string)">.db</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">  --endpoints=127.0.0.1:2379</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">  --cacert=/etc/kubernetes/pki/etcd/ca.crt</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">  --cert=/etc/kubernetes/pki/etcd/server.crt</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">  --key=/etc/kubernetes/pki/etcd/server.key</span></span></code></pre>
+<p>애드온 매니페스트, Helm 릴리즈 값 덤프</p>
+<br>
+<p><strong>4. 릴리즈 노트, Deprecated 체크</strong></p>
+<ul>
+<li>Cilium, nginx-ingress-controller, MetalLB 등 사용 중인 애드온의 새 버전 호환성 확인</li>
+<li>Kubernetes API Deprecated 체크(<code>kubectl deprecations</code> 플러그인 등 활용)</li>
+</ul>
+<br>
+<h1 id="버전-업그레이드">버전 업그레이드</h1>
+<p><code>kubeadm</code>으로 구성된 환경에서의 쿠버네티스 클러스터 버전을 업그레이드하는 순서입니다.</p>
+<p>버전 업그레이드는 <code>Control Plane</code> -&gt; <code>Worker Node</code> 순으로 작업을 진행할 예정입니다.</p>
+<p>각 노드별로 업그레이드가 필요한 구성 요소는 다음과 같아요.</p>
+<ul>
+<li><strong>Control Plane</strong>: <code>kube-apiserver</code>, <code>controller-manager</code>, <code>kube-schedular</code>, <code>kubelet</code>, <code>kube-proxy</code></li>
+<li><strong>Worker Node</strong>: <code>kubelet</code>, <code>kube-proxy</code></li>
+</ul>
+<p>저는 현재 <code>v1.29.11</code> 버전이기 때문에 <code>v1.30</code>으로 업그레이드를 해볼거에요!</p>
+<br>
+<h2 id="control-plane">Control Plane</h2>
+<p><code>Control Plane</code> 업그레이드 작업 시, 주요 구성 요소의 일시적인 중단을 발생시켜요.</p>
+<p>따라서 작업하는 동안 <code>kubectl</code> 명령 및 쿠버네티스 API 사용, 파드 생성/변경/삭제, 파드 생성 실패 시의 재생성 프로세스 등이 제한됩니다.</p>
+<br>
+<p><strong>1. 쿠버네티스 패키지 레포지토리 변경하기 (<a href="https://kubernetes.io/blog/2023/08/15/pkgs-k8s-io-introduction/">관련 링크</a>)</strong></p>
+<br>
+<p>변경할 버전에 맞게 수정해주세요.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.30/deb/ /'</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> tee</span><span style="color:var(--astro-code-token-string)"> /etc/apt/sources.list.d/kubernetes.list</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">curl</span><span style="color:var(--astro-code-token-string)"> -fsSL</span><span style="color:var(--astro-code-token-string)"> https://pkgs.k8s.io/core:/stable:/v1.30/deb/Release.key</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> gpg</span><span style="color:var(--astro-code-token-string)"> --dearmor</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /etc/apt/keyrings/kubernetes-apt-keyring.gpg</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 저장소 업데이트</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> update</span><span style="color:var(--astro-code-token-string)"> -y</span></span></code></pre>
+<br>
+<p><strong>2. 버전 hold 해제 후 kubeadm 업그레이드</strong></p>
+<p>만약 <code>kubeadm</code>, <code>kubelet</code>, <code>kubectl</code>에 <code>apt-mark hold</code>가 걸려있지 않다면 해당 부분은 패스하고 업그레이드 부분만 참고해주세요.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-mark</span><span style="color:var(--astro-code-token-string)"> unhold</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> update</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> kubeadm=</span><span style="color:var(--astro-code-token-string-expression)">'1.30.x-*'</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-mark</span><span style="color:var(--astro-code-token-string)"> hold</span><span style="color:var(--astro-code-token-string)"> kubeadm</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubeadm</span><span style="color:var(--astro-code-token-string)"> version</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubeadm</span><span style="color:var(--astro-code-token-string)"> version:</span><span style="color:var(--astro-code-token-punctuation)"> &amp;</span><span style="color:var(--astro-code-token-function)">version.Info</span><span style="color:var(--astro-code-token-string)">{Major:</span><span style="color:var(--astro-code-token-function)">"1"</span><span style="color:var(--astro-code-token-function)">,</span><span style="color:var(--astro-code-token-string)"> Minor:</span><span style="color:var(--astro-code-token-string-expression)">"30"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> GitVersion:</span><span style="color:var(--astro-code-token-string-expression)">"v1.30.11"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> GitCommit:</span><span style="color:var(--astro-code-token-string-expression)">"6a074997c960757de911780f250ecd9931917366"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> GitTreeState:</span><span style="color:var(--astro-code-token-string-expression)">"clean"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> BuildDate:</span><span style="color:var(--astro-code-token-string-expression)">"2025-03-11T19:56:25Z"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> GoVersion:</span><span style="color:var(--astro-code-token-string-expression)">"go1.23.6"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> Compiler:</span><span style="color:var(--astro-code-token-string-expression)">"gc"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> Platform:</span><span style="color:var(--astro-code-token-string-expression)">"linux/amd64"</span><span style="color:var(--astro-code-token-string)">}</span></span></code></pre>
+<br>
+<p><strong>3. 업그레이드 플랜 확인</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-string)"> upgrade</span><span style="color:var(--astro-code-token-string)"> plan</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># → 현재 Control Plane 버전, 가능한 Target 버전, etcd 버전 호환성 등 표시</span></span></code></pre>
+<br>
+<p><strong>4. Control Plane 업그레이드 실행</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-string)"> upgrade</span><span style="color:var(--astro-code-token-string)"> apply</span><span style="color:var(--astro-code-token-string)"> v1.30.x</span></span></code></pre>
+<ul>
+<li>프롬프트에 따라 yes 입력</li>
+<li>성공 시 <code>kube‑apiserver</code>, <code>kube‑controller‑manager</code>, <code>kube‑scheduler</code> 매니페스트가 자동 업데이트</li>
+</ul>
+<br>
+<p><strong>5. 버전 hold 해제 후 <code>kubelet</code>, <code>kubectl</code> 업그레이드</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-mark</span><span style="color:var(--astro-code-token-string)"> unhold</span><span style="color:var(--astro-code-token-string)"> kubelet</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> update</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> kubelet=</span><span style="color:var(--astro-code-token-string-expression)">'1.30.x-*'</span><span style="color:var(--astro-code-token-string)"> kubectl=</span><span style="color:var(--astro-code-token-string-expression)">'1.30.x-*'</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-mark</span><span style="color:var(--astro-code-token-string)"> hold</span><span style="color:var(--astro-code-token-string)"> kubelet</span><span style="color:var(--astro-code-token-string)"> kubectl</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># kubelet 재시작</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> daemon-reload</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> restart</span><span style="color:var(--astro-code-token-string)"> kubelet</span></span></code></pre>
+<br>
+<p><strong>6. Control Plane 상태 확인</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> pods</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 모든 컨트롤 플레인 컴포넌트가 Ready 상태인지 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> cs</span></span></code></pre>
+<br>
+<h2 id="worker-node">Worker Node</h2>
+<p>워커 노드는 한 번에 하나의 노드를 대상으로 업그레이드를 진행합니다.</p>
+<p>그리고 목표한 버전에 도달할 때까지 마이너 업그레이드 작업을 노드마다 반복해 수행해야해요!</p>
+<br>
+<p><strong>1. 노드 격리하기 (Control Plane에서 해당 명령어 실행)</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> cordon</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">worker-nod</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> drain</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">worker-nod</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)"> --ignore-daemonsets</span><span style="color:var(--astro-code-token-string)"> --delete-local-data</span></span></code></pre>
+<br>
+<p><strong>2. 쿠버네티스 패키지 레포지토리 변경하기 (<a href="https://kubernetes.io/blog/2023/08/15/pkgs-k8s-io-introduction/">관련 링크</a>)</strong></p>
+<br>
+<p>변경할 버전에 맞게 수정해주세요.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.30/deb/ /'</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> tee</span><span style="color:var(--astro-code-token-string)"> /etc/apt/sources.list.d/kubernetes.list</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">curl</span><span style="color:var(--astro-code-token-string)"> -fsSL</span><span style="color:var(--astro-code-token-string)"> https://pkgs.k8s.io/core:/stable:/v1.30/deb/Release.key</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> gpg</span><span style="color:var(--astro-code-token-string)"> --dearmor</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /etc/apt/keyrings/kubernetes-apt-keyring.gpg</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 저장소 업데이트</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> update</span><span style="color:var(--astro-code-token-string)"> -y</span></span></code></pre>
+<br>
+<p><strong>3. 버전 hold 해제 후 kubeadm 업그레이드</strong></p>
+<p>만약 <code>kubeadm</code>, <code>kubelet</code>, <code>kubectl</code>에 <code>apt-mark hold</code>가 걸려있지 않다면 해당 부분은 패스하고 업그레이드 부분만 참고해주세요.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-mark</span><span style="color:var(--astro-code-token-string)"> unhold</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> update</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> kubeadm=</span><span style="color:var(--astro-code-token-string-expression)">'1.30.x-*'</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-mark</span><span style="color:var(--astro-code-token-string)"> hold</span><span style="color:var(--astro-code-token-string)"> kubeadm</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubeadm</span><span style="color:var(--astro-code-token-string)"> version</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubeadm</span><span style="color:var(--astro-code-token-string)"> version:</span><span style="color:var(--astro-code-token-punctuation)"> &amp;</span><span style="color:var(--astro-code-token-function)">version.Info</span><span style="color:var(--astro-code-token-string)">{Major:</span><span style="color:var(--astro-code-token-function)">"1"</span><span style="color:var(--astro-code-token-function)">,</span><span style="color:var(--astro-code-token-string)"> Minor:</span><span style="color:var(--astro-code-token-string-expression)">"30"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> GitVersion:</span><span style="color:var(--astro-code-token-string-expression)">"v1.30.11"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> GitCommit:</span><span style="color:var(--astro-code-token-string-expression)">"6a074997c960757de911780f250ecd9931917366"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> GitTreeState:</span><span style="color:var(--astro-code-token-string-expression)">"clean"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> BuildDate:</span><span style="color:var(--astro-code-token-string-expression)">"2025-03-11T19:56:25Z"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> GoVersion:</span><span style="color:var(--astro-code-token-string-expression)">"go1.23.6"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> Compiler:</span><span style="color:var(--astro-code-token-string-expression)">"gc"</span><span style="color:var(--astro-code-token-string)">,</span><span style="color:var(--astro-code-token-string)"> Platform:</span><span style="color:var(--astro-code-token-string-expression)">"linux/amd64"</span><span style="color:var(--astro-code-token-string)">}</span></span></code></pre>
+<br>
+<p><strong>4. kubelet config 업그레이드</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-string)"> upgrade</span><span style="color:var(--astro-code-token-string)"> node</span></span></code></pre>
+<br>
+<p><strong>5. 버전 hold 해제 후 <code>kubelet</code>, <code>kubectl</code> 업그레이드</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-mark</span><span style="color:var(--astro-code-token-string)"> unhold</span><span style="color:var(--astro-code-token-string)"> kubelet</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> update</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> kubelet=</span><span style="color:var(--astro-code-token-string-expression)">'1.30.x-*'</span><span style="color:var(--astro-code-token-string)"> kubectl=</span><span style="color:var(--astro-code-token-string-expression)">'1.30.x-*'</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-mark</span><span style="color:var(--astro-code-token-string)"> hold</span><span style="color:var(--astro-code-token-string)"> kubelet</span><span style="color:var(--astro-code-token-string)"> kubectl</span></span></code></pre>
+<br>
+<p><strong>6. kubelet 재시작</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> daemon-reload</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> restart</span><span style="color:var(--astro-code-token-string)"> kubelet</span></span></code></pre>
+<br>
+<p><strong>7. 노드 격리 해제 (Control Plane에서 해당 명령어 실행)</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> uncordon</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">worker-nod</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span></span></code></pre>
+<br>
+<h1 id="트러블슈팅">트러블슈팅</h1>
+<h2 id="error-createjob">ERROR CreateJob</h2>
+<p><code>kubeadm upgrade plan</code> 명령어 사용 시 cluster health check에서 실패하면서 중단되는 문제가 발생함.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-foreground)">[upgrade/health] FATAL: [preflight] Some fatal errors occurred:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    [ERROR CreateJob]</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string)"> Job</span><span style="color:var(--astro-code-token-string-expression)"> "upgrade-health-check-xxxxx"</span><span style="color:var(--astro-code-token-string)"> in</span><span style="color:var(--astro-code-token-string)"> the</span><span style="color:var(--astro-code-token-string)"> namespace</span><span style="color:var(--astro-code-token-string-expression)"> "kube-system"</span><span style="color:var(--astro-code-token-string)"> did</span><span style="color:var(--astro-code-token-string)"> not</span><span style="color:var(--astro-code-token-string)"> complete</span><span style="color:var(--astro-code-token-string)"> in</span><span style="color:var(--astro-code-token-string)"> 15s:</span><span style="color:var(--astro-code-token-string)"> no</span><span style="color:var(--astro-code-token-string)"> condition</span><span style="color:var(--astro-code-token-string)"> of</span><span style="color:var(--astro-code-token-string)"> type</span><span style="color:var(--astro-code-token-string)"> Complete</span></span></code></pre>
+<p>이건 <code>kubeadm</code>이 클러스터 상태를 확인하기 위해 <code>Job</code> 리소스를 생성했지만, 그것이 15초 내에 성공적으로 완료되지 않아 실패로 간주했다는 로그임.</p>
+<br>
+<h3 id="원인-분석-및-해결책">원인 분석 및 해결책</h3>
+<p><strong>1. 노드 리소스 부족 OR Job 스케줄링 실패</strong></p>
+<ul>
+<li>Pod가 <code>Pending</code> 상태에 머물러 Job이 완료되지 못할 수 있음.</li>
+</ul>
+<p>확인 방법</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> jobs</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> describe</span><span style="color:var(--astro-code-token-string)"> job</span><span style="color:var(--astro-code-token-string)"> upgrade-health-check-xxxxx</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> pods</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string)"> upgrade-health-check</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> describe</span><span style="color:var(--astro-code-token-string)"> pod</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">해당-po</span><span style="color:var(--astro-code-foreground)">d</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span></span></code></pre>
+<br>
+<p><strong>2. CNI 플러그인 문제로 인해 Pod 통신 불안정</strong></p>
+<ul>
+<li>health-check Job은 Pod간 통신이 가능한지를 체크하는데, CNI 문제로 실패할 가능성이 있음.</li>
+</ul>
+<p>이 경우 다음 명령으로 CNI 상태 점검</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> pods</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> wide</span></span></code></pre>
+<p>CNI 관련 Pod(e.g., calico, flannel, cilium)가 CrashLoopBackOff나 Error 상태라면 먼저 해결해야 함.</p>
+<br>
+<p><strong>3. Job 컨트롤러 문제</strong></p>
+<ul>
+<li>Job 자체가 작동을 못 하거나 API server가 문제가 있을 수도 있음.</li>
+</ul>
+<p><code>kube-controller-manager</code>, <code>kube-scheduler</code>, <code>etcd</code> 상태도 같이 확인</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> pods</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span></span></code></pre>
+<br>
+<p><strong>4. 임시 해결: preflight error 무시하고 강제 실행하기</strong></p>
+<p>개발/테스트 환경이라면 다음처럼 <code>preflight error</code> 에러를 무시해서 강제로 <code>upgrade plan</code> 하도록 하는 방법이 있음.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-string)"> upgrade</span><span style="color:var(--astro-code-token-string)"> plan</span><span style="color:var(--astro-code-token-string)"> --ignore-preflight-errors=CreateJob</span></span></code></pre>
+<p>단, 실제 <code>upgrade apply</code> 단계에서도 같은 문제가 생길 수 있으므로 원인 파악하는 것이 더 안전함.</p>
+<br>
+<h2 id="cni-파드-동기화-실패">CNI 파드 동기화 실패</h2>
+<p>노드 버전 업그레이드 이후 CNI(<code>cilium</code>) 파드가 정상적으로 동기화되지 않는 문제가 발생함.(<code>Pending</code> 상태)</p>
+<br>
+<h3 id="원인-분석-및-해결책-1">원인 분석 및 해결책</h3>
+<p><strong>1. 정확한 원인 파악을 위해 다음 명령 실행</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> describe</span><span style="color:var(--astro-code-token-string)"> pod</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">cilium-operator-pod-nam</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span></span></code></pre>
+<ul>
+<li><code>Events</code>: 예: <code>0/2 nodes are available: 1 node(s) had taint {...}</code></li>
+<li><code>NodeAffinity</code> / <code>Tolerations</code> / <code>Scheduling</code> issues</li>
+</ul>
+<br>
+<p><strong>2. 문제 1: 노드에 taint가 있어 스케줄이 안되는 경우</strong></p>
+<p><code>drain</code>을 할 때 <code>--delete-local-data</code>나 <code>--ignore-daemonsets</code> 옵션 때문에 노드에 taint가 남는 경우가 있음.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> describe</span><span style="color:var(--astro-code-token-string)"> node</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">worker-nod</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span></span></code></pre>
+<p>이거에서 Taints: 항목이 <code>NoSchedule</code> 같은 걸로 돼 있으면, cilium-operator가 못 올라올 수 있다고 함.</p>
+<br>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> taint</span><span style="color:var(--astro-code-token-string)"> nodes</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">worker-nod</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)"> node-role.kubernetes.io/worker-</span></span></code></pre>
+<p>실제 <code>taint key</code>를 확인하고 맞게 제거해야 함.</p>
+<br>
+<p><strong>3. 문제 2: Cilium 자체 충돌 또는 리소스 부족</strong></p>
+<br>
+<p>Pending 상태지만 리소스가 부족해서 스케줄링이 안되는 경우도 있음.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> nodes</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> wide</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> top</span><span style="color:var(--astro-code-token-string)"> node</span></span></code></pre>
+<br>
+<p>해결: (강제 재배포하기)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> rollout</span><span style="color:var(--astro-code-token-string)"> restart</span><span style="color:var(--astro-code-token-string)"> daemonset</span><span style="color:var(--astro-code-token-string)"> cilium</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> rollout</span><span style="color:var(--astro-code-token-string)"> restart</span><span style="color:var(--astro-code-token-string)"> deployment</span><span style="color:var(--astro-code-token-string)"> cilium-operator</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span></span></code></pre>
+<br>
+<p>또는 완전 삭제 후 재설치 (cilium CLI 필요 시)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cilium</span><span style="color:var(--astro-code-token-string)"> uninstall</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cilium</span><span style="color:var(--astro-code-token-string)"> install</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-11T00:00:00.000Z">2023. 06. 11.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-06-11-ingress/">[k8s] Ingress 실습 &amp; helm으로 ingress-nginx-controller 설치하기</a></h3><p>helm, ingress</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-10T00:00:00.000Z">2023. 06. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-06-10-django-project/">[k8s] Django 기반 서비스 배포하기 (Feat: nfs / pv,pvc / configmap)</a></h3><p>실습</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-05-10T00:00:00.000Z">2023. 05. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-05-10-kubernetes-private-registry/">[k8s] containerd 환경에서 이미지 레지스트리에 배포된 프라이빗 이미지 사용하는 방법</a></h3><p>개요 최근 쿠버네티스 클러스터를 구축하면서 CRI(Container Runtime Interface)가 Docker 대신 containerd 기반으로 설정된 경우가 많아졌어요. 이러한 환경에서 Docker hub의 프라이빗 이미지를...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-04-24T00:00:00.000Z">2023. 04. 24.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-04-23-persistent-volume/">[k8s] 데이터 영속적으로 관리하는 방법 - Persistent Volume / Persistent Volume Claim</a></h3><p>개요 웹 서비스와 데이터베이스(DB)를 각각의 Pod로 운영하는 경우, 데이터의 영속성이 매우 중요하다는거 다들 아실텐데요! 만약 DB Pod가 종료되거나 재시작되면, Pod 내부 스토리지에 저장된 데이터가 함께 소실되기 때문에 이를...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[k8s] 쿠버네티스 클러스터 버전 업그레이드 방법 및 주의사항","description":"k8s 버전 정책 (Skew Policy) 쿠버네티스는 업스트림 마이너 버전을 평균 4개월에 한 번씩 Release 합니다. 그렇기에 새로운 마이너 버전이 Release 되는 시점이 바로 쿠버네티스 버전을 업그레이드하는 적절한 시기가 되는거죠. Release 목록은 다음 링크에서 확인할...","datePublished":"2025-03-20T00:00:00.000Z","dateModified":"2025-03-20T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2025-03-20-cluster-upgrade/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

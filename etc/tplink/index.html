@@ -1,0 +1,240 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[티피링크] TP-Link TL-SG1008P 리뷰! | Hyo Labs</title><meta name="description" content="도입 배경 기존 네트워크 환경의 병목 현상을 해소하고, 홈서버와 데스크탑 간의 고속 데이터 전송을 위해 새로운 기가비트 스위치인 TL-SG1008P 를 도입하였습니다! TL-SG1008P 여백없이 빈틈없는 구성이네요 ..ㅎㅎ 전원 케이블, 스위치 본체, 설명서 등등이 포함되어 있습니다...."><link rel="canonical" href="https://jaehyojjang.dev/etc/tplink/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[티피링크] TP-Link TL-SG1008P 리뷰! | Hyo Labs"><meta property="og:description" content="도입 배경 기존 네트워크 환경의 병목 현상을 해소하고, 홈서버와 데스크탑 간의 고속 데이터 전송을 위해 새로운 기가비트 스위치인 TL-SG1008P 를 도입하였습니다! TL-SG1008P 여백없이 빈틈없는 구성이네요 ..ㅎㅎ 전원 케이블, 스위치 본체, 설명서 등등이 포함되어 있습니다...."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/etc/tplink/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[티피링크] TP-Link TL-SG1008P 리뷰!</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2025-11-21T00:00:00.000Z">2025. 11. 21.</time></div><div><strong>분류</strong><a href="/sections/ETC/">ETC</a><span> / </span><a href="/categories/etc/">etc</a></div><div><strong>읽는 시간</strong><span>2분</span></div><div><strong>태그</strong><span><a href="/tags/TPLink/">#TPLink</a> <a href="/tags/TLSG1008P/">#TLSG1008P</a> <a href="/tags/PoE-스위치/">#PoE 스위치</a> <a href="/tags/Omada/">#Omada</a></span></div></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="도입-배경">도입 배경</h1>
+<p>기존 네트워크 환경의 병목 현상을 해소하고, 홈서버와 데스크탑 간의 고속 데이터 전송을 위해 새로운 기가비트 스위치인 <strong>TL-SG1008P`를 도입하였습니다!</strong><br>
+<img alt="image" loading="lazy" decoding="async" width="1280" height="808" src="/_astro/image2.Bm3GJCPI_Z1Vr81A.webp"></p>
+<br>
+<h1 id="tl-sg1008p">TL-SG1008P</h1>
+<p>여백없이 빈틈없는 구성이네요 ..ㅎㅎ<br>
+<img alt="image" loading="lazy" decoding="async" width="997" height="1280" src="/_astro/image1.DfCL1Yr-_Z22gdyy.webp"><br>
+전원 케이블, 스위치 본체, 설명서 등등이 포함되어 있습니다.</p>
+<br>
+<p>제품 후면을 한 번 살펴보겠습니다.</p>
+<p>기본적으로 8개의 기가비트 포트를 제공하고 있네요.
+<img alt="image" loading="lazy" decoding="async" width="1280" height="651" src="/_astro/image3.DWDZeHOS_rUO0e.webp"></p>
+<br>
+<p>PoE 스위치답게 PoE 포트를 식별할 수 있도록 되어있어요!</p>
+<br>
+<p>그리고 그 옆에는 전원을 꽂을 수 있는 포트가 있구요.</p>
+<br>
+<p>이번에는 전면을 한 번 살펴보겠습니다.<br>
+<img alt="image" loading="lazy" decoding="async" width="1280" height="720" src="/_astro/image4.C84_LVao_2exbb3.webp"></p>
+<br>
+<p>여기서 저는 조금 생소했던 기능이 있었는데요!</p>
+<p>바로 <code>Extend</code> 라는 기능이었어요.</p>
+<br>
+<p>검색해보니 <code>extend</code> 기능이 생각보다 엄청나더라구요.</p>
+<p>해당 기능을 <code>On</code>으로 전환 시,</p>
+<p>1~2번 포트에서만 일반 PoE 최대 거리인 100m를 넘어 최대 250m까지 연결할 수 있다고 합니다.</p>
+<br>
+<p>이런 경우에 거리가 먼 곳에 CCTV 등을 설치할 때에 매우 유용할 거 같다라는 생각이 바로 들었습니다 ..ㅎㅎ</p>
+<br>
+<h1 id="iperf3-대역폭-검증">iperf3 대역폭 검증</h1>
+<p>기가비트 스위치를 도입했으니까 확실히 네트워크 대역폭 성능이 좋아졌는지 테스트를 해봐야겠죠?</p>
+<p>테스트는 <code>iperf3</code> 명령으로 진행해보겠습니다.</p>
+<br>
+<p>테스트는 다음과 같이 진행될 예정입니다.</p>
+<ul>
+<li><code>TL-SG1008P</code> 스위치에 연결된 클라이언트간 대역폭 측정
+<ul>
+<li>Windows 11 &lt;-&gt; Linux (Rocky 9.3)</li>
+</ul>
+</li>
+</ul>
+<br>
+<p>Rocky 서버를 “수신 모드”로 두고, 데스크탑에서 “송신”하여 대역폭을 측정하겠습니다.</p>
+<br>
+<p>먼저, 리눅스 서버쪽에서 수신 모드로 설정하여 윈도우로부터의 연결을 기다리겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">iperf3</span><span style="color:var(--astro-code-token-string)"> -s</span></span></code></pre>
+<p><code>iperf3</code> 수신 모드 시 기본적으로 <code>5201</code> 포트에서 수신을 대기합니다.</p>
+<br>
+<p>이 부분은 <code>netstat</code>이나 <code>ss</code> 명령으로도 바로 확인이 가능합니다.</p>
+<br>
+<p>그 다음, 윈도우쪽에서 측정을 진행하겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># iperf3 -c [홈서버 내부 IP]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">iperf3</span><span style="color:var(--astro-code-token-string)"> -c</span><span style="color:var(--astro-code-token-constant)"> 192.168.219.110</span></span></code></pre>
+<br>
+<p>결과는 어떨까요?<br>
+<img alt="image" loading="lazy" decoding="async" width="715" height="386" src="/_astro/result.B9nysDKN_Z1axXhy.webp"></p>
+<br>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>측정값</th>
+<th>비고</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>전송 모드</td>
+<td>TCP</td>
+<td>윈도우(Client) → 홈서버(Server)</td>
+</tr>
+<tr>
+<td>평균 대역폭</td>
+<td>948 Mbits/sec</td>
+<td>기가비트 대역폭 포화 상태</td>
+</tr>
+<tr>
+<td>초당 전송량</td>
+<td>113 MBytes/sec</td>
+<td>1초에 113MB 파일 전송 가능!</td>
+</tr>
+<tr>
+<td>총 전송량</td>
+<td>1.10 GBytes</td>
+<td>10초 동안 1.1GB 데이터 전송!</td>
+</tr>
+<tr>
+<td>신호 안정성</td>
+<td>매우 우수</td>
+<td>10초간 속도 저하 없이 그래프가 일직선 유지!</td>
+</tr>
+</tbody>
+</table>
+<br>
+<p>제가 놀랐던 점은 <strong>속도의 일관성</strong> 입니다.</p>
+<p>테스트가 진행되는 10초 내내 속도가 출렁이지 않고 948Mbps를 유지하고 있죠?</p>
+<br>
+<p>이는 이번에 교체한 T<strong>L-SG1008P 스위치의 성능이 완벽</strong> 하다는 것을 증명하고 있습니다.</p>
+<br>
+<hr>
+<p><strong>이상으로 TP-Link TL-SG1008P PoE 스위치 리뷰를 마칩니다!</strong></p>
+</section></article><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[티피링크] TP-Link TL-SG1008P 리뷰!","description":"도입 배경 기존 네트워크 환경의 병목 현상을 해소하고, 홈서버와 데스크탑 간의 고속 데이터 전송을 위해 새로운 기가비트 스위치인 TL-SG1008P 를 도입하였습니다! TL-SG1008P 여백없이 빈틈없는 구성이네요 ..ㅎㅎ 전원 케이블, 스위치 본체, 설명서 등등이 포함되어 있습니다....","datePublished":"2025-11-21T00:00:00.000Z","dateModified":"2025-11-21T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/etc/tplink/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

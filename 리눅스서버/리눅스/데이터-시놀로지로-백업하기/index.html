@@ -1,0 +1,270 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Linux] 민감한 데이터 시놀로지 나스(Synology Nas)로 백업하기! | Hyo Labs</title><meta name="description" content="개요 데이터베이스를 운용 중이라면 백업은 정말 필수적이라고 할 수 있는데요. 오늘은 많은 분들이 사내 혹은 가정내에서 사용하고 계실 Synology NAS를 활용하여 도커 컨테이너의 DB 데이터를 안정적으로 백업하는 방법에 대해 기록해보려고 합니다! 백업 프로세스 백업은 크게 두 단계로..."><link rel="canonical" href="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%8B%9C%EB%86%80%EB%A1%9C%EC%A7%80%EB%A1%9C-%EB%B0%B1%EC%97%85%ED%95%98%EA%B8%B0/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Linux] 민감한 데이터 시놀로지 나스(Synology Nas)로 백업하기! | Hyo Labs"><meta property="og:description" content="개요 데이터베이스를 운용 중이라면 백업은 정말 필수적이라고 할 수 있는데요. 오늘은 많은 분들이 사내 혹은 가정내에서 사용하고 계실 Synology NAS를 활용하여 도커 컨테이너의 DB 데이터를 안정적으로 백업하는 방법에 대해 기록해보려고 합니다! 백업 프로세스 백업은 크게 두 단계로..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%8B%9C%EB%86%80%EB%A1%9C%EC%A7%80%EB%A1%9C-%EB%B0%B1%EC%97%85%ED%95%98%EA%B8%B0/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Linux] 민감한 데이터 시놀로지 나스(Synology Nas)로 백업하기!</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2024-11-11T00:00:00.000Z">2024. 11. 11.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/리눅스/">리눅스</a></div><div><strong>읽는 시간</strong><span>3분</span></div></div></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">3개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#2-1-smbcifs-공유-폴더-활용하기" data-depth="2">2-1. SMB/CIFS 공유 폴더 활용하기</a><a href="#2-2-nfs-공유-폴더-활용하기" data-depth="2">2-2. NFS 공유 폴더 활용하기</a><a href="#2-3-rsync--ssh-활용하기" data-depth="2">2-3. rsync + SSH 활용하기</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<p>데이터베이스를 운용 중이라면 백업은 정말 필수적이라고 할 수 있는데요.</p>
+<p>오늘은 많은 분들이 사내 혹은 가정내에서 사용하고 계실 Synology NAS를 활용하여</p>
+<p>도커 컨테이너의 DB 데이터를 안정적으로 백업하는 방법에 대해 기록해보려고 합니다!</p>
+<br>
+<h1 id="백업-프로세스">백업 프로세스</h1>
+<p>백업은 크게 두 단계로 이루어질 예정이에요.</p>
+<ul>
+<li><strong>1. DB 데이터 덤프</strong>: 도커 컨테이너 내부의 DB 데이터를 파일 형태로 추출 (덤프)</li>
+<li><strong>2. NAS로 전송</strong>: 생성된 덤프 파일을 리눅스 서버에서 NAS로 안전하게 전송</li>
+</ul>
+<br>
+<h1 id="1-db-데이터-덤프-파일-생성하기">1. DB 데이터 덤프 파일 생성하기</h1>
+<p>이 단계는 NAS 전송 방법과 관계없이 동일하게 필요해요.</p>
+<p><code>docker exec</code> 명령어를 사용하여 실행 중인 DB 컨테이너에 접속하고, 각 DB의 네이티브 덤프 도구를 사용하면 됩니다.<br>
+(만약 도커 환경이 아닌 DB 서버에서 진행하는 경우 도커 관련 명령어는 건너뛰고 덤프 부분만 참고하시면 됩니다.)</p>
+<br>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># PostgreSQL 예시 (서비스 이름: db, 사용자: user, DB 이름: myappdb)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> compose</span><span style="color:var(--astro-code-token-string)"> exec</span><span style="color:var(--astro-code-token-string)"> -T</span><span style="color:var(--astro-code-token-string)"> db</span><span style="color:var(--astro-code-token-string)"> pg_dump</span><span style="color:var(--astro-code-token-string)"> -U</span><span style="color:var(--astro-code-token-string)"> user</span><span style="color:var(--astro-code-token-string)"> myappdb</span><span style="color:var(--astro-code-token-keyword)"> &gt;</span><span style="color:var(--astro-code-token-string)"> /path/on/host/db_backup_</span><span style="color:var(--astro-code-foreground)">$(</span><span style="color:var(--astro-code-token-function)">date</span><span style="color:var(--astro-code-token-string)"> +%Y%m%d_%H%M%S</span><span style="color:var(--astro-code-foreground)">)</span><span style="color:var(--astro-code-token-string)">.sql</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># MySQL/MariaDB 예시 (서비스 이름: db, 사용자: user, 비밀번호: password, DB 이름: myappdb)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 주의: -p 뒤에 비밀번호 바로 붙이는 것은 보안상 좋지 않을 수 있습니다. .my.cnf 파일 등을 고려하세요.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> compose</span><span style="color:var(--astro-code-token-string)"> exec</span><span style="color:var(--astro-code-token-string)"> -T</span><span style="color:var(--astro-code-token-string)"> db</span><span style="color:var(--astro-code-token-string)"> mysqldump</span><span style="color:var(--astro-code-token-string)"> -u</span><span style="color:var(--astro-code-token-string)"> user</span><span style="color:var(--astro-code-token-string)"> -ppassword</span><span style="color:var(--astro-code-token-string)"> myappdb</span><span style="color:var(--astro-code-token-keyword)"> &gt;</span><span style="color:var(--astro-code-token-string)"> /path/on/host/db_backup_</span><span style="color:var(--astro-code-foreground)">$(</span><span style="color:var(--astro-code-token-function)">date</span><span style="color:var(--astro-code-token-string)"> +%Y%m%d_%H%M%S</span><span style="color:var(--astro-code-foreground)">)</span><span style="color:var(--astro-code-token-string)">.sql</span></span></code></pre>
+<p>위 명령어를 실행하면 리눅스 호스트 서버의 <code>/path/on/host/</code> 경로에 <code>.sql</code> 덤프 파일이 생성됩니다.</p>
+<p>이제 이 파일을 NAS로 옮기면 되겠죠?</p>
+<br>
+<h1 id="2-nas로-백업-파일-전송하기-3가지-방법">2. NAS로 백업 파일 전송하기 (3가지 방법)</h1>
+<h2 id="2-1-smbcifs-공유-폴더-활용하기">2-1. SMB/CIFS 공유 폴더 활용하기</h2>
+<p>윈도우 파일 공유처럼 NAS 폴더를 리눅스 서버에 연결(마운트)해서 사용하는 방식입니다.</p>
+<p>설정이 비교적 간편해요!</p>
+<br>
+<p><strong>1. NAS 설정 (DSM)</strong></p>
+<ul>
+<li>DSM 접속 -&gt; <code>제어판</code> -&gt; <code>파일 서비스</code> -&gt; <code>SMB</code> 활성화 확인하기</li>
+<li><code>제어판</code> -&gt; <code>공유 폴더</code> -&gt; <code>생성</code> 버튼 클릭 (예: <code>db_backups</code> 폴더 생성하기)</li>
+<li>생성한 폴더 선택 -&gt; <code>편집</code> -&gt; <code>권한</code> 탭 -&gt; 백업 전용 사용자 생성 및 <code>읽기/쓰기</code> 권한 부여!</li>
+</ul>
+<br>
+<p><strong>2. 리눅스 서버 설정</strong></p>
+<p>2-1. CIFS 유틸리티 설치:</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># Debian/Ubuntu</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt</span><span style="color:var(--astro-code-token-string)"> update</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> apt</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> cifs-utils</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># CentOS/RHEL</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> yum</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> cifs-utils</span></span></code></pre>
+<br>
+<p>2-2. 마운트 포인트 생성</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> mkdir</span><span style="color:var(--astro-code-token-string)"> /mnt/nas_backup</span></span></code></pre>
+<br>
+<p>2-3. NAS 공유 폴더 마운트 (테스트)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> mount</span><span style="color:var(--astro-code-token-string)"> -t</span><span style="color:var(--astro-code-token-string)"> cifs</span><span style="color:var(--astro-code-token-string)"> //</span><span style="color:var(--astro-code-token-keyword)">&lt;</span><span style="color:var(--astro-code-token-string)">NAS_I</span><span style="color:var(--astro-code-foreground)">P</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)">/django_backups</span><span style="color:var(--astro-code-token-string)"> /mnt/nas_backup</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> username=</span><span style="color:var(--astro-code-token-keyword)">&lt;</span><span style="color:var(--astro-code-token-string)">NAS_USE</span><span style="color:var(--astro-code-foreground)">R</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)">,password=</span><span style="color:var(--astro-code-token-keyword)">&lt;</span><span style="color:var(--astro-code-token-string)">NAS_PAS</span><span style="color:var(--astro-code-foreground)">S</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)">,uid=</span><span style="color:var(--astro-code-foreground)">$(</span><span style="color:var(--astro-code-token-function)">id</span><span style="color:var(--astro-code-token-string)"> -u</span><span style="color:var(--astro-code-foreground)">)</span><span style="color:var(--astro-code-token-string)">,gid=</span><span style="color:var(--astro-code-foreground)">$(</span><span style="color:var(--astro-code-token-function)">id</span><span style="color:var(--astro-code-token-string)"> -g</span><span style="color:var(--astro-code-foreground)">)</span></span></code></pre>
+<br>
+<p>2-4. 매번 마운트는 번거로우니 <code>/etc/fstab</code>에 등록하여 자동 마운트하고, 보안을 위해 <a href="https://wiki.samba.org/index.php/Mounting_samba_shares_from_a_unix_client#Mounting_using_credentials_file">자격 증명 파일</a>을 사용해보는걸 추천드려요!</p>
+<br>
+<p><strong>3. 파일 전송</strong></p>
+<p>이제 <code>/mnt/nas_backup</code> 디렉토리는 NAS 폴더와 같아요.</p>
+<p><code>cp</code> 명령어로 백업 파일을 복사하면 끝!</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cp</span><span style="color:var(--astro-code-token-string)"> /path/on/host/db_backup_*.sql</span><span style="color:var(--astro-code-token-string)"> /mnt/nas_backup/</span></span></code></pre>
+<br>
+<h2 id="2-2-nfs-공유-폴더-활용하기">2-2. NFS 공유 폴더 활용하기</h2>
+<p>리눅스/유닉스 환경에서 전통적으로 사용되는 파일 공유 방식이죠?</p>
+<br>
+<p><strong>1. NAS 설정 (DSM)</strong></p>
+<ul>
+<li>DSM 접속 &gt; <code>제어판</code> &gt; <code>파일 서비스</code> &gt; <code>NFS</code> &gt; <code>NFS 서비스 활성화</code> 체크</li>
+<li><code>제어판</code> &gt; <code>공유 폴더</code> &gt; 백업 폴더 선택 (<code>django_backups</code>) &gt; <code>편집</code> &gt; <code>NFS 권한</code> 탭</li>
+<li><code>생성</code> 클릭 &gt; 리눅스 서버 IP 주소 입력, <code>읽기/쓰기</code> 권한 부여, Squash 옵션 등 설정 (보안을 위해 IP를 정확히 지정하세요!)</li>
+</ul>
+<br>
+<p><strong>2. 리눅스 서버 설정</strong></p>
+<p>2-1. NFS 클라이언트 설치</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> nfs-common</span><span style="color:var(--astro-code-token-comment)"> # Debian</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> yum</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> nfs-utils</span><span style="color:var(--astro-code-token-comment)">  # rhel</span></span></code></pre>
+<br>
+<p>2-2. 마운트 포인트 생성</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> mkdir</span><span style="color:var(--astro-code-token-string)"> /mnt/nas_backup_nfs</span></span></code></pre>
+<br>
+<p>2-3. NFS 공유 마운트 (테스트)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> mount</span><span style="color:var(--astro-code-token-string)"> -t</span><span style="color:var(--astro-code-token-string)"> nfs</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">NAS_I</span><span style="color:var(--astro-code-foreground)">P</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)">:/volume1/django_backups</span><span style="color:var(--astro-code-token-string)"> /mnt/nas_backup_nfs</span></span></code></pre>
+<p><code>:/volume1/django_backups</code> 부분은 NAS의 NFS 권한 설정 화면 하단에 표시되는 ’파일 경로’를 정확히 입력해야 해요!</p>
+<br>
+<p><strong>3. 파일 전송</strong></p>
+<p>SMB와 동일하게 <code>cp</code> 명령어로 <code>/mnt/nas_backup_nfs</code> 경로에 복사하면 끝!</p>
+<br>
+<h2 id="2-3-rsync--ssh-활용하기">2-3. rsync + SSH 활용하기</h2>
+<p>파일 동기화에 특화된 rsync와 보안 채널 SSH를 이용하는 강력한 방법입니다. 마운트 없이 직접 파일을 전송하며, 변경된 부분만 효율적으로 전송합니다. 자동화 스크립트에 찰떡궁합!</p>
+<p><strong>1. NAS 설정 (DSM)</strong></p>
+<ul>
+<li>DSM 접속 &gt; 제어판 &gt; 터미널 및 SNMP &gt; 터미널 탭 &gt; SSH 서비스 활성화 체크</li>
+<li>백업용 NAS 사용자가 SSH 접속 및 대상 폴더 쓰기 권한이 있는지 확인합니다.</li>
+</ul>
+<br>
+<p><strong>2. 리눅스 서버 설정</strong></p>
+<p>rsync는 보통 기본 설치되어 있습니다.</p>
+<p>강력 추천: SSH 키를 생성하고 NAS에 공개 키를 등록하여 비밀번호 입력 없이 접속 가능하게 설정하세요!</p>
+<p>(<code>ssh-keygen</code> -&gt; <code>ssh-copy-id &lt;NAS_USER&gt;@&lt;NAS_IP&gt;</code>) 자동화의 핵심입니다!</p>
+<br>
+<p><strong>3. 파일 전송: rsync 명령어로 샤샥!</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">rsync</span><span style="color:var(--astro-code-token-string)"> -avz</span><span style="color:var(--astro-code-token-string)"> --delete</span><span style="color:var(--astro-code-token-string)"> /path/on/host/db_backup_*.sql</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">NAS_USE</span><span style="color:var(--astro-code-foreground)">R</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)">@</span><span style="color:var(--astro-code-token-keyword)">&lt;</span><span style="color:var(--astro-code-token-string)">NAS_I</span><span style="color:var(--astro-code-foreground)">P</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)">:/volume1/django_backups/</span></span></code></pre>
+<ul>
+<li><code>-a</code>: 아카이브 모드 (권한 등 유지)</li>
+<li><code>-v</code>: 진행 상황 보기</li>
+<li><code>-z</code>: 압축 전송</li>
+<li><code>--delete</code>: 원본에 없는 파일은 NAS에서도 삭제 (백업 폴더를 깔끔하게 유지!)</li>
+</ul>
+<p>(번외) SCP/SFTP: rsync가 부담스럽다면, SSH 기반의 간단한 파일 복사 도구인 scp나 sftp를 사용할 수도 있습니다.</p>
+<br>
+<h1 id="3-모든-것을-자동화-cron-작업">3. 모든 것을 자동화! (Cron 작업)</h1>
+<p>수동 백업은 … 음 .. 잊어버리기 쉽겠죠?</p>
+<p>리눅스의 <code>cron</code>을 사용하여 이 모든 과정을 자동화해봅시다!</p>
+<br>
+<p><strong>1. 백업 스크립트 작성 (<code>.sh</code> 파일)</strong></p>
+<ul>
+<li>1단계의 DB 덤프 명령어</li>
+<li>2단계에서 선택한 방법의 파일 전송 명령어 (마운트 방식이면 마운트 확인 로직 추가)</li>
+</ul>
+<br>
+<p><strong>2. <code>crontab -e</code> 명령어로 크론 작업 등록</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 매일 새벽 2시에 백업 스크립트 실행</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">0</span><span style="color:var(--astro-code-token-constant)"> 2</span><span style="color:var(--astro-code-token-string)"> *</span><span style="color:var(--astro-code-token-string)"> *</span><span style="color:var(--astro-code-token-string)"> *</span><span style="color:var(--astro-code-token-string)"> /path/to/your/backup_script.sh</span><span style="color:var(--astro-code-token-keyword)"> &gt;</span><span style="color:var(--astro-code-token-string)"> /var/log/db_backup.log</span><span style="color:var(--astro-code-token-keyword)"> 2&gt;&amp;1</span></span></code></pre>
+<p>로그 파일 경로 지정 및 오류 리다이렉션 (<code>&gt; ... 2&gt;&amp;1</code>)을 통해 실행 결과를 기록하는 것이 좋습니다.</p>
+<br>
+<br>
+<h1 id="추가-팁">추가 팁!</h1>
+<ul>
+<li><strong>NAS 백업 전용 사용자</strong>: 보안을 위해 NAS에 백업 용도로만 사용하는 계정을 만들고 최소 권한만 부여하세요.</li>
+<li><strong>권한 확인</strong>: 파일 전송 시 권한 문제가 발생하지 않도록 리눅스 서버와 NAS 양쪽의 폴더/파일 권한을 잘 확인하세요.</li>
+<li><strong>SSH 키 사용</strong>: rsync나 scp를 쓴다면 꼭 SSH 키 기반 인증을 사용하세요. 훨씬 안전하고 편리합니다.</li>
+<li><strong>복구 테스트는 필수!</strong> 백업만 쌓아두면 무용지물! 정기적으로 백업 파일로 실제 복구를 시도해보며 백업 시스템이 잘 작동하는지 검증해야 합니다.</li>
+<li><strong>3-2-1 백업 전략</strong>: NAS 백업은 훌륭하지만, 랜섬웨어나 물리적 재해에 대비해 NAS의 데이터를 클라우드 스토리지 등 다른 곳에 한 번 더 백업(오프사이트 백업)하는 것을 고려해보세요. (Synology Hyper Backup 같은 기능 활용!)</li>
+</ul>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-12-16T00:00:00.000Z">2025. 12. 16.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ubuntu에서-rocky로-마이그레이션/">[Linux] Ubuntu 24.04 -&gt; Rocky 10 마이그레이션</a></h3><p>개요 기존 홈서버에서 운영 중인 Ubuntu 24.04 서버의 모든 서비스( Docker , Gatsby , 데이터 등등)를 새로운 Rocky 서버로 누락 없이 이관하기 위한 과정을 기록해보려고 합니다. 사전 준비 작업 전에, 양쪽...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-11-10T00:00:00.000Z">2025. 11. 10.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/디스크-복구-이슈/">[Linux] 테스트 서버 디스크 장애 이슈</a></h3><p>개요 OS : Rocky 8.10 디스크 구성 /dev/sda : 메인 디스크 /dev/sdb : 백업 디스크 상황 평소에 서버 로그에 READ sda .... , swap 관련 메시지가 간간히 보였음. 어느 날 I/O 관련 로그가...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-19T00:00:00.000Z">2025. 10. 19.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/linux_gateway/">[Linux] 리눅스 서버를 게이트웨이로 만드는 방법 (iptables)</a></h3><p>개요 &quot;Main 서버는 외부 인터넷 접속이 가능한데, 이 서버에만 연결된 Sub 서버는 왜 인터넷이 안 될까?&quot; apt 업데이트나 curl 명령어가 동작하지 않는 &#39;오프라인 서버&#39;는 개발 및 운영에 큰 불편함을 줍니다. 이 문제를 해...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/iptables/">#iptables</a><a class="tag-link" href="/tags/게이트웨이/">#게이트웨이</a><a class="tag-link" href="/tags/gateway/">#gateway</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-15T00:00:00.000Z">2025. 10. 15.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ssh-keygen/">[Linux] SSH Keygen으로 원격 접속 키 생성하기</a></h3><p>SSH Key 인증? SSH Key 인증은 비대칭 암호화라는 방식을 사용합니다. 한 쌍의 키(Key Pair)를 생성하여 하나는 내가 가지고 있고(개인 키, Private Key), 하나는 서버에 등록(공개 키, Public Key)...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Linux] 민감한 데이터 시놀로지 나스(Synology Nas)로 백업하기!","description":"개요 데이터베이스를 운용 중이라면 백업은 정말 필수적이라고 할 수 있는데요. 오늘은 많은 분들이 사내 혹은 가정내에서 사용하고 계실 Synology NAS를 활용하여 도커 컨테이너의 DB 데이터를 안정적으로 백업하는 방법에 대해 기록해보려고 합니다! 백업 프로세스 백업은 크게 두 단계로...","datePublished":"2024-11-11T00:00:00.000Z","dateModified":"2024-11-11T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/%EB%8D%B0%EC%9D%B4%ED%84%B0-%EC%8B%9C%EB%86%80%EB%A1%9C%EC%A7%80%EB%A1%9C-%EB%B0%B1%EC%97%85%ED%95%98%EA%B8%B0/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

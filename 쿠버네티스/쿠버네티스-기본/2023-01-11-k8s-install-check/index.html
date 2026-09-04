@@ -1,0 +1,318 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[k8s] 쿠버네티스 설치 후 구간별 상태 점검하기 | Hyo Labs</title><meta name="description" content="쿠버네티스 설치 점검"><link rel="canonical" href="https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-01-11-k8s-install-check/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[k8s] 쿠버네티스 설치 후 구간별 상태 점검하기 | Hyo Labs"><meta property="og:description" content="쿠버네티스 설치 점검"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-01-11-k8s-install-check/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[k8s] 쿠버네티스 설치 후 구간별 상태 점검하기</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-01-11T00:00:00.000Z">2023. 01. 11.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/쿠버네티스/">쿠버네티스</a></div><div><strong>읽는 시간</strong><span>2분</span></div><div><strong>태그</strong><span><a href="/tags/쿠버네티스-설치/">#쿠버네티스 설치</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">2개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#️master--worker" data-depth="2">▪️master / worker</a><a href="#️-master" data-depth="2">▪️ master</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="️-구간별-상태확인">◾️ 구간별 상태확인</h1>
+<p>이전 게시글 : <a href="https://jaehyojjang.dev/vagrant/kubernetes-another-class-1/">[k8s] 쿠버네티스 무게감 있게 설치하기</a><br>
+쿠버네티스를 설치한 후 서버에 접속하여 구간 별로 이상이 없는지 확인해보는 작업을 해볼 것이다.</p>
+<br>
+<h2 id="️master--worker">▪️master / worker</h2>
+<ul>
+<li>[4] ~ [7]까지는 쿠버네티스 기본 설치이다. 해당 순번의 작업은 모든 node(master/worker)에 동일하게 적용됨.</li>
+<li>[8] ~ [9]까지는 master node에만 적용</li>
+</ul>
+<p><img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/bd680ea8-5afe-4749-bc89-6a1c374bd036" alt="image"></p>
+<p><strong>[4] Rocky Linux 기본설정</strong></p>
+<p>패키지 업데이트 진행</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> yum</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> update</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/18e24543-2668-4230-b9c1-3714477ecddd" alt="image"></p>
+<br>
+<p>타임존 설정 확인<br>
+(스크립트로 적용된 명령: <code>timedatectl set-timezone Asia/Seoul</code>)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> timedatectl</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/497e9c92-74c3-433c-8642-b7c0cd448b47" alt="image"></p>
+<br>
+<p><strong>[5] kubeadm 설치 전 사전작업</strong></p>
+<p>방화벽 해제 확인<br>
+(스크립트로 적용된 명령: <code>systemctl stop firewalld &amp;&amp; systemctl disable firewalld</code>)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> status</span><span style="color:var(--astro-code-token-string)"> firewalld</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/1e38640f-0f5a-4fc5-9023-81bb80cfb14d" alt="image"></p>
+<br>
+<p>스왑(swap) 비활성화 확인</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> free</span><span style="color:var(--astro-code-token-string)"> -m</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> cat</span><span style="color:var(--astro-code-token-string)"> /etc/fstab</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> 'swap'</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/8acdce22-a22c-42ce-8779-db1a82d3e1d8" alt="image"><br>
+Swap에 할당된 자원이 없어야 하고 swap 관련 내용이 잘 주석되었는지 확인</p>
+<br>
+<p><strong>[6] 컨테이너 런타임 설치</strong></p>
+<p><strong>[6-1] 컨테이너 런타임 설치 전 사전작업</strong></p>
+<p>iptables 세팅</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 설정 세팅 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> cat</span><span style="color:var(--astro-code-token-string)"> /etc/modules-load.d/k8s.conf</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> cat</span><span style="color:var(--astro-code-token-string)"> /etc/sysctl.d/k8s.conf</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 모듈 적재 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> lsmod</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> "overlay"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> lsmod</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> "br_netfilter"</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/ad3afadb-b832-438e-bc00-208537bcb46b" alt="image"><br>
+<a href="https://kubernetes.io/ko/docs/setup/production-environment/container-runtimes/#ipv4%EB%A5%BC-%ED%8F%AC%EC%9B%8C%EB%94%A9%ED%95%98%EC%97%AC-iptables%EA%B0%80-%EB%B8%8C%EB%A6%AC%EC%A7%80%EB%90%9C-%ED%8A%B8%EB%9E%98%ED%94%BD%EC%9D%84-%EB%B3%B4%EA%B2%8C-%ED%95%98%EA%B8%B0">Kubernetes Docs</a></p>
+<br>
+<p><strong>[6-2] 컨테이너 런타임 (containerd로 설치)</strong></p>
+<ul>
+<li><a href="https://kubernetes.io/ko/docs/setup/production-environment/container-runtimes/#containerd">Kubernetes Docs</a></li>
+<li><a href="https://github.com/containerd/containerd/blob/main/RELEASES.md#kubernetes-support">Containerd Release</a></li>
+</ul>
+<p><strong>[6-2-1] containerd 패키지 설치</strong></p>
+<ul>
+<li><a href="https://github.com/containerd/containerd/blob/main/docs/getting-started.md#option-2-from-apt-get-or-dnf">Containerd Docs</a></li>
+</ul>
+<br>
+<p><strong>[6-2-1-1] docker engine(containerd.io)만 설치</strong></p>
+<p>docker repo 설정 확인<br>
+(스크립트로 적용된 명령: <code>yum install -y yum utils, yum-config-manager --add-repo  https://download.docker.com/linux/centos/docker-ce.repo</code>)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> yum</span><span style="color:var(--astro-code-token-string)"> repolist</span><span style="color:var(--astro-code-token-string)"> enabled</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> 'docker'</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/3872bec1-4336-4ec0-9d36-9dfa98d8f0c4" alt="image"></p>
+<br>
+<p><strong>containerd 설치 확인</strong><br>
+(스크립트로 적용된 명령: <code>yum install -y containerd.io-1.6.21-3.1.el8</code>)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> status</span><span style="color:var(--astro-code-token-string)"> containerd</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string)"> -i</span><span style="color:var(--astro-code-token-string-expression)"> 'active'</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/bb5502c6-4061-4c9f-8b1c-6e609610d9e5" alt="image"></p>
+<br>
+<p><strong>설치 가능한 버전의 containerd.io 리스트 확인</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> yum</span><span style="color:var(--astro-code-token-string)"> list</span><span style="color:var(--astro-code-token-string)"> containerd.io</span><span style="color:var(--astro-code-token-string)"> --showduplicates</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sort</span><span style="color:var(--astro-code-token-string)"> -r</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> head</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-constant)"> 10</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/f6be2ff8-8ecc-4a77-aa65-d718a64dc0cb" alt="image"></p>
+<br>
+<p><strong>[6-3] 컨테이너 런타임 (CRI로 설치)</strong></p>
+<p>cri 활성화 확인<br>
+(스크립트로 적용된 명령: <code>sed -i 's/^disabled_plugins/#disabled_plugins/' /etc/containerd/config.toml</code>)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> cat</span><span style="color:var(--astro-code-token-string)"> /etc/containerd/config.toml</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> 'cri'</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/d3fe545a-2719-44a4-8fb4-75f09789ff35" alt="image"></p>
+<br>
+<p><strong>[7] kubeadm 설치</strong></p>
+<p>repo 설정 확인</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> yum</span><span style="color:var(--astro-code-token-string)"> repolist</span><span style="color:var(--astro-code-token-string)"> enabled</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> 'kuber'</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/8544a3ad-3f94-48c2-8466-b4198ee6b336" alt="image"></p>
+<br>
+<p>SELinux 설정 확인</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> cat</span><span style="color:var(--astro-code-token-string)"> /etc/selinux/config</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> sestatus</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/b6ee5deb-cda2-4624-9bd6-759373debff4" alt="image"></p>
+<br>
+<p>kubelet, kubeadm, kubectl 패키지 설치<br>
+(스크립트로 적용된 명령: <code>yum install -y kubelet-1.27.1-0.x86_64 kubeadm-1.27.1-0.x86_64 kubectl-1.27.1-0.x86_64 --disableexcludes=kubernetes</code>)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-string)"> version</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> version</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> status</span><span style="color:var(--astro-code-token-string)"> kubelet</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string)"> -i</span><span style="color:var(--astro-code-token-string-expression)"> 'active'</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/8bcc8aa1-2d3f-4db9-b02e-647f7974610f" alt="image"></p>
+<br>
+<p>설치 가능한 버전의 kubeadm 리스트 확인</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> yum</span><span style="color:var(--astro-code-token-string)"> list</span><span style="color:var(--astro-code-token-string)"> --showduplicates</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-string)"> --disableexcludes=kubernetes</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> head</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-constant)"> 10</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/c484b8da-167a-4925-9ade-8bd0e2610333" alt="image"></p>
+<br>
+<h2 id="️-master">▪️ master</h2>
+<p><strong>[8] kubeadm 클러스터 생성</strong></p>
+<ul>
+<li><a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/create-cluster-kubeadm/">Kubernetes Docs</a></li>
+</ul>
+<br>
+<p><strong>[8-1] 클러스터 초기화 (Pod Network 설정)</strong></p>
+<p>클러스터 상태 확인<br>
+(스크립트로 적용된 명령: <code>kubeadm init --pod-network-cidr=20.96.0.0/12 --apiserver-advertise-address 192.168.56.30</code>)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># master node 상태확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> node</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># pod network cidr 설정 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> cluster-info</span><span style="color:var(--astro-code-token-string)"> dump</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string)"> -m</span><span style="color:var(--astro-code-token-constant)"> 1</span><span style="color:var(--astro-code-token-string)"> cluster-cidr</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># apiserver advertise address 적용 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> cluster-info</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># kubernetes component pod 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> pods</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/750e3016-cc12-4c1b-a167-7c7c44d450b9" alt="image"></p>
+<br>
+<p><strong>[8-2] kubectl 사용 설정</strong></p>
+<p>인증서 설정 확인</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> cat</span><span style="color:var(--astro-code-token-string)"> ~/.kube/config</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/ecacd8bd-5fa7-4c07-950a-19cec2b1894a" alt="image"></p>
+<br>
+<p><strong>[8-3] CNI Plugin 설치 (calico)</strong></p>
+<p>calico pod 설치 및 pod network cidr 적용 확인</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># Calico Pod 상태 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> calico-system</span><span style="color:var(--astro-code-token-string)"> pod</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> calico-apiserver</span><span style="color:var(--astro-code-token-string)"> pod</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># Calico에 pod network cidr 적용 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> installations.operator.tigera.io</span><span style="color:var(--astro-code-token-string)"> default</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> yaml</span><span style="color:var(--astro-code-token-keyword)">  |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string)"> cidr</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/5ff4a46f-34cd-462b-af26-46f0d03360a3" alt="image"></p>
+<br>
+<p><strong>[8-4] Master에 Pod 생성할 수 있도록 설정</strong></p>
+<p>Master Node에 Taint 해제 확인<br>
+(스크립트로 적용된 명령: <code>kubectl taint nodes k8s-master node-role.kubernetes.io/control-plane-</code>)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> describe</span><span style="color:var(--astro-code-token-string)"> nodes</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> 'Taints'</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/173b6db9-d5bb-4371-978a-7c09207e5e9a" alt="image"></p>
+<br>
+<p><strong>[9] 쿠버네티스 편의 기능 설치</strong></p>
+<p><strong>[9-1] kubectl 자동완성 기능</strong></p>
+<p>kubectl 기능 설정 확인</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> cat</span><span style="color:var(--astro-code-token-string)"> ~/.bashrc</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/91fb1ec4-488b-4183-966b-759b290b8eea" alt="image"></p>
+<br>
+<p><strong>[9-2] Dashboard 설치</strong></p>
+<p>dashboard 설치 확인</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> pod</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kubernetes-dashboard</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/43c20c34-dd8d-4305-8a6e-82e66d542877" alt="image"></p>
+<br>
+<p><strong>[9-3] Metrics Server 설치</strong></p>
+<p>metrics server 설치 확인</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> pod</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> 'metrics'</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> top</span><span style="color:var(--astro-code-token-string)"> pod</span><span style="color:var(--astro-code-token-string)"> -A</span></span></code></pre>
+<p>▶ 실행 결과<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/ba6812ef-a97d-47a5-aad8-f82f308d41cf" alt="image"><br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/d550c900-b02e-42f9-8f45-2176e4662d2f" alt="image"></p>
+<h1 id="-ref">📕 Ref</h1>
+<p><a href="https://inf.run/QbwT">[인프런] 쿠버네티스 어나더 클래스 (지상편)</a></p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-01-10T00:00:00.000Z">2023. 01. 10.</time><span>지식 공유</span><span>6분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-01-10-install-k8s-on-ubuntu/">[k8s] Ubuntu 22.04 쿠버네티스 클러스터 구축하기</a></h3><p>개요 쿠버네티스를 주제로한 온라인 강의들의 대부분은 쿠버네티스를 설치할 때 Vagrant 를 사용하여 설치한다. 수업 환경이 수강생들마다 다르기 때문에 이를 통일해야 원활한 강의 진행이 되기 때문에 이해가 안되는 것은 아니다. 하지만...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스-설치/">#쿠버네티스 설치</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-03-20T00:00:00.000Z">2025. 03. 20.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2025-03-20-cluster-upgrade/">[k8s] 쿠버네티스 클러스터 버전 업그레이드 방법 및 주의사항</a></h3><p>k8s 버전 정책 (Skew Policy) 쿠버네티스는 업스트림 마이너 버전을 평균 4개월에 한 번씩 Release 합니다. 그렇기에 새로운 마이너 버전이 Release 되는 시점이 바로 쿠버네티스 버전을 업그레이드하는 적절한 시기가...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-11T00:00:00.000Z">2023. 06. 11.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-06-11-ingress/">[k8s] Ingress 실습 &amp; helm으로 ingress-nginx-controller 설치하기</a></h3><p>helm, ingress</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-10T00:00:00.000Z">2023. 06. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-06-10-django-project/">[k8s] Django 기반 서비스 배포하기 (Feat: nfs / pv,pvc / configmap)</a></h3><p>실습</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[k8s] 쿠버네티스 설치 후 구간별 상태 점검하기","description":"쿠버네티스 설치 점검","datePublished":"2023-01-11T00:00:00.000Z","dateModified":"2023-01-11T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-01-11-k8s-install-check/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

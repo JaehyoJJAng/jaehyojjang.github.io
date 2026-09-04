@@ -1,0 +1,313 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Ansible] Ansible 변수(Variable) 더 자세하게 알아보기 - 인벤토리부터 매직 변수까지 🧙‍♂️ | Hyo Labs</title><meta name="description" content="개요 오늘은 앤서블을 더욱 강력하고 유연하게 만들어주는 핵심 기능, 바로 변수(Variables) 에 대해 깊이 파고드는 시간을 갖겠습니다. 각기 다른 환경과 수많은 서버를 관리해야 할 때, 변수는 우리를 하드코딩의 늪에서 구해줄 동아줄과 같습니다. 이번 게시글에서는 앤서블의 다양한 변..."><link rel="canonical" href="https://jaehyojjang.dev/iac/ansible/variable-detail/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Ansible] Ansible 변수(Variable) 더 자세하게 알아보기 - 인벤토리부터 매직 변수까지 🧙‍♂️ | Hyo Labs"><meta property="og:description" content="개요 오늘은 앤서블을 더욱 강력하고 유연하게 만들어주는 핵심 기능, 바로 변수(Variables) 에 대해 깊이 파고드는 시간을 갖겠습니다. 각기 다른 환경과 수많은 서버를 관리해야 할 때, 변수는 우리를 하드코딩의 늪에서 구해줄 동아줄과 같습니다. 이번 게시글에서는 앤서블의 다양한 변..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/iac/ansible/variable-detail/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Ansible] Ansible 변수(Variable) 더 자세하게 알아보기 - 인벤토리부터 매직 변수까지 🧙‍♂️</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2025-05-25T00:00:00.000Z">2025. 05. 25.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/Ansible/">Ansible</a></div><div><strong>읽는 시간</strong><span>3분</span></div></div></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">1개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#-더-깔끔하게-group_vars와-host_vars-활용하기" data-depth="2">✨ 더 깔끔하게! group_vars와 host_vars 활용하기</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<p>오늘은 앤서블을 더욱 강력하고 유연하게 만들어주는 핵심 기능,</p>
+<p>바로 **변수(Variables)**에 대해 깊이 파고드는 시간을 갖겠습니다.</p>
+<br>
+<p>각기 다른 환경과 수많은 서버를 관리해야 할 때, 변수는 우리를 하드코딩의 늪에서 구해줄 동아줄과 같습니다.</p>
+<br>
+<p>이번 게시글에서는 앤서블의 다양한 변수를 하나씩 살펴보고, 어떤 상황에서 어떤 변수를 사용해야 하는지 시나리오별 예제와 함께 실습해보겠습니다.</p>
+<br>
+<h1 id="1-인벤토리-변수-inventory-variable">1. 인벤토리 변수 (Inventory Variable)</h1>
+<p>인벤토리 변수는 관리 대상 호스트(서버)의 고유한 정보를 정의할 때 사용됩니다.</p>
+<p>가장 기본적인 방법은 인벤토리 파일에 직접 작성하는 것입니다.</p>
+<br>
+<p>아래와 같은 인벤토리 파일(<code>inventory.ini</code>)이 있다고 가정해볼게요.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="ini"><code><span class="line"><span style="color:var(--astro-code-foreground)">[webservers]</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">web1.example.com </span><span style="color:var(--astro-code-token-keyword)">http_port=</span><span style="color:var(--astro-code-foreground)">80</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">web2.example.com </span><span style="color:var(--astro-code-token-keyword)">http_port=</span><span style="color:var(--astro-code-foreground)">8080</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">[webservers:vars]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">nginx_version</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-foreground)"> 1.20.1</span></span></code></pre>
+<br>
+<p><code>web1.example.com</code> 또는 <code>web2.example.com</code>처럼 나열된 호스트와 동일한 라인에 선언한 변수가 바로 <strong>인벤토리 호스트 변수</strong> 입니다.</p>
+<br>
+<p>그리고 <code>webservers</code> 그룹 아래에 위치한 <code>nginx_version</code>는 <strong>인벤토리 그룹 변수</strong> 라고 하죠.</p>
+<br>
+<p>위의 인벤토리를 바탕으로 플레이북을 실행했을 때 <code>http_port</code>를 확인하면 <code>web1</code>에서는 <code>80</code>, <code>web2</code>에서는 <code>8080</code>이 될 것입니다.</p>
+<br>
+<p>그리고 두 호스트 모두 <code>nginx_version</code> 변수 값을 확인하면 <code>1.20.1</code>이 출력될 겁니다.  <img alt="image" loading="lazy" decoding="async" width="835" height="208" src="/_astro/ansible_variable_test1.DDRpKJZP_ZVKCzF.webp"></p>
+<br>
+<p>하지만 <strong>앤서블의 플레이북 작성 권고 사항 중에는 Inventory 및 Playbook 등은 최대한 깔끔하고 간결하게 만드는 것을 권장하고 있습니다.</strong></p>
+<p>따라서 인벤토리 변수를 선언할 때에는 인벤토리 파일에 직접 작성하는 것이 아닌,</p>
+<p>다음 챕터에서 배울 <code>group_vars</code>와 <code>host_vars</code>를 활용하여 디렉토리로 구분지어야 합니다.</p>
+<br>
+<h2 id="-더-깔끔하게-group_vars와-host_vars-활용하기">✨ 더 깔끔하게! group_vars와 host_vars 활용하기</h2>
+<p>이 방법은 변수를 인벤토리에서 완전히 분리하여 별도의 파일로 관리하는 방식입니다.</p>
+<br>
+<ul>
+<li><code>group_vars</code>: 인벤토리 그룹별로 변수 파일을 만들어 관리하는 디렉토리입니다.</li>
+<li><code>host_vars</code>: 특정 호스트만을 위한 변수 파일을 만들어 관리하는 디렉토리입니다.</li>
+</ul>
+<br>
+<p>앤서블은 플레이북을 실행할 때,</p>
+<p><strong>인벤토리 파일과 동일한 경로에 있는 <code>group_vars</code>와 <code>host_vars</code> 디렉토리를 자동으로 인식하고 해당 파일들을 읽어 변수를 적용합니다.</strong></p>
+<br>
+<p><strong>디렉토리 구조 예시</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">/my_ansible_project</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├──</span><span style="color:var(--astro-code-token-string)"> ansible.cfg</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├──</span><span style="color:var(--astro-code-token-string)"> inventory.ini</span><span style="color:var(--astro-code-token-comment)">      # &lt;- 여기엔 서버 목록만 깔끔하게!</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├──</span><span style="color:var(--astro-code-token-string)"> my_playbook.yml</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├──</span><span style="color:var(--astro-code-token-string)"> group_vars/</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">│</span><span style="color:var(--astro-code-token-string)">   ├──</span><span style="color:var(--astro-code-token-string)"> webservers.yml</span><span style="color:var(--astro-code-token-comment)">   # &lt;- webservers 그룹을 위한 변수</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">│</span><span style="color:var(--astro-code-token-string)">   └──</span><span style="color:var(--astro-code-token-string)"> databases.yml</span><span style="color:var(--astro-code-token-comment)">  # &lt;- databases 그룹을 위한 변수</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">└──</span><span style="color:var(--astro-code-token-string)"> host_vars/</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    └──</span><span style="color:var(--astro-code-token-string)"> web1.yml</span><span style="color:var(--astro-code-token-comment)"> # &lt;- web1 호스트만을 위한 변수</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    └──</span><span style="color:var(--astro-code-token-string)"> db1.yml</span><span style="color:var(--astro-code-token-comment)"> # &lt;- db1 호스트만을 위한 변수</span></span></code></pre>
+<br>
+<p>이렇게 구분하면 인벤토리 파일은 다음처럼 아주 간략해질겁니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="ini"><code><span class="line"><span style="color:var(--astro-code-foreground)">[webservers]</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">web1</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">web2</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">[databases]</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">db1</span></span></code></pre>
+<br>
+<p><strong>그룹 변수 파일에는 다음처럼 그룹 전체에 적용할 변수를 선언하면 됩니다.</strong></p>
+<p><code>group_vars/webservers.yml</code></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 이 파일의 변수들은 webservers 그룹 전체에 적용됩니다.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">http_port</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 80</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">nginx_version</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 1.20.1</span></span></code></pre>
+<br>
+<p><strong>호스트 변수 파일에는 다음처럼 호스트에 적용할 변수를 선언하면 됩니다.</strong></p>
+<p><code>host_vars/web1.yml</code></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 이 파일의 변수는 web1.example.com에만 적용되며,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># group_vars의 변수보다 우선순위가 높습니다.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 따라서 web1은 80이 아닌 8080 포트를 사용하게 됩니다.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">http_port</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 8080</span></span></code></pre>
+<br>
+<h1 id="2-연결-변수-connection-variable">2. 연결 변수 (Connection Variable)</h1>
+<p>연결 변수는 앤서블이 원격 호스트에 접속하는 방식을 제어하는 변수입니다.</p>
+<p>연결 변수의 가장 대표적인 변수는 <code>ansible_host</code>와 <code>ansible_user</code> 입니다.</p>
+<br>
+<ul>
+<li><code>ansible_host</code>: 연결하려는 호스트의 IP 주소 또는 통신 가능한 주소</li>
+<li><code>ansible_user</code>: 연결하려는 호스트의 사용자 이름</li>
+</ul>
+<br>
+<p>연결 변수를 가장 일반적으로 선언하는 위치는 아래와 같습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="ini"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># inventory.ini</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">[webservers]</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">web1  </span><span style="color:var(--astro-code-token-keyword)">ansible_host=</span><span style="color:var(--astro-code-foreground)">192.168.219.10</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">web2  </span><span style="color:var(--astro-code-token-keyword)">ansible_host=</span><span style="color:var(--astro-code-foreground)">192.168.219.11</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">[webservers:vars]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">ansible_user=</span><span style="color:var(--astro-code-foreground)">web</span></span></code></pre>
+<p>위와 같이 인벤토리 파일을 작성하면 <code>web1</code> 작업 수행 시 <code>192.168.219.10</code>에 접속을 시도하며, 이때 사용자는 <code>web</code>으로 접속을 시도합니다.</p>
+<p>즉, <code>ssh web@192.168.219.10</code>과 같은거겠죠?</p>
+<br>
+<h1 id="3-팩트-변수-fact-variable">3. 팩트 변수 (Fact Variable)</h1>
+<p>플레이북 작성 시 가장 많이 사용하고 또 알아야 하는 변수는 단연 팩트가 아닐까 생각합니다.</p>
+<br>
+<p>팩트 변수는 시스템의 정보를 가지고 있는 변수로, <code>ansible_facts</code>라는 변수로서 이미 선언이 되어있습니다.</p>
+<p>그리고 플레이북 실행 시 <code>Gathring Facts</code> 단계에서 시스템 정보를 수집하며 메모리에 저장하죠.</p>
+<br>
+<p>우리가 직접 정의하는 변수가 아니지만, 플레이북에서 아주 유용하게 사용됩니다.</p>
+<br>
+<ul>
+<li><code>ansble_facts</code>: <code>ansible_distribution</code> (OS), <code>ansible_default_ipv4.address</code> (IP주소), <code>ansible_memtotal_mb</code> (메모리) 등 시스템의 거의 모든 정보를 담고 있습니다.</li>
+</ul>
+<br>
+<p>출력 값은 다음과 같은 형식으로 출력됩니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">PLAY</span><span style="color:var(--astro-code-foreground)"> [inventory </span><span style="color:var(--astro-code-token-string)">variable</span><span style="color:var(--astro-code-token-string)"> print]</span><span style="color:var(--astro-code-token-string)"> ********************************************************************************************************************************************************************************************************************************************</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">TASK</span><span style="color:var(--astro-code-foreground)"> [Gathering </span><span style="color:var(--astro-code-token-string)">Facts]</span><span style="color:var(--astro-code-token-string)"> *****************************************************************************************************************************************************************************************************************************************************</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ok:</span><span style="color:var(--astro-code-foreground)"> [web1]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">TASK</span><span style="color:var(--astro-code-foreground)"> [Gathring </span><span style="color:var(--astro-code-token-string)">Facts</span><span style="color:var(--astro-code-token-string)"> 출력</span><span style="color:var(--astro-code-token-string)"> 확인하기]</span><span style="color:var(--astro-code-token-string)"> ****************************************************************************************************************************************************************************************************************************************</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ok:</span><span style="color:var(--astro-code-foreground)"> [web1] =</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-foreground)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    "msg"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "all_ipv4_addresses"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-foreground)"> [</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "192.168.219.121"</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        ],</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "all_ipv6_addresses"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-foreground)"> [</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "fe80::be24:11ff:fe44:30a5"</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        ],</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "ansible_local"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string)"> {},</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # .... 생략 .....</span></span></code></pre>
+<br>
+<p>또한 출력된 값은 파이썬의 사전형(<code>Dict</code>) 데이터처럼 되어 있어 계층 접근이 가능합니다.</p>
+<br>
+<p>즉 <code>192.168.219.121</code> 값을 가져오려면 이렇게 가져올 수가 있다는거죠.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">---</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">-</span><span style="color:var(--astro-code-token-string)"> name:</span><span style="color:var(--astro-code-token-string)"> inventory</span><span style="color:var(--astro-code-token-string)"> variable</span><span style="color:var(--astro-code-token-string)"> print</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">  hosts:</span><span style="color:var(--astro-code-token-string)"> webservers</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">  gather_facts:</span><span style="color:var(--astro-code-token-constant)"> true</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">  tasks:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    -</span><span style="color:var(--astro-code-token-string)"> name:</span><span style="color:var(--astro-code-token-string)"> Gathring</span><span style="color:var(--astro-code-token-string)"> Facts</span><span style="color:var(--astro-code-token-string)"> 출력</span><span style="color:var(--astro-code-token-string)"> 확인하기</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">      ansible.builtin.debug:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        # 이런 식으로!</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        msg:</span><span style="color:var(--astro-code-token-string-expression)"> "{{ ansible_facts['all_ipv4_addresses'] }}"</span><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        # 아니면 이런식으로!</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        msg:</span><span style="color:var(--astro-code-token-string-expression)"> "{{ ansible_all_ipv4_addresses }}"</span><span style="color:var(--astro-code-foreground)"> </span></span></code></pre>
+<br>
+<h1 id="4-매직-변수-magic-variable">4. 매직 변수 (Magic Variable)</h1>
+<p>매직 변수는 자동화 작업에 필요한 정보를 담고 있는 변수이며, 사용자가 정의할 수 없는 변수입니다.</p>
+<br>
+<p>사용 가능한 매직 변수의 수 또한 상당히 많은데요!</p>
+<p>그 중 <code>inventory_hostname</code>, <code>groups</code>, <code>group_names</code>, <code>hostvars</code> 정도가 가장 많이 사용됩니다.</p>
+<br>
+<ul>
+<li><code>hostvars</code>: 인벤토리 파일에 나열된 호스트가 사용할 수 있는 모든 변수를 저장한 변수</li>
+<li><code>group_names</code>: 플레이가 실행 중인 호스트의 그룹들을 리스트로 저장한 변수</li>
+<li><code>groups</code>: 인벤토리 파일에 등록된 그룹 명과 멤버쉽을 사전형 데이터로 저장한 변수</li>
+<li><code>inventory_hostname</code>: 플레이가 실행 중인 호스트의 인벤토리 파일에서의 이름</li>
+</ul>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-foreground)">- </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Show Magic Variables</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  hosts</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> webservers</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  tasks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Display magic variables</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      debug</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        msg</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)"> |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          현재 호스트: {{ inventory_hostname }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          이 호스트가 속한 그룹: {{ group_names }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          db1의 IP 주소: {{ hostvars['db1']['ansible_default_ipv4']['address'] }}</span></span></code></pre>
+<br>
+<h1 id="마무리">마무리</h1>
+<p>앤서블 변수 관리의 핵심은 <strong>분리</strong> 입니다!</p>
+<ul>
+<li>인벤토리: 서버 목록만 관리 (<code>inventory.ini</code>)</li>
+<li>공통/그룹 변수: 그룹별 설정 관리 (<code>group_vars/</code>)</li>
+<li>개별/예외 변수: 특정 서버의 예외 설정 관리 (<code>host_vars/</code>)</li>
+<li>플레이북: 실제 작업 흐름 정의 (<code>playbook.yml</code>)</li>
+</ul>
+<p>이렇게 역할을 명확히 분리하여 사용해보세요!</p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-05-21T00:00:00.000Z">2025. 05. 21.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/kubespray/">[Ansible] 앤서블 기반 Kubespray로 쿠버네티스 정말 간단하게 설치하기!</a></h3><p>개요 이전에 저는 앤서블로 쿠버네티스를 설치하는 방법에 대해서 기록하였습니다. 이번 게시글에서는 Kubespray 라는 앤서블 기반의 프로젝트를 활용하여 정말! 간편하게 쿠버네티스를 설치하는 방법에 대해서 기록해보려고 합니다. Kub...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-05-20T00:00:00.000Z">2025. 05. 20.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/k8s-설치/">[Ansible] Ansible로 쿠버네티스(k8s) 클러스터 완전 자동 구축하기 (A-Z)</a></h3><p>개요 쿠버네티스 클러스터 설치를 Ansible을 사용하여 완전 자동으로 구축하는 방법에 대해서 기록해보려고 합니다. 수동으로 한 단계씩 설치하다보면 실수도 잦고, 여러 노드에 동일한 작업을 반복하는 게 여간 번거로운 일이 아니죠. �...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-05-25T00:00:00.000Z">2024. 05. 25.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/ansible-권한-오류/">[Ansible] Ansible, 왜 엉뚱한 계정으로 접속을 시도할까요?</a></h3><p>앤서블! 왜 로그인된 계정으로 접속을 시도할까요? Ansible을 설치하고, 설레는 마음으로 관리 서버들과의 연결을 확인하기 위해 첫 명령어를 날려봅니다! 그런데 우리를 반겨주는 것은 초록색 SUCCESS 가 아닌, 빨간색 UNREA...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-05-21T00:00:00.000Z">2024. 05. 21.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/ansible-class-2/">[Ansible] 앤서블 초보 탈출! 2단계: 변수, 조건, 반복문으로 레벨업하기!</a></h3><p>개요 안녕하세요! 앤서블 1단계 수업을 무사히 마치고 돌아오신 것을 환영합니다. 🥳 지난 시간에는 nginx를 설치하는 간단한 플레이북을 작성하고 실제로 테스트까지 진행하였습니다. 하지만 실제 업무는 그렇게 단순하지 않겠죠? 서버마...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Ansible] Ansible 변수(Variable) 더 자세하게 알아보기 - 인벤토리부터 매직 변수까지 🧙‍♂️","description":"개요 오늘은 앤서블을 더욱 강력하고 유연하게 만들어주는 핵심 기능, 바로 변수(Variables) 에 대해 깊이 파고드는 시간을 갖겠습니다. 각기 다른 환경과 수많은 서버를 관리해야 할 때, 변수는 우리를 하드코딩의 늪에서 구해줄 동아줄과 같습니다. 이번 게시글에서는 앤서블의 다양한 변...","datePublished":"2025-05-25T00:00:00.000Z","dateModified":"2025-05-25T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/iac/ansible/variable-detail/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

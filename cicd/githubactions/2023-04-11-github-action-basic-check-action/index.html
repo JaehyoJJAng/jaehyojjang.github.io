@@ -1,0 +1,234 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Github-Actions] Github Actions의 체크아웃 액션 | Hyo Labs</title><meta name="description" content="Github Actions #3"><link rel="canonical" href="https://jaehyojjang.dev/cicd/githubactions/2023-04-11-github-action-basic-check-action/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Github-Actions] Github Actions의 체크아웃 액션 | Hyo Labs"><meta property="og:description" content="Github Actions #3"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/cicd/githubactions/2023-04-11-github-action-basic-check-action/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Github-Actions] Github Actions의 체크아웃 액션</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-04-12T00:00:00.000Z">2023. 04. 12.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/Github-Actions/">Github Actions</a></div><div><strong>읽는 시간</strong><span>2분</span></div><div><strong>태그</strong><span><a href="/tags/GitHub-Actions/">#GitHub Actions</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="github-action-">Github Action ?</h1>
+<ul>
+<li>CI(Continuous Integration) 또는 CD(Continuous Deployment)와 같은 자동화를 위해서 사용됨</li>
+<li>빈번하게 필요한 반복 단계를 재사용하기 용이하도록 Github Actions에서 제공되는 일종의 작업 공유 매커니즘</li>
+</ul>
+<hr>
+<h1 id="git-checkout-">Git Checkout ?</h1>
+<ul>
+<li>코드 저장소(repository) 에서 특정 브랜치로 전환하는 작업을 뜻한다.</li>
+<li>위 작업을 위해서는 원격 저장소에 올려둔 프로젝트를 로컬 컴퓨터로 내려받는 작업이 반드시 선행 되어야 한다.</li>
+</ul>
+<hr>
+<h1 id="checkout-action">Checkout Action</h1>
+<p>Git의 체크아웃을 Github Actions 입장에서 바라보면 Github의 코드 저장소에 올려둔 코드를 CI 서버로 내려받은 후 특정 브랜치로 전환하는 행위라고 볼 수 있다.</p>
+<p>이렇게 자주 필요한 체크아웃 작업 단계를 모든 워크플로우에서 매번 쉘 스크립트로 작성하려면 헷갈리기도 하고 번거롭기도 할 것이다.</p>
+<p>그리고 제일 중요한 인증같은 보안적인 절차 또한 CI 서버와 코드 저장소간 신경 써줘야한다.</p>
+<p>그래서 위와 같은 복잡한 과정을 간편하게 해줄수 있도록 Github에서 체크아웃에 필요한 일련의 과정을 묶어 액션으로 제공하고 있다.</p>
+<p>Github Actions의 Checkout 액션을 사용하면 매우 간편하게 코드 저장소로부터 CI 서버로 코드를 내려받도록 워크플로우 구성이 가능하다</p>
+<hr>
+<h1 id="실습-워크플로우-생성">실습 워크플로우 생성</h1>
+<p><code>.github/workflows/</code> 라는 폴더를 만들고 그 안에 checkout.yml 이라는 이름의 YAML 파일을 하나 생성하여 실습을 진행해보자</p>
+<p><strong>폴더 및 파일 생성</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-string)"> -p</span><span style="color:var(--astro-code-token-string)"> .github/workflows</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">touch</span><span style="color:var(--astro-code-token-string)"> .github/workflows/checkout.yml</span><span style="color:var(--astro-code-foreground)"> </span></span></code></pre>
+<br>
+<p><code>checkout.yml</code> 파일에 아래와 같은 코드를 복사해 붙여넣고 실습 진행해보자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Test Workflow</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-foreground)"> [</span><span style="color:var(--astro-code-token-string)">push</span><span style="color:var(--astro-code-foreground)">]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">jobs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  practice-checkout</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    runs-on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ubuntu-latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 디렉토리 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ls -alh</span><span style="color:var(--astro-code-foreground)">      </span></span></code></pre>
+<p>위 파일 저장 후 Github의 코드 저장소로 push 후 <code>Actions</code> 탭에 들어가면</p>
+<p>아래와 같은 워크플로우 실행 로그를 확인할 수 있다!</p>
+<p><img src="https://user-images.githubusercontent.com/91415701/231177895-15e0da41-8283-4a71-8db3-851c79ffeb73.png" alt="image"></p>
+<p>아직 Github의 저장소로부터 CI 서버로 코드를 한 번도 내려받은 적이 없기 때문에 <code>ls -alh</code> 명령어의 실행결과가 비어있는 디렉토리로 출력되는 것은 어찌보면 당연하다.</p>
+<hr>
+<h1 id="체크아웃-액션-사용">체크아웃 액션 사용</h1>
+<p>워크플로우 YAML 파일에서는 <code>steps</code> 키 하위의 <code>uses</code> 키에 사용하고자 하는 액션의 위치를</p>
+<p>다음과 같이 명시한다</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-foreground)"> {</span><span style="color:var(--astro-code-token-string)">소유자</span><span style="color:var(--astro-code-foreground)">}</span><span style="color:var(--astro-code-token-string-expression)">/{저장소명}@{참조자}</span></span></code></pre>
+<br>
+<p>예를 들면 아래와 같다</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> actions/checkout@v2</span></span></code></pre>
+<br>
+<p>따라서 실습 워크플로우에 체크아웃 액션을 추가하려면 다음과 같이 <code>checkout.yml</code> 을 수정해주자</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Test Workflow</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-foreground)"> [</span><span style="color:var(--astro-code-token-string)">push</span><span style="color:var(--astro-code-foreground)">]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">jobs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  practice-checkout</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    runs-on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ubuntu-latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> actions/checkout@v2</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 디렉토리 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ls -alh</span></span></code></pre>
+<p>이제 또 다시 위 파일 저장 후 Github의 코드 저장소로 push 하고  <code>Actions</code> 탭에 들어가면</p>
+<p>체크아웃 액션 관련 부분이 추가 되어 있는 것을 확인할 수 있었다!</p>
+<p><img src="https://user-images.githubusercontent.com/91415701/231179618-b6ee0dfc-f6fb-4aff-87cb-f62c72426bbb.png" alt="image"></p>
+<p><code>RUN actions/checkout@v2</code> 항목을 열어 확인해보면 CI 서버에서 어떻게 저장소로부터 코드를 내려받는지 대강 알 수가 있다</p>
+<p>각 항목씩을 열어서 확인하다보면 다음과 같은 친숙한 git 명령어들이 확인된다.</p>
+<ul>
+<li><code>git init</code> : 명령어를 통해 작업 디렉토리를 로컬 저장소로 만듬</li>
+<li><code>git config</code>: 명령어를 통해 각종 인증 관련 정보를 설정</li>
+<li><code>git fetch</code> : 명령어를 통해 원격 저장소로 부터 코드를 받아옴</li>
+<li><code>git checkout</code> : 명령어를 통해 주(main) 브랜치로 전환</li>
+<li><code>git log</code> : 명령어로 마지막 커밋(commit)의 해시값을 확인</li>
+</ul>
+<hr>
+<h1 id="다른-경로에-코드-내려받기">다른 경로에 코드 내려받기</h1>
+<p>CI 서버의 최상위 작업 디렉토리 대신 그 하위에 있는 어떤 다른 폴더로 코드를 내려받고 싶은경우</p>
+<p>체크아웃 액션의 <code>path</code> 옵션을 사용해보자!</p>
+<p>워크플로우 YAML 파일에서 어떤 액션에 입력 파라미터를 넘길 때는 <code>with</code> 키를 사용하는데</p>
+<p>이 때 파라미터의 이름과 값의 맴핑을 지정해주면 된다</p>
+<p><code>checkout.yml</code> 파일을 아래와 같이 수정해보자</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Test Workflow</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-foreground)"> [</span><span style="color:var(--astro-code-token-string)">push</span><span style="color:var(--astro-code-foreground)">]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">jobs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  practice-checkout</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    runs-on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ubuntu-latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> actions/checkout@v2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        with</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          path</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> other-coding-story</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 현재 디렉토리 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ls -alh</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> other-coding-story 디렉토리 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ls -alh ./other-coding-story</span></span></code></pre>
+<p>위 파일 push 하고 Actions 탭에서 워크플로우 실행 로그를 확인해보면 <code>other-coding-story</code> 라는 폴더가 생겼고,</p>
+<p>해당 폴더 안에 저장소로 부터 내려받은 코드가 위차할 것이라고 기대할 수 있겠다.</p>
+<p>진짜 그런지 확인해보자</p>
+<p><img src="https://user-images.githubusercontent.com/91415701/231182577-6de08bf8-9485-485f-879e-db5143138444.png" alt="image"></p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-03T00:00:00.000Z">2023. 06. 03.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-03-cicd-usage-3/">[Github Actions] 컨테이너 환경의 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (3)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-02T00:00:00.000Z">2023. 06. 02.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-02-cicd-usage-2/">[Github Actions] 일반 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (2)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-01T00:00:00.000Z">2023. 06. 01.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-01-cicd-usage-1/">[Github Actions] 개인 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (1)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-05-11T00:00:00.000Z">2023. 05. 11.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-05-11-clound-type-deployment/">[Github Actions] Github Actions + 클라우드 타입(Cloud Type)으로 애플리케이션 배포하기</a></h3><p>Github Actions #12</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Github-Actions] Github Actions의 체크아웃 액션","description":"Github Actions #3","datePublished":"2023-04-12T00:00:00.000Z","dateModified":"2023-04-12T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/cicd/githubactions/2023-04-11-github-action-basic-check-action/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

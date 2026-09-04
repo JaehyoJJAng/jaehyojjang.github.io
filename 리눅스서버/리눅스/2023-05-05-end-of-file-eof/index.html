@@ -1,0 +1,238 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Linux] Here Document, Here Strings, EOF | Hyo Labs</title><meta name="description" content="◾️ Here Document here document 는 특정 command의 표준 입력으로 리다이렉트 되어지는 text block을 의미하며 주로 셸 스크립트에서 사용된다. ▪️ 문법 위와 같이 사용하며, 이는 커맨드라인 상에서 command < file 을 입력하는 것과 동일하다...."><link rel="canonical" href="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/2023-05-05-end-of-file-eof/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Linux] Here Document, Here Strings, EOF | Hyo Labs"><meta property="og:description" content="◾️ Here Document here document 는 특정 command의 표준 입력으로 리다이렉트 되어지는 text block을 의미하며 주로 셸 스크립트에서 사용된다. ▪️ 문법 위와 같이 사용하며, 이는 커맨드라인 상에서 command < file 을 입력하는 것과 동일하다...."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/2023-05-05-end-of-file-eof/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Linux] Here Document, Here Strings, EOF</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-04-17T00:00:00.000Z">2023. 04. 17.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/리눅스/">리눅스</a></div><div><strong>읽는 시간</strong><span>1분</span></div><div><strong>태그</strong><span><a href="/tags/here-document/">#here document</a> <a href="/tags/here-strings/">#here strings</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">5개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#️-문법" data-depth="2">▪️ 문법</a><a href="#️-스크립트-예시" data-depth="2">▪️ 스크립트 예시</a><a href="#️-케이스-1" data-depth="2">▪️ 케이스 1</a><a href="#️-케이스-2" data-depth="2">▪️ 케이스 2</a><a href="#️-케이스-3" data-depth="2">▪️ 케이스 3</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="️-here-document">◾️ Here Document</h1>
+<p><code>here document</code>는 특정 command의 표준 입력으로 리다이렉트 되어지는 text block을 의미하며</p>
+<p>주로 셸 스크립트에서 사용된다.</p>
+<br>
+<h2 id="️-문법">▪️ 문법</h2>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">command</span><span style="color:var(--astro-code-token-keyword)"> &lt;&lt;</span><span style="color:var(--astro-code-foreground)"> string</span><span style="color:var(--astro-code-token-comment)"> # command의 표준 입력으로 사용될 내용을 기입</span></span></code></pre>
+<p>위와 같이 사용하며, 이는 커맨드라인 상에서 <code>command &lt; file</code>을 입력하는 것과 동일하다.<br>
+(<code>file</code>에 command의 표준 입력으로 사용될 텍스트가 작성되어 있었다고 가정)</p>
+<br>
+<h2 id="️-스크립트-예시">▪️ 스크립트 예시</h2>
+<p><strong>1</strong></p>
+<p>here document의 <code>command</code> 자리에는 표준 입력을 받을 커맨드명을 적고, <code>string</code> 자리에는 자신이 사용할 이름을 변수 적듯 적으면 된다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)">#!/usr/bin/bash</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-keyword)"> &lt;&lt;</span><span style="color:var(--astro-code-foreground)"> HI</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">Your name: wow1</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">HI</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">bash</span><span style="color:var(--astro-code-token-string)"> script1.sh</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Your</span><span style="color:var(--astro-code-token-string)"> name:</span><span style="color:var(--astro-code-token-string)"> wow1</span></span></code></pre>
+<br>
+<p><strong>2</strong></p>
+<p>또한 here document 안에는 <code>parameter expansion</code>, <code>command substitution</code>, <code>arithmetic expansion</code> 기능을 사용하는 것이 가능하다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)">#!/usr/bin/bash</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">HOST</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)">'master'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-keyword)"> &lt;&lt;</span><span style="color:var(--astro-code-foreground)"> HI</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">(Parameter Expansion)  Your Host: $HOST</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">(command substitution) pwd's output: $(</span><span style="color:var(--astro-code-token-function)">pwd</span><span style="color:var(--astro-code-token-string)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">(arithmetic expansion) 5 + 5 result: $(( </span><span style="color:var(--astro-code-token-function)">5</span><span style="color:var(--astro-code-token-string)"> + </span><span style="color:var(--astro-code-token-constant)">5</span><span style="color:var(--astro-code-token-string)"> ))</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">HI</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">bash</span><span style="color:var(--astro-code-token-string)"> script2.sh</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-function)">Parameter</span><span style="color:var(--astro-code-token-string)"> Expansion</span><span style="color:var(--astro-code-foreground)">)  </span><span style="color:var(--astro-code-token-function)">Your</span><span style="color:var(--astro-code-token-string)"> Host:</span><span style="color:var(--astro-code-token-string)"> master</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-function)">command</span><span style="color:var(--astro-code-token-string)"> substitution</span><span style="color:var(--astro-code-foreground)">) </span><span style="color:var(--astro-code-token-function)">pwd</span><span style="color:var(--astro-code-token-function)">'s output: /home/master</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">(arithmetic expansion) 5 + 5 result: 10</span></span></code></pre>
+<br> 
+<h1 id="️-here-strings">◾️ Here Strings</h1>
+<p><code>here document</code>가 다수의 텍스트를 특정 command의 표준 입력으로 넣을 때 사용된다면</p>
+<p><code>here strings</code>의 경우 짧은 길이의 스트링을 특정 command의 표준 입력으로 넣을 때 사용되며, 문법은 다음과 같다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-keyword)"> &lt;&lt;&lt;</span><span style="color:var(--astro-code-token-string-expression)"> "Hello World"</span></span></code></pre>
+<p>text에 space가 포함되어 있을 경우 double quote(<code>"</code>)로 감싸주도록 하자.</p>
+<br>
+<h1 id="️-eof">◾️ EOF</h1>
+<ul>
+<li>직접 입력한 텍스트를 파일에 저장할 떄 주로 사용</li>
+<li>시작 및 종료를 알리는 키워드로 주로 EOF(End Of File) 또는 EOT(End Of Text)를 쓰는데, 임의로 정하는 것이므로 사용자가 원하는 다른 키워드로도 지정 가능</li>
+</ul>
+<br>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">&lt;&lt;</span><span style="color:var(--astro-code-foreground)"> EOF</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">text1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">text2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">...</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">...</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">EOF</span></span></code></pre>
+<ul>
+<li><code>EOF</code>가 나올 때 까지의 명령어를 순차적으로 실행해 프로그램에 입력해줄 수 있음.</li>
+<li><strong>입력의 끝을 나타내는 EOF는 반드시 앞에 공백이나 tab(\t)이 없어야 함</strong></li>
+</ul>
+<br>
+<h2 id="️-케이스-1">▪️ 케이스 1</h2>
+<ul>
+<li>출력 값을 <code>test.txt</code> 파일로 저장</li>
+</ul>
+<br>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-keyword)"> &lt;&lt;</span><span style="color:var(--astro-code-foreground)"> EOF</span><span style="color:var(--astro-code-token-keyword)"> &gt;</span><span style="color:var(--astro-code-token-string)"> test.txt</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">테스트1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">테스트2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">테스트3</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">EOF</span></span></code></pre>
+<br>
+<h2 id="️-케이스-2">▪️ 케이스 2</h2>
+<ul>
+<li>다른 키워드로 지정해보기</li>
+</ul>
+<br>
+<p><strong>1</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-keyword)"> &gt;</span><span style="color:var(--astro-code-token-string)"> text.txt</span><span style="color:var(--astro-code-token-keyword)"> &lt;&lt;</span><span style="color:var(--astro-code-foreground)"> EOT</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">테스트1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">테스트2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">테스트3</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">EOT</span></span></code></pre>
+<br>
+<p><strong>2</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-keyword)"> &lt;&lt;</span><span style="color:var(--astro-code-foreground)"> __EOT__</span><span style="color:var(--astro-code-token-keyword)"> &gt;</span><span style="color:var(--astro-code-token-string)"> test.txt</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">테스트1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">테스트2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">테스트3</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">__EOT__</span></span></code></pre>
+<br>
+<h2 id="️-케이스-3">▪️ 케이스 3</h2>
+<ul>
+<li>sudo 권한으로 실행 해야 하는 경우</li>
+</ul>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> sh</span><span style="color:var(--astro-code-token-string)"> -c</span><span style="color:var(--astro-code-token-string-expression)"> 'cat &gt;&gt; /etc/hosts &lt;&lt; EOF</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string-expression)">192.168.0.156 internal-ec2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string-expression)">192.168.0.28  public-ec2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string-expression)">EOF'</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-12-16T00:00:00.000Z">2025. 12. 16.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ubuntu에서-rocky로-마이그레이션/">[Linux] Ubuntu 24.04 -&gt; Rocky 10 마이그레이션</a></h3><p>개요 기존 홈서버에서 운영 중인 Ubuntu 24.04 서버의 모든 서비스( Docker , Gatsby , 데이터 등등)를 새로운 Rocky 서버로 누락 없이 이관하기 위한 과정을 기록해보려고 합니다. 사전 준비 작업 전에, 양쪽...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-11-10T00:00:00.000Z">2025. 11. 10.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/디스크-복구-이슈/">[Linux] 테스트 서버 디스크 장애 이슈</a></h3><p>개요 OS : Rocky 8.10 디스크 구성 /dev/sda : 메인 디스크 /dev/sdb : 백업 디스크 상황 평소에 서버 로그에 READ sda .... , swap 관련 메시지가 간간히 보였음. 어느 날 I/O 관련 로그가...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-19T00:00:00.000Z">2025. 10. 19.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/linux_gateway/">[Linux] 리눅스 서버를 게이트웨이로 만드는 방법 (iptables)</a></h3><p>개요 &quot;Main 서버는 외부 인터넷 접속이 가능한데, 이 서버에만 연결된 Sub 서버는 왜 인터넷이 안 될까?&quot; apt 업데이트나 curl 명령어가 동작하지 않는 &#39;오프라인 서버&#39;는 개발 및 운영에 큰 불편함을 줍니다. 이 문제를 해...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/iptables/">#iptables</a><a class="tag-link" href="/tags/게이트웨이/">#게이트웨이</a><a class="tag-link" href="/tags/gateway/">#gateway</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-15T00:00:00.000Z">2025. 10. 15.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ssh-keygen/">[Linux] SSH Keygen으로 원격 접속 키 생성하기</a></h3><p>SSH Key 인증? SSH Key 인증은 비대칭 암호화라는 방식을 사용합니다. 한 쌍의 키(Key Pair)를 생성하여 하나는 내가 가지고 있고(개인 키, Private Key), 하나는 서버에 등록(공개 키, Public Key)...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Linux] Here Document, Here Strings, EOF","description":"◾️ Here Document here document 는 특정 command의 표준 입력으로 리다이렉트 되어지는 text block을 의미하며 주로 셸 스크립트에서 사용된다. ▪️ 문법 위와 같이 사용하며, 이는 커맨드라인 상에서 command < file 을 입력하는 것과 동일하다....","datePublished":"2023-04-17T00:00:00.000Z","dateModified":"2023-04-17T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/2023-05-05-end-of-file-eof/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

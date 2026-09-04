@@ -1,0 +1,184 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Linux / DELL] iDRAC 설정 및 접속 방법 | Hyo Labs</title><meta name="description" content="개요 이번 포스팅에서는 DELL 시스템을 관리하기 위해 유용한 원격제어관리 모듈인 iDRAC(Intergrated Dell Remote Access Controller)을 알아보도록 하겠습니다. 테스트 장비 소개 테스트로 사용한 장비는 Dell R230 입니다. iDRAC은 서버 뒷면에..."><link rel="canonical" href="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/dell-idrac-%EC%84%A4%EC%A0%95/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Linux / DELL] iDRAC 설정 및 접속 방법 | Hyo Labs"><meta property="og:description" content="개요 이번 포스팅에서는 DELL 시스템을 관리하기 위해 유용한 원격제어관리 모듈인 iDRAC(Intergrated Dell Remote Access Controller)을 알아보도록 하겠습니다. 테스트 장비 소개 테스트로 사용한 장비는 Dell R230 입니다. iDRAC은 서버 뒷면에..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/dell-idrac-%EC%84%A4%EC%A0%95/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Linux / DELL] iDRAC 설정 및 접속 방법</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2025-10-10T00:00:00.000Z">2025. 10. 10.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/리눅스/">리눅스</a></div><div><strong>읽는 시간</strong><span>2분</span></div></div></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">3개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#1-system-setup-들어가기" data-depth="2">1. System Setup 들어가기</a><a href="#2-idrac-settings-들어가기" data-depth="2">2. iDRAC Settings 들어가기</a><a href="#idrac-페이지-접속하기" data-depth="2">iDRAC 페이지 접속하기</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<p>이번 포스팅에서는 DELL 시스템을 관리하기 위해 유용한 원격제어관리 모듈인 iDRAC(Intergrated Dell Remote Access Controller)을 알아보도록 하겠습니다.</p>
+<h1 id="테스트-장비-소개">테스트 장비 소개</h1>
+<p><strong>테스트로 사용한 장비는 Dell R230 입니다.</strong></p>
+<br>
+<p><img alt="image" loading="lazy" decoding="async" width="888" height="665" src="/_astro/idrac_01.CEECHcWY_ZH8Cz9.webp">  <strong>iDRAC은 서버 뒷면에 iDRAC 포트가 존재합니다.</strong></p>
+<br>
+<p>위 사진을 보면 iDRAC 포트에 다음과 같이 LAN 케이블이 연결된 것을 볼 수 있습니다.</p>
+<p>(현재 사진에는 케이블에 가려져서 안보이지만 포트 하단에 iDRAC이라고 표시가 되어있습니다 ..)</p>
+<br>
+<p>또한 iDRAC은 별도 옵션이기 때문에 추가 구매를 하셔야지만 사용이 가능하다는 점..</p>
+<p>iDRAC 포트에 LAN 케이블을 꽂아주고 서버 부팅을 해주시면 됩니다.</p>
+<p><strong>(저는 구분을 위해 빨간색 케이블로 연결을 하였습니다.)</strong></p>
+<br>
+<p>현재 연결된 스위치는 다음과 같읍읍..</p>
+<p><img alt="image" loading="lazy" decoding="async" width="1281" height="728" src="/_astro/idrac_02.DQrsD1NI_ZcY4lM.webp"></p>
+<h1 id="idrac-설정">iDRAC 설정</h1>
+<p>이제부터 iDRAC을 설정하는 방법에 대해서 단계적으로 알아보도록 하겠습니다.</p>
+<h2 id="1-system-setup-들어가기">1. System Setup 들어가기</h2>
+<p>DELL 서버 초기 부팅 시 그림과 같은 화면에서 F2 버튼을 눌러 System Setup으로 접근해주도록 하겠습니다.</p>
+<p><img alt="image" loading="lazy" decoding="async" width="910" height="647" src="/_astro/idrac_03.Dyk9Bgt9_1TA5JP.webp"></p>
+<h2 id="2-idrac-settings-들어가기">2. iDRAC Settings 들어가기</h2>
+<p>F2 버튼을 누르시면 다음 그림과 같이 System Setup 창이 열립니다.</p>
+<p>여기서 <code>iDRAC Settings</code>를 클릭해주세요.</p>
+<p><img alt="image" loading="lazy" decoding="async" width="960" height="718" src="/_astro/idrac_04.DwxnUfMA_2b3efI.webp"></p>
+<br>
+<p>iDRAC Settings 버튼을 누르면 아래 사진과 같은 화면이 표시될텐데요.</p>
+<p>여기서 Network를 눌러줍시다.</p>
+<p><img alt="image" loading="lazy" decoding="async" width="958" height="817" src="/_astro/idrac_05.CRH-bIe8_Z2bh39y.webp"></p>
+<br>
+<p>Network 버튼을 누르면 그림과 같은 화면이 표시됩니다.</p>
+<p>스크롤을 밑으로 내려 주어진 환경에 맞게 IPv4 대역을 알맞게 넣어주시면 됩니다.</p>
+<p><img alt="image" loading="lazy" decoding="async" width="946" height="637" src="/_astro/idrac_06.cUxXVJP6_Z2evfwF.webp"></p>
+<p>해당 서버는 현재 <code>192.168.48.0/22</code> 대역에 연결되어 있으므로 해당 대역내에서 할당할 수 있는 IP를 임의로 설정하여 넣어주었습니다.</p>
+<h2 id="idrac-페이지-접속하기">iDRAC 페이지 접속하기</h2>
+<p>IPv4 설정을 마치고 나서 <code>192.168.48.0/22</code> 대역에 접근 가능한 클라이언트 PC에서 iDRAC IP로 접근을 시도해봅시다.</p>
+<p><img alt="image" loading="lazy" decoding="async" width="621" height="499" src="/_astro/idrac_07.JuGsKNbJ_gvKq5.webp"></p>
+<p>다음과 같이 로그인 화면이 뜨는 걸 볼 수 있네요!</p>
+<p>iDRAC은 초기 사용자명 및 패스워드가 정해져 있습니다.</p>
+<ul>
+<li><strong>초기 사용자명: <code>root</code></strong></li>
+<li><strong>초기 패스워드: <code>calvin</code></strong></li>
+</ul>
+<p>만약 사용자 및 패스워드가 할당되어 있지만 도저히 생각이 나지 않는다면 <code>System Settings</code> - <code>iDRAC Settings</code> 에서 iDRAC 설정을 Reset 해주시면 됩니다.</p>
+<p><img alt="image" loading="lazy" decoding="async" width="960" height="721" src="/_astro/idrac_08.BvNX1Q3E_1vlTKF.webp"></p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-12-16T00:00:00.000Z">2025. 12. 16.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ubuntu에서-rocky로-마이그레이션/">[Linux] Ubuntu 24.04 -&gt; Rocky 10 마이그레이션</a></h3><p>개요 기존 홈서버에서 운영 중인 Ubuntu 24.04 서버의 모든 서비스( Docker , Gatsby , 데이터 등등)를 새로운 Rocky 서버로 누락 없이 이관하기 위한 과정을 기록해보려고 합니다. 사전 준비 작업 전에, 양쪽...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-11-10T00:00:00.000Z">2025. 11. 10.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/디스크-복구-이슈/">[Linux] 테스트 서버 디스크 장애 이슈</a></h3><p>개요 OS : Rocky 8.10 디스크 구성 /dev/sda : 메인 디스크 /dev/sdb : 백업 디스크 상황 평소에 서버 로그에 READ sda .... , swap 관련 메시지가 간간히 보였음. 어느 날 I/O 관련 로그가...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-19T00:00:00.000Z">2025. 10. 19.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/linux_gateway/">[Linux] 리눅스 서버를 게이트웨이로 만드는 방법 (iptables)</a></h3><p>개요 &quot;Main 서버는 외부 인터넷 접속이 가능한데, 이 서버에만 연결된 Sub 서버는 왜 인터넷이 안 될까?&quot; apt 업데이트나 curl 명령어가 동작하지 않는 &#39;오프라인 서버&#39;는 개발 및 운영에 큰 불편함을 줍니다. 이 문제를 해...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/iptables/">#iptables</a><a class="tag-link" href="/tags/게이트웨이/">#게이트웨이</a><a class="tag-link" href="/tags/gateway/">#gateway</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-15T00:00:00.000Z">2025. 10. 15.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ssh-keygen/">[Linux] SSH Keygen으로 원격 접속 키 생성하기</a></h3><p>SSH Key 인증? SSH Key 인증은 비대칭 암호화라는 방식을 사용합니다. 한 쌍의 키(Key Pair)를 생성하여 하나는 내가 가지고 있고(개인 키, Private Key), 하나는 서버에 등록(공개 키, Public Key)...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Linux / DELL] iDRAC 설정 및 접속 방법","description":"개요 이번 포스팅에서는 DELL 시스템을 관리하기 위해 유용한 원격제어관리 모듈인 iDRAC(Intergrated Dell Remote Access Controller)을 알아보도록 하겠습니다. 테스트 장비 소개 테스트로 사용한 장비는 Dell R230 입니다. iDRAC은 서버 뒷면에...","datePublished":"2025-10-10T00:00:00.000Z","dateModified":"2025-10-10T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/dell-idrac-%EC%84%A4%EC%A0%95/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

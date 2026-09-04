@@ -1,0 +1,280 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Docker-Compose] 도커 컴포즈 기본 | Hyo Labs</title><meta name="description" content="도커 컴포즈 기본"><link rel="canonical" href="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4-%EC%BB%B4%ED%8F%AC%EC%A6%88/2022-04-01-docker-compose-basic/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Docker-Compose] 도커 컴포즈 기본 | Hyo Labs"><meta property="og:description" content="도커 컴포즈 기본"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4-%EC%BB%B4%ED%8F%AC%EC%A6%88/2022-04-01-docker-compose-basic/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Docker-Compose] 도커 컴포즈 기본</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2022-04-15T00:00:00.000Z">2022. 04. 15.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/도커-컴포즈/">도커 컴포즈</a></div><div><strong>읽는 시간</strong><span>1분</span></div><div><strong>태그</strong><span><a href="/tags/Docker-Compose/">#Docker Compose</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2022년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">6개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#프로젝트" data-depth="2">프로젝트</a><a href="#서비스" data-depth="2">서비스</a><a href="#컨테이너" data-depth="2">컨테이너</a><a href="#버전" data-depth="2">버전</a><a href="#dockerfile-작성" data-depth="2">Dockerfile 작성</a><a href="#yaml-작성" data-depth="2">YAML 작성</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="도커-컴포즈">도커 컴포즈</h1>
+<ul>
+<li>단일 서버에서 여러 컨테이너를 프로젝트 단위로 묶어서 관리</li>
+<li>docker-compose.yml YAML 파일을 통해 명시적 관리</li>
+<li>프로젝트 단위로 도커 네트워크와 볼륨 관리</li>
+<li>프로젝트 내 서비스 간 의존성 정의 가능 (depends_on)</li>
+<li>프로젝트 내 서비스 디스커버리 자동화</li>
+<li>손 쉬운 컨테이너 수평 확장</li>
+</ul>
+<br>
+<h2 id="프로젝트">프로젝트</h2>
+<ul>
+<li>도커 컴포즈에서 다루는 워크스페이스 단위</li>
+<li>함께 관리하는 서비스 컨테이너의 묶음</li>
+<li>프로젝트 단위로 기본 도커 네트워크가 생성 된다</li>
+</ul>
+<br>
+<h2 id="서비스">서비스</h2>
+<ul>
+<li>도커 컴포즈에서 컨테이너를 관리하기 위한 단위</li>
+<li>scale을 통해 서비스 컨테이너의 수 확장 가능</li>
+</ul>
+<br>
+<h2 id="컨테이너">컨테이너</h2>
+<ul>
+<li>서비스를 통해 컨테이너 관리</li>
+</ul>
+<br>
+<h2 id="버전">버전</h2>
+<ul>
+<li>가능한 최신 버전 사용 권장
+<ul>
+<li><a href="https://docs.docker.com/compose/compose-file/compose-file-v3">https://docs.docker.com/compose/compose-file/compose-file-v3</a></li>
+</ul>
+</li>
+<li>버전 3부터 Docker Swarm과 호환
+<ul>
+<li>Swarm 서비스를 docker-compose.yml로 정의 가능</li>
+</ul>
+</li>
+</ul>
+<br>
+<hr>
+<h1 id="도커-컴포즈-설치">도커 컴포즈 설치</h1>
+<p><strong>docker-compose 설치확인</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker-compose</span><span style="color:var(--astro-code-token-string)"> version</span></span></code></pre>
+<br>
+<p><strong>Linux 환경은 다음 명령어로 설치</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> sudo</span><span style="color:var(--astro-code-token-string)"> curl</span><span style="color:var(--astro-code-token-string)"> -L</span><span style="color:var(--astro-code-token-string-expression)"> "https://github.com/docker/compose/releases/download/1.28.5/docker-compose-$(</span><span style="color:var(--astro-code-token-function)">uname</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string-expression)">)-$(</span><span style="color:var(--astro-code-token-function)">uname</span><span style="color:var(--astro-code-token-string)"> -m</span><span style="color:var(--astro-code-token-string-expression)">) -o /usr/local/bin/docker-compose"</span><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">OR</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> sudo</span><span style="color:var(--astro-code-token-string)"> curl</span><span style="color:var(--astro-code-token-string)"> -L</span><span style="color:var(--astro-code-token-string-expression)"> "https://github.com/docker/compose/releases/download/1.28.5/docker-compose-$(</span><span style="color:var(--astro-code-token-function)">uname</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string-expression)">)"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">OR</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> sudo</span><span style="color:var(--astro-code-token-string)"> curl</span><span style="color:var(--astro-code-token-string)"> -L</span><span style="color:var(--astro-code-token-string-expression)"> "https://github.com/docker/compose/releases/download/1.28.5/docker-compose-Linux-x86_64"</span></span></code></pre>
+<br>
+<p><strong>실행권한 부여</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># docker-compose에 실행권한 부여</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> sudo</span><span style="color:var(--astro-code-token-string)"> chmod</span><span style="color:var(--astro-code-token-string)"> +x</span><span style="color:var(--astro-code-token-string)"> /usr/local/bin/docker-compose</span></span></code></pre>
+<br>
+<h1 id="실습">실습</h1>
+<ul>
+<li>docker run으로 <code>MySQL</code> , <code>WordPress</code> 컨테이너 생성</li>
+</ul>
+<br>
+<h2 id="dockerfile-작성">Dockerfile 작성</h2>
+<p><strong>MySQL Container</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="dockerfile"><code><span class="line"><span style="color:var(--astro-code-foreground)">docker run -d -p 3306:3306 \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">   -e MYSQL_ALLOW_EMPTY_PASSWORD=true \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">   --network=app-network \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">   --name mysql \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">   -v /mnt/Docker/mysql:/var/lib/mysql --user 1000 \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">   mysql:5.7</span></span></code></pre>
+<br>
+<p><strong>WordPress Container</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="dockerfile"><code><span class="line"><span style="color:var(--astro-code-foreground)">docker run -d -p 8080:80 \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  --network=app-network \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  --name wordpress \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  -v /mnt/Docker/wordpress:/var/www/html --user 1000 \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  -e WORDPRESS_DB_HOST=mysql \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  -e WORDPRESS_DB_NAME=wp \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  -e WORDPRESS_DB_USER=wp \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  -e WORDPRESS_DB_PASSWORD=wp \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  wordpress:latest</span></span></code></pre>
+<br>
+<h2 id="yaml-작성">YAML 작성</h2>
+<p><strong>파일 경로</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-keyword)"> &gt;</span><span style="color:var(--astro-code-token-string)"> vim</span><span style="color:var(--astro-code-token-string)"> /mnt/Docker/wp_yml/docker-compose.yml</span></span></code></pre>
+<br>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">version</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> '2'</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">services</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  db</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    image</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> mariadb:10.5</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    volumes</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">/mnt/Docker/mysql:/var/lib/mysql</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    restart</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> always</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    environment</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      MYSQL_ROOT_PASSWORD</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> wordpress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      MYSQL_DATABASE</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> wordpress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      MYSQL_USER</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> wordpress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      MYSQL_PASSWORD</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> wordpress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  wordpress</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    image</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> wordpress:latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    volumes</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">/mnt/Docker/wp:/var/www/html</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    ports</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">"8000:80"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    restart</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> always</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    environment</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      WORDPRESS_DB_HOST</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> db:3306</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      WORDPRESS_DB_USER</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> wordpress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      WORDPRESS_DB_PASSWORD</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> wordpress</span></span></code></pre>
+<br>
+<h1 id="기존-컨테이너-삭제">기존 컨테이너 삭제</h1>
+<p><strong>쉘 스크립트 형식으로 중지해보기</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># docker 컨테이너 중지</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">for</span><span style="color:var(--astro-code-foreground)"> x </span><span style="color:var(--astro-code-token-keyword)">in</span><span style="color:var(--astro-code-foreground)"> $(</span><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> ps</span><span style="color:var(--astro-code-token-string)"> -a</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> awk</span><span style="color:var(--astro-code-token-string-expression)"> '{print $1}'</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string)"> -v</span><span style="color:var(--astro-code-token-string-expression)"> "[A-Z]"</span><span style="color:var(--astro-code-foreground)">); </span><span style="color:var(--astro-code-token-keyword)">do</span><span style="color:var(--astro-code-token-function)"> docker</span><span style="color:var(--astro-code-token-string)"> stop</span><span style="color:var(--astro-code-foreground)"> ${x}; </span><span style="color:var(--astro-code-token-keyword)">done</span><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># docker 컨테이너 삭제</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">for</span><span style="color:var(--astro-code-foreground)"> x </span><span style="color:var(--astro-code-token-keyword)">in</span><span style="color:var(--astro-code-foreground)"> $(</span><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> ps</span><span style="color:var(--astro-code-token-string)"> -a</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> awk</span><span style="color:var(--astro-code-token-string-expression)"> '{print $1}'</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string)"> -v</span><span style="color:var(--astro-code-token-string-expression)"> "[A-Z]"</span><span style="color:var(--astro-code-foreground)">); </span><span style="color:var(--astro-code-token-keyword)">do</span><span style="color:var(--astro-code-token-function)"> docker</span><span style="color:var(--astro-code-token-string)"> rm</span><span style="color:var(--astro-code-foreground)"> ${x}; </span><span style="color:var(--astro-code-token-keyword)">done</span><span style="color:var(--astro-code-foreground)"> </span></span></code></pre>
+<br>
+<p><strong>도커 커맨드로 간단하게 중지하기</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> kill</span><span style="color:var(--astro-code-foreground)"> $(</span><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> ps</span><span style="color:var(--astro-code-token-string)"> -q</span><span style="color:var(--astro-code-foreground)">) </span><span style="color:var(--astro-code-token-punctuation)">&amp;&amp;</span><span style="color:var(--astro-code-token-function)"> docker</span><span style="color:var(--astro-code-token-string)"> rm</span><span style="color:var(--astro-code-foreground)"> $(</span><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> ps</span><span style="color:var(--astro-code-token-string)"> -a</span><span style="color:var(--astro-code-token-string)"> -q</span><span style="color:var(--astro-code-foreground)">)</span></span></code></pre>
+<h1 id="컨테이너-배포">컨테이너 배포</h1>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 자동으로 docker-compose.yml 파일을 읽어서 컨테이너를 생성하게 됨</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># -d : detatch : 백그라운드 실행</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">docker-compose</span><span style="color:var(--astro-code-token-string)"> up</span><span style="color:var(--astro-code-token-string)"> -d</span><span style="color:var(--astro-code-foreground)"> </span></span></code></pre>
+<br>
+<h1 id="-f-옵션">-f 옵션</h1>
+<p>Docker compose는 기본적으로 커맨드가 실행하는 디렉토리에있는 <code>docker-compose.yml</code> 또는 <code>docker-compose.yaml</code>를 설정파일로 사용한다.</p>
+<p>다른이름이나 경로의 파일을 Docker-compose 설정파일로 사용하고 싶다면 <code>-f</code> 옵션사용</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker-compose</span><span style="color:var(--astro-code-token-string)"> -f</span><span style="color:var(--astro-code-token-string)"> /mnt/Docker/wp_yml/docker-compose.yml</span><span style="color:var(--astro-code-token-string)"> up</span><span style="color:var(--astro-code-token-string)"> -d</span></span></code></pre>
+<br>
+<h1 id="exec-옵션">exec 옵션</h1>
+<p><code>docker-compose exec</code> 커맨드는 실행중인 서비스 컨테이너를 대상으로 어떤 명령어를 날릴 때 사용</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker-compose</span><span style="color:var(--astro-code-token-string)"> exec</span><span style="color:var(--astro-code-token-string)"> db</span><span style="color:var(--astro-code-token-string)"> psql</span><span style="color:var(--astro-code-token-string)"> postgres</span><span style="color:var(--astro-code-token-string)"> postgres</span></span></code></pre>
+<br>
+<h1 id="실행-중인-컨테이너-목록">실행 중인 컨테이너 목록</h1>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> container</span><span style="color:var(--astro-code-token-string)"> ls</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> awk</span><span style="color:var(--astro-code-token-string-expression)"> '{print $1 , $2 , $6 , $7}'</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> column</span><span style="color:var(--astro-code-token-string)"> -t</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-03-05T00:00:00.000Z">2024. 03. 05.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/도커-컴포즈/2024-03-05-docker-compose-sshfs-nfs/">[Docker-Compose] 도커 컴포즈(Docker Compose)에서 볼륨을 유연하게 활용하는 방법 - SSHFS / NFS</a></h3><p>개요 Docker Compose로 애플리케이션을 구성할 때, 원격 서버의 파일 시스템을 컨테이너에 마운트해야 할 일이 종종 있다. 이를 쉽게 처리할 수 있는 여러 방법 중 SSHFS 와 NFS 을 활용하는 방법에 대해 간단하게 기록해...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-컴포즈/">도커 컴포즈</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker-Compose/">#Docker Compose</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-02-20T00:00:00.000Z">2024. 02. 20.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/도커-컴포즈/2024-02-10-include/">[Docker-Compose] Include</a></h3><p>도커 컴포즈 Include</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-컴포즈/">도커 컴포즈</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker-Compose/">#Docker Compose</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-01-10T00:00:00.000Z">2024. 01. 10.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/도커-컴포즈/2024-01-10-extension/">[Docker-Compose] Extension fields</a></h3><p>Docker Compose Extension 도커 컴포즈 버전 3.4부터 추가된 포맷이다. 선언은 .yaml 파일의 맨 위에 선언하며, 접두어로 x- 를 붙인다. 선언시 &amp; 를 사용하며, 호출 시에는 를 사용한다. 사용 예시 위 처럼...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-컴포즈/">도커 컴포즈</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker-Compose/">#Docker Compose</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2022-04-22T00:00:00.000Z">2022. 04. 22.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/도커-컴포즈/2023-04-11-docker-compose-scale-lb/">[Docker Compose] 도커 컴포즈로 애플리케이션 Scale out 해보기</a></h3><p>도커 컴포즈를 활용한 scale out</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-컴포즈/">도커 컴포즈</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker-Compose/">#Docker Compose</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Docker-Compose] 도커 컴포즈 기본","description":"도커 컴포즈 기본","datePublished":"2022-04-15T00:00:00.000Z","dateModified":"2022-04-15T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4-%EC%BB%B4%ED%8F%AC%EC%A6%88/2022-04-01-docker-compose-basic/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

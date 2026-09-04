@@ -1,0 +1,298 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Docker] 개인 인증 서버 구축하기 - Authentik | Hyo Labs</title><meta name="description" content="Authentik"><link rel="canonical" href="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4%EC%9D%B4%EB%AF%B8%EC%A7%80/2023-12-08-authentik/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Docker] 개인 인증 서버 구축하기 - Authentik | Hyo Labs"><meta property="og:description" content="Authentik"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4%EC%9D%B4%EB%AF%B8%EC%A7%80/2023-12-08-authentik/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Docker] 개인 인증 서버 구축하기 - Authentik</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-05-16T00:00:00.000Z">2023. 05. 16.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/도커-이미지/">도커 이미지</a></div><div><strong>읽는 시간</strong><span>2분</span></div><div><strong>태그</strong><span><a href="/tags/도커-이미지/">#도커 이미지</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">11개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#️-사전-준비" data-depth="2">▪️ 사전 준비</a><a href="#1-npm-구축" data-depth="3">1. NPM 구축</a><a href="#2-서브-도메인-생성" data-depth="3">2. 서브 도메인 생성</a><a href="#️-authentik-구축" data-depth="2">▪️ Authentik 구축</a><a href="#️-proxy-hosts-등록" data-depth="2">▪️ Proxy Hosts 등록</a><a href="#️-애플리케이션-등록" data-depth="2">▪️ 애플리케이션 등록</a><a href="#1-provider-등록" data-depth="3">1. provider 등록</a><a href="#2-application-지정" data-depth="3">2. Application 지정</a><a href="#3-outpost-지정" data-depth="3">3. Outpost 지정</a><a href="#️-proxy-항목-편집" data-depth="2">▪️ Proxy 항목 편집</a><a href="#️-authentik-테스트" data-depth="2">▪️ Authentik 테스트</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="️-authentik">◾️ Authentik</h1>
+<ul>
+<li><a href="https://github.com/goauthentik/authentik">https://github.com/goauthentik/authentik</a></li>
+</ul>
+<p><img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/1a745afd-66e0-4c90-bde9-0a8f7e73c962" alt="image"></p>
+<br>
+<p>오픈소스 인증 프로젝트인 Authentik에 대해 자세히 알아보자.</p>
+<p><strong>Authentik은 로그인 처리가 없는 특정 페이지를 진입할 때 인증서버/페이지를 거쳐서 인증을 거치게 한 뒤에 진행하고자 하는 페이지로 리다이렉트 시켜준다.</strong></p>
+<p>보통 도커로 띄운 앱들 중에 로그인이 없는 앱들이 다수 있는데(dozzle,metube ..) 해당 앱들에 Authentik,Authelia 같은 인증 서버를 연동해주면 매우 간단하게 보안을 한층 더 높여줄 수 있다.</p>
+<p>유사한 프로젝트로 **<a href="https://github.com/authelia/authelia">Authelia</a>**가 있는데,<br>
+Authentik은 authelia 보다 관리 콘솔이 깔끔하고 확장성이 매우 강하여 개인적으로는 Authentik이 더 낫다고 생각한다.</p>
+<br>
+<h2 id="️-사전-준비">▪️ 사전 준비</h2>
+<ul>
+<li>구동 환경: Ubuntu 22.04</li>
+<li>Docker / Docker Compose 설치 필수</li>
+</ul>
+<br>
+<h3 id="1-npm-구축">1. NPM 구축</h3>
+<p><strong><a href="https://jaehyojjang.dev/docker/nginx-proxy-manager/">NPM(Nginx Proxy Manager) 구축하기</a></strong></p>
+<br>
+<h3 id="2-서브-도메인-생성">2. 서브 도메인 생성</h3>
+<p><strong>Nginx Proxy Manager에 리버스 프록시를 위하여 authentik으로 들어오는 서브 도메인을 따로 생성해줄 것이다.</strong></p>
+<br>
+<p>먼저 가비아 <a href="https://dns.gabia.com/">DNS 관리 페이지</a>로 가자.<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/401fa619-b3f0-4db3-8255-0393a9dc54cc" alt="image"><br>
+설정하고자 하는 도메인 지정 후 ‘DNS 설정’ 클릭.</p>
+<br>
+<p>아래처럼 서브 도메인을 만들어주자.<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/ac690a75-38b9-46a6-a9e8-21de2ee0af7f" alt="image"></p>
+<br>
+<h2 id="️-authentik-구축">▪️ Authentik 구축</h2>
+<p><strong>1. Docker Compose 파일 다운로드</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">curl</span><span style="color:var(--astro-code-token-string)"> -L</span><span style="color:var(--astro-code-token-string)"> -O</span><span style="color:var(--astro-code-token-string)"> https://goauthentik.io/docker-compose.yml</span></span></code></pre>
+<br>
+<p><strong>2. 암호화 패키지 설치</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> pwgen</span></span></code></pre>
+<br>
+<p><strong>3. 아래 명령을 실행하여 Docker Compose에 사용될 환경 변수 값을 암호화하여 생성.</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> "PG_PASS=$(</span><span style="color:var(--astro-code-token-function)">pwgen</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-constant)"> 40</span><span style="color:var(--astro-code-token-constant)"> 1</span><span style="color:var(--astro-code-token-string-expression)">)"</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> tee</span><span style="color:var(--astro-code-token-string)"> .env</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> "AUTHENTIK_SECRET_KEY=$(</span><span style="color:var(--astro-code-token-function)">pwgen</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-constant)"> 50</span><span style="color:var(--astro-code-token-constant)"> 1</span><span style="color:var(--astro-code-token-string-expression)">)"</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> tee</span><span style="color:var(--astro-code-token-string)"> -a</span><span style="color:var(--astro-code-token-string)"> .env</span></span></code></pre>
+<br>
+<p><strong>4. Docker Compose 실행</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker-compose</span><span style="color:var(--astro-code-token-string)"> up</span><span style="color:var(--astro-code-token-string)"> -d</span><span style="color:var(--astro-code-token-string)"> --build</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker-compose</span><span style="color:var(--astro-code-token-string)"> ps</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">                     COMMAND</span><span style="color:var(--astro-code-token-string)">                  SERVICE</span><span style="color:var(--astro-code-token-string)">             STATUS</span><span style="color:var(--astro-code-token-string)">               PORTS</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">authentik-postgresql-1</span><span style="color:var(--astro-code-token-string-expression)">   "docker-entrypoint.s…"</span><span style="color:var(--astro-code-token-string)">   postgresql</span><span style="color:var(--astro-code-token-string)">          running</span><span style="color:var(--astro-code-foreground)"> (starting)   5432/tcp</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">authentik-redis-1</span><span style="color:var(--astro-code-token-string-expression)">        "docker-entrypoint.s…"</span><span style="color:var(--astro-code-token-string)">   redis</span><span style="color:var(--astro-code-token-string)">               running</span><span style="color:var(--astro-code-foreground)"> (starting)   6379/tcp</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">authentik-server-1</span><span style="color:var(--astro-code-token-string-expression)">       "dumb-init -- ak ser…"</span><span style="color:var(--astro-code-token-string)">   server</span><span style="color:var(--astro-code-token-string)">              running</span><span style="color:var(--astro-code-foreground)"> (starting)   0.0.0.0:9000-</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-foreground)">9000/tcp, 0.0.0.0:9443-</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-foreground)">9443/tcp, :::9000-</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-foreground)">9000/tcp, :::9443-</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-foreground)">9443/tcp</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">authentik-worker-1</span><span style="color:var(--astro-code-token-string-expression)">       "dumb-init -- ak wor…"</span><span style="color:var(--astro-code-token-string)">   worker</span><span style="color:var(--astro-code-token-string)">              running</span><span style="color:var(--astro-code-foreground)"> (starting)</span></span></code></pre>
+<br>
+<p>컨테이너가 모두 생성됐으면 9000번 포트로 접속해보자.<br>
+(<code>http://&lt;SERVER_IP:9000/if/flow/initial-setup/</code>)<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/37e8eba4-5a20-407d-a2e0-60f1586ef0c9" alt="image"><br>
+기본 구성은 완료되었다!</p>
+<br>
+<h2 id="️-proxy-hosts-등록">▪️ Proxy Hosts 등록</h2>
+<p>먼저 현재 구동되어 있는 NPM 어드민 페이지의 Proxy Hosts로 이동하자.<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/8ebd88ff-8a18-492c-8adb-94d5d1878f02" alt="image"></p>
+<br>
+<p>아까 <a href="#2-%EC%84%9C%EB%B8%8C-%EB%8F%84%EB%A9%94%EC%9D%B8-%EC%83%9D%EC%84%B1">#2 서브 도메인 생성</a>섹션에서 생성했었던 서브 도메인으로 Proxy Hosts를 생성해주자.<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/f80206e3-31a1-4cab-8edb-68e35e297ed4" alt="image"></p>
+<br>
+<p>도메인으로 아래처럼 정상적으로 접근되는지 확인해보자. (<code>http://authentik.waytothem.store</code>)<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/29f170e3-d1f5-462e-a9ba-44759d66015c" alt="image"></p>
+<br>
+<h2 id="️-애플리케이션-등록">▪️ 애플리케이션 등록</h2>
+<p>Authentik 로그인 후 우측 상단에 어드민 패널로 진입하자.<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/7d795fa0-f242-485c-b1a6-d324e50fc79e" alt="image"><br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/b2220fe2-d1bc-41c9-a0a8-2cfd25a1ed21" alt="image"><br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/8bde68f2-b27c-4bab-b83d-5ca6ab556f3a" alt="image"><br>
+위 단계를 따라서 동일하게 선택해주면 된다.</p>
+<br>
+<h3 id="1-provider-등록">1. provider 등록</h3>
+<p>여기서 external host에는 authentik을 적용할 도메인을 지정해주자.<br>
+나의 경우에는 이전에 만든 dozzle(<code>https://dozzle.waytothem.store</code>) 애플리케이션 도메인에 authentik을 적용할 것이다.<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/bddb24f5-af46-474f-920a-6bdb8e4900c8" alt="image"></p>
+<br>
+<h3 id="2-application-지정">2. Application 지정</h3>
+<p>애플리케이션 생성 페이지로 넘어가자.<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/91811505-6465-4837-8eb6-7f125622d1fb" alt="image"></p>
+<br>
+<p>위에서 만들었던 provider를 지정해주면 된다.<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/e3edb25d-5e30-40d4-8858-b6d872ddd2ef" alt="image"></p>
+<br>
+<h3 id="3-outpost-지정">3. Outpost 지정</h3>
+<p>마지막으로 outpost를 지정해주자.<br>
+기본으로 하나가 만들어져 있기 때문에 오른쪽에 연필 모양을 눌러 수정을 해주면 된다.<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/4fbf39a8-b1a5-4980-b62e-b4449fc4ff1f" alt="image"></p>
+<br>
+<p>위에서 만든 애플리케이션을 체크하고, authentik_host에는 인증 도메인을 넣어주자.<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/c8c0ec56-14b8-4184-8364-0b4c4e373125" alt="image"></p>
+<br>
+<h2 id="️-proxy-항목-편집">▪️ Proxy 항목 편집</h2>
+<p>이제 NPM에서 호스트에 설정을 해줄 차례이다.<br>
+NPM 서버에 로그인 하고 ‘Proxy Hosts’ 페이지로 들어가 애플리케이션의 프록시 항목을 편집해주자.<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/303fed08-7407-43fc-b7e9-bb61bd36c91d" alt="image"></p>
+<br>
+<p>아래는 설정 내용이다.<br>
+<code>proxy_pass http://auth.example.com/outpost.goauthentik.io;</code> 항목을 아래처럼 구동 중인 <code>호스트:포트</code>로 수정 해주고 저장 해주면 끝이다.<br>
+-&gt; <code>proxy_pass http://waytothem.store:9000/outpost.goauthentik.io;</code> 또는 <code>proxy_pass http://3.44.0.100:9000/outpost.goauthentik.io;</code></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># Increase buffer size for large headers</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># This is needed only if you get 'upstream sent too big header while reading response</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># header from upstream' error when trying to access an application protected by goauthentik</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">proxy_buffers</span><span style="color:var(--astro-code-token-constant)"> 8</span><span style="color:var(--astro-code-token-string)"> 16k</span><span style="color:var(--astro-code-foreground)">;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">proxy_buffer_size</span><span style="color:var(--astro-code-token-string)"> 32k</span><span style="color:var(--astro-code-foreground)">;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">location</span><span style="color:var(--astro-code-token-string)"> /</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # Put your proxy_pass to your application here</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    proxy_pass</span><span style="color:var(--astro-code-foreground)">          $forward_scheme</span><span style="color:var(--astro-code-token-string)">://</span><span style="color:var(--astro-code-foreground)">$server</span><span style="color:var(--astro-code-token-string)">:</span><span style="color:var(--astro-code-foreground)">$port;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # authentik-specific config</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    auth_request</span><span style="color:var(--astro-code-token-string)">        /outpost.goauthentik.io/auth/nginx</span><span style="color:var(--astro-code-foreground)">;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    error_page</span><span style="color:var(--astro-code-token-constant)">          401</span><span style="color:var(--astro-code-token-string)"> =</span><span style="color:var(--astro-code-token-string)"> @goauthentik_proxy_signin</span><span style="color:var(--astro-code-foreground)">;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    auth_request_set</span><span style="color:var(--astro-code-foreground)"> $auth_cookie $upstream_http_set_cookie;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    add_header</span><span style="color:var(--astro-code-token-string)"> Set-Cookie</span><span style="color:var(--astro-code-foreground)"> $auth_cookie;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # translate headers from the outposts back to the actual upstream</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    auth_request_set</span><span style="color:var(--astro-code-foreground)"> $authentik_username $upstream_http_x_authentik_username;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    auth_request_set</span><span style="color:var(--astro-code-foreground)"> $authentik_groups $upstream_http_x_authentik_groups;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    auth_request_set</span><span style="color:var(--astro-code-foreground)"> $authentik_email $upstream_http_x_authentik_email;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    auth_request_set</span><span style="color:var(--astro-code-foreground)"> $authentik_name $upstream_http_x_authentik_name;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    auth_request_set</span><span style="color:var(--astro-code-foreground)"> $authentik_uid $upstream_http_x_authentik_uid;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    proxy_set_header</span><span style="color:var(--astro-code-token-string)"> X-authentik-username</span><span style="color:var(--astro-code-foreground)"> $authentik_username;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    proxy_set_header</span><span style="color:var(--astro-code-token-string)"> X-authentik-groups</span><span style="color:var(--astro-code-foreground)"> $authentik_groups;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    proxy_set_header</span><span style="color:var(--astro-code-token-string)"> X-authentik-email</span><span style="color:var(--astro-code-foreground)"> $authentik_email;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    proxy_set_header</span><span style="color:var(--astro-code-token-string)"> X-authentik-name</span><span style="color:var(--astro-code-foreground)"> $authentik_name;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    proxy_set_header</span><span style="color:var(--astro-code-token-string)"> X-authentik-uid</span><span style="color:var(--astro-code-foreground)"> $authentik_uid;</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># all requests to /outpost.goauthentik.io must be accessible without authentication</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">location</span><span style="color:var(--astro-code-token-string)"> /outpost.goauthentik.io</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    proxy_pass</span><span style="color:var(--astro-code-token-string)">          https://authentik.waytothem.store/outpost.goauthentik.io</span><span style="color:var(--astro-code-foreground)">;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # ensure the host of this vserver matches your external URL you've configured</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # in authentik</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    proxy_set_header</span><span style="color:var(--astro-code-token-string)">    Host</span><span style="color:var(--astro-code-foreground)"> $host;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    proxy_set_header</span><span style="color:var(--astro-code-token-string)">    X-Original-URL</span><span style="color:var(--astro-code-foreground)"> $scheme</span><span style="color:var(--astro-code-token-string)">://</span><span style="color:var(--astro-code-foreground)">$http_host$request_uri;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    add_header</span><span style="color:var(--astro-code-token-string)">          Set-Cookie</span><span style="color:var(--astro-code-foreground)"> $auth_cookie;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    auth_request_set</span><span style="color:var(--astro-code-foreground)">    $auth_cookie $upstream_http_set_cookie;</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # required for POST requests to work</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    proxy_pass_request_body</span><span style="color:var(--astro-code-token-string)"> off</span><span style="color:var(--astro-code-foreground)">;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    proxy_set_header</span><span style="color:var(--astro-code-token-string)"> Content-Length</span><span style="color:var(--astro-code-token-string-expression)"> ""</span><span style="color:var(--astro-code-foreground)">;</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># Special location for when the /auth endpoint returns a 401,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># redirect to the /start URL which initiates SSO</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">location</span><span style="color:var(--astro-code-token-string)"> @goauthentik_proxy_signin</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    internal</span><span style="color:var(--astro-code-foreground)">;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    add_header</span><span style="color:var(--astro-code-token-string)"> Set-Cookie</span><span style="color:var(--astro-code-foreground)"> $auth_cookie;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    return</span><span style="color:var(--astro-code-token-constant)"> 302</span><span style="color:var(--astro-code-token-string)"> /outpost.goauthentik.io/start?rd=</span><span style="color:var(--astro-code-foreground)">$request_uri;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # For domain level, use the below error_page to redirect to your authentik server with the full redirect path</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # return 302 https://authentik.company/outpost.goauthentik.io/start?rd=$scheme://$http_host$request_uri;</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">}</span></span></code></pre>
+<br>
+<h2 id="️-authentik-테스트">▪️ Authentik 테스트</h2>
+<p>위 단계를 끝내고 애플리케이션(<code>dozzle.waytothem.store</code>)로 접속하면 아래처럼 Authentik 로그인 창으로 리다이렉트 된다.<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/96eebdd6-edef-498f-8640-f4fb980d8db4" alt="image"></p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-06-10T00:00:00.000Z">2024. 06. 10.</time><span>지식 공유</span><span>5분 읽기</span></div><h3><a class="post-title-link" href="/도커이미지/technitium/">[Docker] Technitium DNS Server</a></h3><p>Docker DNS</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-이미지/">도커 이미지</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/도커-이미지/">#도커 이미지</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-03-01T00:00:00.000Z">2024. 03. 01.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/도커이미지/2024-03-01-rocket-chat/">[Docker] Rocket.Chat 오픈소스 메신저</a></h3><p>RocketChat</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-이미지/">도커 이미지</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/도커-이미지/">#도커 이미지</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-02-05T00:00:00.000Z">2024. 02. 05.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/도커이미지/2024-02-05-goaccess/">[Docker] Nginx Proxy Manager용 GoAccess 실시간 대시보드 구축하기</a></h3><p>GoAccess</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-이미지/">도커 이미지</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/도커-이미지/">#도커 이미지</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-01-05T00:00:00.000Z">2024. 01. 05.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/도커이미지/2024-01-05-rustdesk/">[Docker] 오픈소스 원격 관리 도커로 구축하기 (RustDesk)</a></h3><p>RustDesk</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-이미지/">도커 이미지</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/도커-이미지/">#도커 이미지</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Docker] 개인 인증 서버 구축하기 - Authentik","description":"Authentik","datePublished":"2023-05-16T00:00:00.000Z","dateModified":"2023-05-16T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4%EC%9D%B4%EB%AF%B8%EC%A7%80/2023-12-08-authentik/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

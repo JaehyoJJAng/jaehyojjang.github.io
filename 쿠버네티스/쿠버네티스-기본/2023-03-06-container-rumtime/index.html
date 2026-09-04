@@ -1,0 +1,163 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[k8s] 컨테이너 런타임 docker와 containerd의 차이 | Hyo Labs</title><meta name="description" content="컨테이너 런타임"><link rel="canonical" href="https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-03-06-container-rumtime/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[k8s] 컨테이너 런타임 docker와 containerd의 차이 | Hyo Labs"><meta property="og:description" content="컨테이너 런타임"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-03-06-container-rumtime/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[k8s] 컨테이너 런타임 docker와 containerd의 차이</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-03-06T00:00:00.000Z">2023. 03. 06.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/쿠버네티스/">쿠버네티스</a></div><div><strong>읽는 시간</strong><span>1분</span></div><div><strong>태그</strong><span><a href="/tags/쿠버네티스/">#쿠버네티스</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">2개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#-containerd" data-depth="2">‣ containerd</a><a href="#-docker" data-depth="2">‣ docker</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="︎-docker">▶︎ Docker</h1>
+<p>도커는 컨테이너 런타임을 포함한 종합적인 컨테이너 플랫폼으로,</p>
+<p>컨테이너 생성, 관리, 배포, 저장소 관리 등의 기능을 통합적으로 제공합니다.</p>
+<br>
+<h1 id="︎-containerd">▶︎ containerd</h1>
+<p><code>containerd</code>는 도커에서 분리된 <strong>컨테이너 런타임</strong> 입니다.</p>
+<p>컨테이너 런타임은 도커의 핵심 컴포넌트 중 하나이며, 컨테이너 생애주기 관리와 이미지 관리를 담당합니다.</p>
+<p><code>containerd</code>는 컨테이너를 시작하고 종료하는데 필요한 핵심 동작을 담당하며, <strong>도커외 다른 컨테이너 관리 도구에서도 사용할 수 있습니다.</strong></p>
+<br>
+<h1 id="︎-k8s에서-런타임으로-사용될-때-차이">▶︎ k8s에서 런타임으로 사용될 때 차이</h1>
+<p>k8s의 컨테이너 런타임으로 도커를 사용하는 것과 분리된 <code>containerd</code>를 사용하는 것에는 차이가 있습니다.</p>
+<br>
+<h2 id="-containerd">‣ containerd</h2>
+<p>containerd를 사용하는 경우에는 각 pods를 보는 명령어를 실행했을 때,</p>
+<p>containerd가 중지된 상태에서도 확인이 가능합니다. (다른 삭제나 생성 등의 명령어도 정상적으로 동작합니다.)</p>
+<p>즉, <strong>API 서버가 정상적으로</strong> 동작합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> stop</span><span style="color:var(--astro-code-token-string)"> containerd</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> pods</span></span></code></pre>
+<br>
+<h2 id="-docker">‣ docker</h2>
+<p>하지만, 컨테이너 런타임으로 도커를 사용중이라면 도커를 중지시킨 후,</p>
+<p>pods 명령어를 치더라도 API 서버로 명령어가 도달하지 못하기에 출력되지 않습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">systemctl</span><span style="color:var(--astro-code-token-string)"> stop</span><span style="color:var(--astro-code-token-string)"> docker</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> pods</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-03-20T00:00:00.000Z">2025. 03. 20.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2025-03-20-cluster-upgrade/">[k8s] 쿠버네티스 클러스터 버전 업그레이드 방법 및 주의사항</a></h3><p>k8s 버전 정책 (Skew Policy) 쿠버네티스는 업스트림 마이너 버전을 평균 4개월에 한 번씩 Release 합니다. 그렇기에 새로운 마이너 버전이 Release 되는 시점이 바로 쿠버네티스 버전을 업그레이드하는 적절한 시기가...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-11T00:00:00.000Z">2023. 06. 11.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-06-11-ingress/">[k8s] Ingress 실습 &amp; helm으로 ingress-nginx-controller 설치하기</a></h3><p>helm, ingress</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-10T00:00:00.000Z">2023. 06. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-06-10-django-project/">[k8s] Django 기반 서비스 배포하기 (Feat: nfs / pv,pvc / configmap)</a></h3><p>실습</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-05-10T00:00:00.000Z">2023. 05. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-05-10-kubernetes-private-registry/">[k8s] containerd 환경에서 이미지 레지스트리에 배포된 프라이빗 이미지 사용하는 방법</a></h3><p>개요 최근 쿠버네티스 클러스터를 구축하면서 CRI(Container Runtime Interface)가 Docker 대신 containerd 기반으로 설정된 경우가 많아졌어요. 이러한 환경에서 Docker hub의 프라이빗 이미지를...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[k8s] 컨테이너 런타임 docker와 containerd의 차이","description":"컨테이너 런타임","datePublished":"2023-03-06T00:00:00.000Z","dateModified":"2023-03-06T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-03-06-container-rumtime/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

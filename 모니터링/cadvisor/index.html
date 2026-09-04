@@ -1,0 +1,246 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Docker / 모니터링] cAdvisor로 컨테이너 관리하기 | Hyo Labs</title><meta name="description" content="혹시! 반쪽짜리 모니터링을 하고 계신가요? 개인 프로젝트나 토이 프로젝트를 위해 홈서버를 운영하시는 분들이라면 한 번쯤 모니터링 시스템 구축을 고민해 보셨을 거에요! 많은 분들이 업계 표준 조합인 Prometheus + Grafana + Node Exporter 를 사용해 멋진 대시보드..."><link rel="canonical" href="https://jaehyojjang.dev/%EB%AA%A8%EB%8B%88%ED%84%B0%EB%A7%81/cadvisor/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Docker / 모니터링] cAdvisor로 컨테이너 관리하기 | Hyo Labs"><meta property="og:description" content="혹시! 반쪽짜리 모니터링을 하고 계신가요? 개인 프로젝트나 토이 프로젝트를 위해 홈서버를 운영하시는 분들이라면 한 번쯤 모니터링 시스템 구축을 고민해 보셨을 거에요! 많은 분들이 업계 표준 조합인 Prometheus + Grafana + Node Exporter 를 사용해 멋진 대시보드..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%AA%A8%EB%8B%88%ED%84%B0%EB%A7%81/cadvisor/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Docker / 모니터링] cAdvisor로 컨테이너 관리하기</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2025-03-11T00:00:00.000Z">2025. 03. 11.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/도커기반-모니터링/">도커기반 모니터링</a></div><div><strong>읽는 시간</strong><span>2분</span></div><div><strong>태그</strong><span><a href="/tags/cAdvisor/">#cAdvisor</a></span></div></div></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">3개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#step-1-cadvisor-도커로-띄우기" data-depth="2">STEP 1: cAdvisor 도커로 띄우기!</a><a href="#step-2-prometheusyml에-수집-대상target-추가하기" data-depth="2">STEP 2: prometheus.yml에 수집 대상(Target) 추가하기!</a><a href="#step-3-실행하고-확인하기" data-depth="2">STEP 3: 실행하고 확인하기</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="혹시-반쪽짜리-모니터링을-하고-계신가요">혹시! 반쪽짜리 모니터링을 하고 계신가요?</h1>
+<p>개인 프로젝트나 토이 프로젝트를 위해 홈서버를 운영하시는 분들이라면 한 번쯤 모니터링 시스템 구축을 고민해 보셨을 거에요!</p>
+<p>많은 분들이 업계 표준 조합인 <code>Prometheus</code> + <code>Grafana</code> + <code>Node Exporter</code>를 사용해 멋진 대시보드를 구축해 사용하고 계시는데요! 저도 포함해서요.</p>
+<br>
+<p>서버의 CPU 사용량이나 메모리 사용률, 네트워크 트래픽을 한눈에 보며 흐뭇해하던 것도 잠시 ..</p>
+<p>문득 이런 생각이 듭니다 ..!</p>
+<br>
+<p><strong>CPU 사용량이 50%가 넘는데 .. 어떤 컨테이너가 이렇게 많이 쓰는거지?</strong></p>
+<p>네. 저는 홈서버에서 돌아가는 애플리케이션 90%는 모두 도커 컨테이너 기반입니다!</p>
+<p>저는 컨테이너를 올렸다가 내리는 짓을 많이 한답니다 ..</p>
+<br>
+<p><code>Node Exporter</code>는 우리에게 서버라는 건물 전체의 전기 사용량은 알려주지만, “A호실”, “B호실” 처럼 각각의 컨테이너가 얼마만큼의 리소스를 사용하는지는 알려주지 않아요 ..!</p>
+<br>
+<p>바로 이 마지막 퍼즐을 채워주는 것이 오늘의 주인공 <strong>cAdvisor</strong> 입니다.<br>
+<img src="https://github.com/google/cadvisor/raw/master/logo.png" alt="image"></p>
+<br>
+<h1 id="cadvisor는-뭐에요-선생님">cAdvisor는 뭐에요 선생님!</h1>
+<ul>
+<li><a href="https://github.com/google/cadvisor">https://github.com/google/cadvisor</a></li>
+</ul>
+<p>cAdvisor(Container Advisor)는 Google이 개발한 오픈소스 컨테이너 모니터링 도구입니다! 역시 구글이죠잉? 쿠버네티스부터 ..</p>
+<p>이름 그대로, 실행 중인 <strong>컨테이너의 리소스 사용량과 성능 데이터를 수집하고 분석</strong> 하는데 아주 특화된 놈입니다.</p>
+<br>
+<p>한 번 Node Exporter와 cAdvisor의 역할을 비교해볼까요?</p>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>Node Exporter (서버 관리자)</th>
+<th>cAdvisor (컨테이너 분석가)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>관찰 대상</td>
+<td>호스트 머신 (서버 그 자체)</td>
+<td>호스트 위에서 실행되는 모든 도커 컨테이너 ~</td>
+</tr>
+<tr>
+<td>수집 정보</td>
+<td>서버 전체의 CPU, 메모리, 디스크, 네트워크 등</td>
+<td>개별 컨테이너의 CPU, 메모리, 네트워크, 파일시스템 I/O 등</td>
+</tr>
+<tr>
+<td>하는 일</td>
+<td>“건물 전체 전기 사용량이 80kWh 입니다” 띠딕 …</td>
+<td>“101호가 50kWh, 102호가 25kWh 사용 중입니다!”</td>
+</tr>
+</tbody>
+</table>
+<p>둘은 경쟁 관계가 아닌, 함께 일할 때 비로소 완벽한 그림을 완성하는 최고의 파트너입니다.</p>
+<p>Node Exporter로 서버의 전반적인 건강 상태 확인하고! cAdvisor로 컨테이너 확인하고!</p>
+<br>
+<h1 id="cadvisor-설치하기">cAdvisor 설치하기!</h1>
+<h2 id="step-1-cadvisor-도커로-띄우기">STEP 1: cAdvisor 도커로 띄우기!</h2>
+<ul>
+<li><a href="https://github.com/google/cadvisor">설치 방법은 달라질 수 있으니 공식 깃허브 참고!</a></li>
+</ul>
+<br>
+<p>이제 직접 cAdvisor를 설치해볼게요잉</p>
+<p>cAdvisor 역시 컨테이너로 실행하는 것이 가장 간편하겠죠잉?</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">version</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> '3.7'</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">services</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">  # ... 기존 prometheus, grafana, node_exporter 등 ...</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">  # 여기에 cAdvisor 서비스를 추가합니다.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  cadvisor</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    image</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> gcr.io/cadvisor/cadvisor:v0.49.1</span><span style="color:var(--astro-code-token-comment)"> # 안정적인 버전을 명시하는 것을 추천</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    container_name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> cadvisor</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 포트는 외부로 노출하지 않아도 Prometheus가 Docker 내부 네트워크로 접근 가능합니다.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # ports:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    #   - "8080:8080"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    volumes</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">/:/rootfs:ro</span><span style="color:var(--astro-code-token-comment)"> # 컨테이너가 호스트의 루트 파일 시스템에 접근하도록 허용 (읽기 전용)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">/var/run:/var/run:rw</span><span style="color:var(--astro-code-token-comment)"> # Docker 소켓에 접근 권한 부여</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">/sys:/sys:ro</span><span style="color:var(--astro-code-token-comment)"> # 시스템 정보 접근 (읽기 전용)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">/var/lib/docker/:/var/lib/docker:ro</span><span style="color:var(--astro-code-token-comment)"> # Docker 관련 라이브러리 접근 (읽기 전용)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    restart</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> unless-stopped</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # privileged: true # 일부 환경에서 권한 문제 발생 시 필요할 수 있습니다.</span></span></code></pre>
+<br>
+<h2 id="step-2-prometheusyml에-수집-대상target-추가하기">STEP 2: <code>prometheus.yml</code>에 수집 대상(Target) 추가하기!</h2>
+<p>Prometheus가 cAdvisor로부터 데이터를 가져갈 수 있도록 <code>prometheus.yml</code> 설정 파일에 새로운 수집 작업(<code>job</code>)을 추가해주세요잉 ~</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># ... global 설정 ...</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">scrape_configs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">  # ... 기존 prometheus, node_exporter 잡 ...</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">  # cAdvisor를 수집 대상으로 추가</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  - </span><span style="color:var(--astro-code-token-keyword)">job_name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 'cadvisor'</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    scrape_interval</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 15s</span><span style="color:var(--astro-code-token-comment)"> # 15초마다 데이터 수집</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    static_configs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">      # docker-compose 내부 네트워크에서는 서비스 이름으로 접근 가능</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">targets</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-foreground)"> [</span><span style="color:var(--astro-code-token-string-expression)">'cadvisor:8080'</span><span style="color:var(--astro-code-foreground)">]</span></span></code></pre>
+<h2 id="step-3-실행하고-확인하기">STEP 3: 실행하고 확인하기</h2>
+<p>이제 모두 끝났으니 배포하고 확인하러 가봐요~</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> compose</span><span style="color:var(--astro-code-token-string)"> up</span><span style="color:var(--astro-code-token-string)"> -d</span><span style="color:var(--astro-code-token-string)"> --force-recreate</span></span></code></pre>
+<br>
+<h1 id="grafana-대시보드로-날개-달기">Grafana 대시보드로 날개 달기</h1>
+<p>데이터 수집이 시작되었으니, 이제 Grafana로 멋지게 시각화하면 끄으으으읕!</p>
+<br>
+<p>처음부터 직접 대시보드를 만들려고 노력할 필요 없어요!</p>
+<p>Grafana 커뮤니티에 능력자들이 참 많답니다 ..</p>
+<p>저는 <a href="https://grafana.com/grafana/dashboards/19908-docker-container-monitoring-with-prometheus-and-cadvisor/">대시보드 ID 19908</a>을 사용하고 있어요!</p>
+<br>
+<br>
+<h1 id="마무리">마무리</h1>
+<p>cAdvisor를 사용해서 컨테이너 관리에 힘을 내봅시다! 감사합니다 ^_^</p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-03-10T00:00:00.000Z">2025. 03. 10.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/grafana-nginx-exporter/">[Docker / 모니터링] nginx 메트릭(Metric) 시각화하기</a></h3><p>개요 사진 출처: Grafana의 Nginx 대시보드 nginx는 많은 웹 서버 환경에서 필수적으로 사용되죠? 저또한 홈서버 상단에 nginx가 위치해있습니다. nginx를 운영하다보면 nginx 의 상태와 트래픽을 실시간으로 모니터...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-02-10T00:00:00.000Z">2025. 02. 10.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/opensearch/">[Docker / 모니터링] Opensearch 설치 및 대시보드 설정하기</a></h3><p>개요 Opensearch는 AWS에서 기존의 ElasticSearch 버전을 포크( fork )하여 개발된 프로젝트입니다. Opensearch가 개발된 배경을 자세하게 알아보고 싶다면 링크를 참고해보세요. 이번 포스팅에서는 Opens...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-03-11T00:00:00.000Z">2024. 03. 11.</time><span>지식 공유</span><span>5분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/plg-stack/">[Docker / 모니터링] PLG(Promtail, Loki, Grafana)로 로그 관리 시스템 구축</a></h3><p>개요 바로 이전 게시글에서 ELK + Filebeat로 로그 관리 시스템 구축을 진행했었다. 개인용 서버에서 무거운 ELK 스택을 쓸 이유가 굳이 있을까? 라는 생각이 들었다. 그리고 ELK 스택은 무엇보다 러닝 커브가 좀 있다. 노...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker/">#Docker</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-03-10T00:00:00.000Z">2024. 03. 10.</time><span>지식 공유</span><span>5분 읽기</span></div><h3><a class="post-title-link" href="/모니터링/elk-stack/">[Docker / 모니터링] ELK + Filebeat로 로그 관리 시스템 구축</a></h3><p>개요 최근 운영 중인 리눅스 서버들을 모니터링 하기 위해서 Prometheus와 Grafana를 통해 각 서버들의 메트릭을 수집하고 시각화를 해봤었다. (Prometheus의 node-exporter로 서버 모니터링하기) 이번에는 각...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커기반-모니터링/">도커기반 모니터링</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker/">#Docker</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Docker / 모니터링] cAdvisor로 컨테이너 관리하기","description":"혹시! 반쪽짜리 모니터링을 하고 계신가요? 개인 프로젝트나 토이 프로젝트를 위해 홈서버를 운영하시는 분들이라면 한 번쯤 모니터링 시스템 구축을 고민해 보셨을 거에요! 많은 분들이 업계 표준 조합인 Prometheus + Grafana + Node Exporter 를 사용해 멋진 대시보드...","datePublished":"2025-03-11T00:00:00.000Z","dateModified":"2025-03-11T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%AA%A8%EB%8B%88%ED%84%B0%EB%A7%81/cadvisor/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

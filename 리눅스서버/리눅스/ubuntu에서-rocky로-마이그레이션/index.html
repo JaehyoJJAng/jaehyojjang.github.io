@@ -1,0 +1,312 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Linux] Ubuntu 24.04 -&gt; Rocky 10 마이그레이션 | Hyo Labs</title><meta name="description" content="개요 기존 홈서버에서 운영 중인 Ubuntu 24.04 서버의 모든 서비스( Docker , Gatsby , 데이터 등등)를 새로운 Rocky 서버로 누락 없이 이관하기 위한 과정을 기록해보려고 합니다. 사전 준비 작업 전에, 양쪽 서버의 상태를 확인하겠습니다. Source (Ubunt..."><link rel="canonical" href="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/ubuntu%EC%97%90%EC%84%9C-rocky%EB%A1%9C-%EB%A7%88%EC%9D%B4%EA%B7%B8%EB%A0%88%EC%9D%B4%EC%85%98/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Linux] Ubuntu 24.04 -> Rocky 10 마이그레이션 | Hyo Labs"><meta property="og:description" content="개요 기존 홈서버에서 운영 중인 Ubuntu 24.04 서버의 모든 서비스( Docker , Gatsby , 데이터 등등)를 새로운 Rocky 서버로 누락 없이 이관하기 위한 과정을 기록해보려고 합니다. 사전 준비 작업 전에, 양쪽 서버의 상태를 확인하겠습니다. Source (Ubunt..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/ubuntu%EC%97%90%EC%84%9C-rocky%EB%A1%9C-%EB%A7%88%EC%9D%B4%EA%B7%B8%EB%A0%88%EC%9D%B4%EC%85%98/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Linux] Ubuntu 24.04 -&gt; Rocky 10 마이그레이션</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2025-12-16T00:00:00.000Z">2025. 12. 16.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/리눅스/">리눅스</a></div><div><strong>읽는 시간</strong><span>3분</span></div></div></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">5개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#고정-ip-설정하기" data-depth="2">고정 IP 설정하기</a><a href="#필수-패키지-설치하기" data-depth="2">필수 패키지 설치하기</a><a href="#rocky에-도커-설치" data-depth="2">Rocky에 도커 설치</a><a href="#데이터-동기화-rsync" data-depth="2">데이터 동기화 (rsync)</a><a href="#동기화-테스트" data-depth="3">동기화 테스트</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<p>기존 홈서버에서 운영 중인 Ubuntu 24.04 서버의 모든 서비스(<code>Docker</code>, <code>Gatsby</code>, 데이터 등등)를</p>
+<p>새로운 Rocky 서버로 누락 없이 이관하기 위한 과정을 기록해보려고 합니다.</p>
+<br>
+<h1 id="사전-준비">사전 준비</h1>
+<p>작업 전에, 양쪽 서버의 상태를 확인하겠습니다.</p>
+<ul>
+<li><strong>Source (Ubuntu 24.04)</strong>: 기존 운영 서버</li>
+<li><strong>Target (Rocky 10)</strong>: 신규 구축 서버</li>
+</ul>
+<br>
+<h1 id="rocky-네트워크-및-기본-설정">Rocky 네트워크 및 기본 설정</h1>
+<h2 id="고정-ip-설정하기">고정 IP 설정하기</h2>
+<p>먼저 Rocky 리눅스에 네트워크 설정을 진행하도록 하겠습니다.</p>
+<br>
+<p>현재 홈서버는 <code>192.168.219.0/24</code> 대역을 사용 중입니다.</p>
+<br>
+<p>기존 운영 서버인 Ubuntu 24.04의 IP 대역은 <code>192.168.219.110</code>을 사용하고 있습니다.</p>
+<p>이와 비슷한 대역인 <code>192.168.219.111</code> 대역으로 Rocky에 설정해주도록 하겠습니다.<br>
+(새로운 IP 대역 할당 전 이미 점유되어 있는지 <code>ping</code> 명령어 등으로 확인하는 작업이 필요합니다.)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 연결 디바이스 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">nmcli</span><span style="color:var(--astro-code-token-string)"> device</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 고정 IP 설정 (ens18)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">nmcli</span><span style="color:var(--astro-code-token-string)"> con</span><span style="color:var(--astro-code-token-string)"> mod</span><span style="color:var(--astro-code-token-string)"> ens18</span><span style="color:var(--astro-code-token-string)"> ipv4.addresses</span><span style="color:var(--astro-code-token-string)"> 192.168.219.111/24</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">nmcli</span><span style="color:var(--astro-code-token-string)"> con</span><span style="color:var(--astro-code-token-string)"> mod</span><span style="color:var(--astro-code-token-string)"> ens18</span><span style="color:var(--astro-code-token-string)"> ipv4.gateway</span><span style="color:var(--astro-code-token-constant)"> 192.168.219.1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">nmcli</span><span style="color:var(--astro-code-token-string)"> con</span><span style="color:var(--astro-code-token-string)"> mod</span><span style="color:var(--astro-code-token-string)"> ens18</span><span style="color:var(--astro-code-token-string)"> ipv4.dns</span><span style="color:var(--astro-code-token-string-expression)"> "8.8.8.8 8.8.4.4"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">nmcli</span><span style="color:var(--astro-code-token-string)"> con</span><span style="color:var(--astro-code-token-string)"> mod</span><span style="color:var(--astro-code-token-string)"> ens18</span><span style="color:var(--astro-code-token-string)"> ipv4.method</span><span style="color:var(--astro-code-token-string)"> manual</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 설정 적용 및 재시작</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">nmcli</span><span style="color:var(--astro-code-token-string)"> con</span><span style="color:var(--astro-code-token-string)"> down</span><span style="color:var(--astro-code-token-string)"> ens18</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-token-function)"> nmcli</span><span style="color:var(--astro-code-token-string)"> con</span><span style="color:var(--astro-code-token-string)"> up</span><span style="color:var(--astro-code-token-string)"> ens18</span></span></code></pre>
+<br>
+<h2 id="필수-패키지-설치하기">필수 패키지 설치하기</h2>
+<p>데이터 전송 및 <code>Docker</code> 구동을 위한 기본 도구를 설치하겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">dnf</span><span style="color:var(--astro-code-token-string)"> update</span><span style="color:var(--astro-code-token-string)"> -y</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">dnf</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> rsync</span><span style="color:var(--astro-code-token-string)"> curl</span><span style="color:var(--astro-code-token-string)"> wget</span><span style="color:var(--astro-code-token-string)"> git</span><span style="color:var(--astro-code-token-string)"> vim</span></span></code></pre>
+<br>
+<h1 id="docker-컨테이너-및-볼륨-이관">Docker 컨테이너 및 볼륨 이관</h1>
+<ul>
+<li><a href="https://docs.rockylinux.org/10/gemstones/containers/docker/">Docker install guide</a></li>
+</ul>
+<br>
+<p>현재 Ubuntu 서버에는 실제 서비스가 운영되고 있는 도커 컨테이너가 다수 존재합니다.</p>
+<br>
+<p>단순히 이미지만 옮기는 것이 아니라 컨테이너와 연동된 <code>Persistent Volume</code>도 같이 옮기는 것이 핵심이죠.</p>
+<br>
+<h2 id="rocky에-도커-설치">Rocky에 도커 설치</h2>
+<p>RHEL 계열에 맞는 도커 레포지토리를 추가하고 설치합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">dnf</span><span style="color:var(--astro-code-token-string)"> config-manager</span><span style="color:var(--astro-code-token-string)"> --add-repo</span><span style="color:var(--astro-code-token-string)"> https://download.docker.com/linux/centos/docker-ce.repo</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">dnf</span><span style="color:var(--astro-code-token-string)"> update</span><span style="color:var(--astro-code-token-string)"> -y</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">dnf</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> docker-ce</span><span style="color:var(--astro-code-token-string)"> docker-ce-cli</span><span style="color:var(--astro-code-token-string)"> containerd.io</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 도커 서비스 시작</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">systemctl</span><span style="color:var(--astro-code-token-string)"> enable</span><span style="color:var(--astro-code-token-string)"> --now</span><span style="color:var(--astro-code-token-string)"> docker</span></span></code></pre>
+<br>
+<h2 id="데이터-동기화-rsync">데이터 동기화 (<code>rsync</code>)</h2>
+<p>Ubuntu 서버의 도커 데이터를 Rocky 서버로 밀어넣겠습니다.</p>
+<br>
+<p>데이터 손실 등의 문제를 방지하기 위해 Ubuntu에서 동작 중인 컨테이너들을 잠시 중지(<code>stop</code>)해주세요.</p>
+<br>
+<p><strong>1. 컨테이너 중지</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> stop</span><span style="color:var(--astro-code-foreground)"> $(</span><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> ps</span><span style="color:var(--astro-code-token-string)"> -a</span><span style="color:var(--astro-code-token-string)"> -q</span><span style="color:var(--astro-code-foreground)">)</span></span></code></pre>
+<br>
+<p><strong>2. bind mount된 데이터(호스트 폴더) 전송</strong></p>
+<p><code>docker-compose.yaml</code> 파일이 있는 프로젝트 폴더들을 모두 Rocky로 전송하겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">rsync</span><span style="color:var(--astro-code-token-string)"> -avz</span><span style="color:var(--astro-code-token-string)"> /home/dev/docker-programs</span><span style="color:var(--astro-code-token-string)"> root@192.168.219.111:/home/user/</span></span></code></pre>
+<br>
+<p><strong>3. Docker volumes (내부 볼륨) 전송</strong></p>
+<p><code>docker volume create</code>로 생성된 볼륨 데이터는 보통 <code>/var/lib/docker/volumes</code>에 위치합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">rsync</span><span style="color:var(--astro-code-token-string)"> -avz</span><span style="color:var(--astro-code-token-string)"> /var/lib/docker/volumes/</span><span style="color:var(--astro-code-token-string)"> root@192.168.219.111:/var/lib/docker/volumes/</span></span></code></pre>
+<br>
+<h3 id="동기화-테스트">동기화 테스트</h3>
+<p>Rocky 서버로 이동하여 전송한 볼륨 데이터가 동기화가 되었는지 확인해봅니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> volumes</span><span style="color:var(--astro-code-token-string)"> ls</span></span></code></pre>
+<p>만약 <code>docker volumes ls</code>를 실행했을 때 <strong>아무 볼륨도 동기화가 되어있지 않는다면 아래 작업을 수행해보세요.</strong></p>
+<br>
+<p><strong>1. SELinux 권한 이슈</strong></p>
+<p>Ubuntu는 <code>SELinux</code>를 사용하지 않지만, Rocky는 기본적으로 사용하고 있습니다.</p>
+<p>Ubuntu에서 가져온 파일은 Rocky OS 입장에서 <strong>보안 라벨이 없는</strong> 파일이라서 도커 데몬 접근이 차단될 수도 있습니다.</p>
+<br>
+<p>이런 경우에는 도커 데몬 로그에 이와 관련한 접근 권한 거부 등의 로그가 발생하니 필수적으로 도커 데몬 로그를 확인해 봅시다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">journalctl</span><span style="color:var(--astro-code-token-string)"> -xeu</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-foreground)"> </span></span></code></pre>
+<br>
+<p>해결 방법은 다음과 같습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 1. 도커 데몬이 인식할 수 있도록 소유권 확정 (보통 root)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> chown</span><span style="color:var(--astro-code-token-string)"> -R</span><span style="color:var(--astro-code-token-string)"> root:root</span><span style="color:var(--astro-code-token-string)"> /var/lib/docker/volumes</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 2. 파일 권한 설정 (일반적으로 755 혹은 _data 내부는 각 컨테이너 설정 따름)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> chmod</span><span style="color:var(--astro-code-token-string)"> -R</span><span style="color:var(--astro-code-token-constant)"> 755</span><span style="color:var(--astro-code-token-string)"> /var/lib/docker/volumes</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 3. ★ 핵심: SELinux 보안 문맥 복구 (이게 안 되어 있으면 안 보일 수 있음)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> restorecon</span><span style="color:var(--astro-code-token-string)"> -Rv</span><span style="color:var(--astro-code-token-string)"> /var/lib/docker/volumes</span></span></code></pre>
+<br>
+<p><strong>2. 도커 데몬 재시작</strong></p>
+<p>단순히 <code>/var/lib/docker/volumes</code>만 이식한 경우 도커 데몬은 이를 모를 수 있습니다.</p>
+<p>강제로 다시 스캔하도록 해야합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> restart</span><span style="color:var(--astro-code-token-string)"> docker</span></span></code></pre>
+<p>저는 이 방법을 통해 도커 볼륨이 정상적으로 동기화되었습니다.</p>
+<br>
+<p><strong>3. Rocky에서 컨테이너 복구</strong></p>
+<p>Rocky 서버로 이동하여 전송받은 <code>docker-compose.yaml</code> 경로에서 컨테이너를 실행합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> /home/user/docker-programs/mysql</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">docker-compose</span><span style="color:var(--astro-code-token-string)"> up</span><span style="color:var(--astro-code-token-string)"> -d</span><span style="color:var(--astro-code-token-string)"> --build</span></span></code></pre>
+<br>
+<h1 id="네이티브-애플리케이션-이관-gatsbynodejs">네이티브 애플리케이션 이관 (<code>gatsby</code>/<code>node.js</code>)</h1>
+<p>Docker가 아닌 호스트에 직접 설치된 Gatsby, Node.js 앱 이관 작업을 시작하겠습니다.</p>
+<br>
+<p><strong>1. 런타임 환경 구성 (<code>node.js</code>)</strong></p>
+<p>제가 운영 중인 Gatsby의 경우 Node.js 버전이 높은 경우 호환성 문제로 실행이 되지 않기 때문에,</p>
+<p>기존 Ubuntu와 버전을 동일하게 맞추도록 하겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># Node.js 모듈 리스트 확인 및 활성화</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> dnf</span><span style="color:var(--astro-code-token-string)"> module</span><span style="color:var(--astro-code-token-string)"> list</span><span style="color:var(--astro-code-token-string)"> nodejs</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> dnf</span><span style="color:var(--astro-code-token-string)"> module</span><span style="color:var(--astro-code-token-string)"> enable</span><span style="color:var(--astro-code-token-string)"> nodejs:20</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> dnf</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> nodejs</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> npm</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -g</span><span style="color:var(--astro-code-token-string)"> gatsby-cli</span><span style="color:var(--astro-code-token-string)"> pm2</span></span></code></pre>
+<br>
+<p><strong>2. 프로젝트 소스코드 이관</strong></p>
+<p><code>node_modules</code> 폴더는 OS 아키텍처에 따라서 바이너리가 다를 수 있습니다.</p>
+<p>그러므로 해당 파일은 제외하고 전송한 뒤, Rocky에서 재설치하는 것이 가장 깔끔합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># node_modules와 .cache를 제외하고 전송</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">rsync</span><span style="color:var(--astro-code-token-string)"> -avz</span><span style="color:var(--astro-code-token-string)"> --exclude</span><span style="color:var(--astro-code-token-string-expression)"> 'node_modules'</span><span style="color:var(--astro-code-token-string)"> --exclude</span><span style="color:var(--astro-code-token-string-expression)"> '.cache'</span><span style="color:var(--astro-code-token-string)"> --exclude</span><span style="color:var(--astro-code-token-string-expression)"> '.trivy'</span><span style="color:var(--astro-code-token-string)"> /path/to/gatsby-project</span><span style="color:var(--astro-code-token-string)"> root@192.168.219.210:/path/to/dest</span></span></code></pre>
+<br>
+<p>의존성 재설치 및 빌드</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> /path/to/gatsby-project</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">npm</span><span style="color:var(--astro-code-token-string)"> install</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">gatsby</span><span style="color:var(--astro-code-token-string)"> build</span></span></code></pre>
+<br>
+<h1 id="systemd-서비스-이관">systemd 서비스 이관</h1>
+<p>현재 Ubuntu 서버에는 <code>Systemd</code> 기반의 개별 서비스가 1개 동작하고 있습니다.</p>
+<br>
+<p>해당 서비스또한 Rocky로 이관해주도록 하겠습니다.</p>
+<br>
+<p>Ubuntu 서버에서 현재 동작 중인 systemd 리스트 확인</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> list-units</span><span style="color:var(--astro-code-token-string)"> --state=running</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 바로 아래 resource 서비스입니다.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">resource.service</span><span style="color:var(--astro-code-token-string)">                  loaded</span><span style="color:var(--astro-code-token-string)"> active</span><span style="color:var(--astro-code-token-string)"> running</span><span style="color:var(--astro-code-token-string)"> Python</span><span style="color:var(--astro-code-token-string)"> Server</span><span style="color:var(--astro-code-token-string)"> Resource</span><span style="color:var(--astro-code-token-string)"> Monitoring</span></span></code></pre>
+<br>
+<p>위 <code>resource.service</code> 서비스 파일은 <code>/etc/systemd/system/resource.service</code>에 위치하고 있습니다.</p>
+<p>해당 파일을 Rocky로 이관해줍시다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">rsync</span><span style="color:var(--astro-code-token-string)"> -avz</span><span style="color:var(--astro-code-token-string)"> /etc/systemd/system/resource.service</span><span style="color:var(--astro-code-token-string)"> root@192.168.219.111:/etc/systemd/system/</span></span></code></pre>
+<br>
+<h1 id="시스템-설정-및-기타-데이터-이관">시스템 설정 및 기타 데이터 이관</h1>
+<p>놓치기 쉬운 시스템 설정들을 챙깁니다.</p>
+<br>
+<p><strong>사용자 계정 및 Crontab</strong></p>
+<p><code>/etc/passwd</code>를 덮어쓰는 것은 위험하므로, 사용자 계정은 Rocky에서 새로 생성하고 홈 디렉토리 데이터만 <code>rsync</code> 하는 것을 추천합니다.</p>
+<ul>
+<li><strong>Crontab 백업 및 복원</strong>
+<ul>
+<li>Ubuntu: <code>crontab -l &gt; my_cron_backup.txt</code></li>
+<li>파일 전송 후 Rocky: <code>crontab my_cron_backup.txt</code></li>
+</ul>
+</li>
+</ul>
+<br>
+<p><strong>방화벽 설정 (Firewalld)</strong></p>
+<p>Ubuntu의 ufw 규칙을 Rocky의 firewalld로 변환하여 적용해야 합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 예: 80, 443, 8000 포트 허용</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> firewall-cmd</span><span style="color:var(--astro-code-token-string)"> --permanent</span><span style="color:var(--astro-code-token-string)"> --add-port=80/tcp</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> firewall-cmd</span><span style="color:var(--astro-code-token-string)"> --permanent</span><span style="color:var(--astro-code-token-string)"> --add-port=443/tcp</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> firewall-cmd</span><span style="color:var(--astro-code-token-string)"> --permanent</span><span style="color:var(--astro-code-token-string)"> --add-port=8000/tcp</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> firewall-cmd</span><span style="color:var(--astro-code-token-string)"> --reload</span></span></code></pre>
+<br>
+<h1 id="마무리">마무리</h1>
+<p><strong>마이그레이션 요약 체크리스트</strong></p>
+<ul>
+<li>[✔️] 네트워크: Rocky 서버 IP (192.168.219.210) 설정 완료</li>
+<li>[✔️] Docker: 볼륨 데이터 Rsync 완료 및 컨테이너 Up</li>
+<li>[✔️] App: Node.js 설치 및 Gatsby 프로젝트 빌드/구동 완료</li>
+<li>[✔️] Data: DB, 정적 파일 등 누락 없이 Rsync 완료</li>
+<li>[✔️] System: 방화벽 포트 오픈 및 Crontab 등록 완료</li>
+</ul>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-11-10T00:00:00.000Z">2025. 11. 10.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/디스크-복구-이슈/">[Linux] 테스트 서버 디스크 장애 이슈</a></h3><p>개요 OS : Rocky 8.10 디스크 구성 /dev/sda : 메인 디스크 /dev/sdb : 백업 디스크 상황 평소에 서버 로그에 READ sda .... , swap 관련 메시지가 간간히 보였음. 어느 날 I/O 관련 로그가...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-19T00:00:00.000Z">2025. 10. 19.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/linux_gateway/">[Linux] 리눅스 서버를 게이트웨이로 만드는 방법 (iptables)</a></h3><p>개요 &quot;Main 서버는 외부 인터넷 접속이 가능한데, 이 서버에만 연결된 Sub 서버는 왜 인터넷이 안 될까?&quot; apt 업데이트나 curl 명령어가 동작하지 않는 &#39;오프라인 서버&#39;는 개발 및 운영에 큰 불편함을 줍니다. 이 문제를 해...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/iptables/">#iptables</a><a class="tag-link" href="/tags/게이트웨이/">#게이트웨이</a><a class="tag-link" href="/tags/gateway/">#gateway</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-15T00:00:00.000Z">2025. 10. 15.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ssh-keygen/">[Linux] SSH Keygen으로 원격 접속 키 생성하기</a></h3><p>SSH Key 인증? SSH Key 인증은 비대칭 암호화라는 방식을 사용합니다. 한 쌍의 키(Key Pair)를 생성하여 하나는 내가 가지고 있고(개인 키, Private Key), 하나는 서버에 등록(공개 키, Public Key)...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-11T00:00:00.000Z">2025. 10. 11.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/rocky10-biosboot/">[Linux] Rocky 10 설치 시 biosboot 파티션 설정 경고</a></h3><p>개요 Rocky 10 디스크 파티션을 설정하는 도중에 다음과 같은 경고 메세지를 보게 되었습니다. &quot;BIOS 기반 시스템은 GPT 디스크에서 부팅하기 위해 1Mib &#39;biosboot&#39; 유형의 파티션이 필요합니다.&quot; 이 메시지에서 시작...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Linux] Ubuntu 24.04 -> Rocky 10 마이그레이션","description":"개요 기존 홈서버에서 운영 중인 Ubuntu 24.04 서버의 모든 서비스( Docker , Gatsby , 데이터 등등)를 새로운 Rocky 서버로 누락 없이 이관하기 위한 과정을 기록해보려고 합니다. 사전 준비 작업 전에, 양쪽 서버의 상태를 확인하겠습니다. Source (Ubunt...","datePublished":"2025-12-16T00:00:00.000Z","dateModified":"2025-12-16T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/ubuntu%EC%97%90%EC%84%9C-rocky%EB%A1%9C-%EB%A7%88%EC%9D%B4%EA%B7%B8%EB%A0%88%EC%9D%B4%EC%85%98/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

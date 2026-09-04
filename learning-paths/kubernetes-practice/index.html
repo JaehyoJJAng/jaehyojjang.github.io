@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>쿠버네티스 실습 | Hyo Labs</title><meta name="description" content="설치, 서비스 디스커버리, Ingress, 업그레이드와 장애 대응 흐름을 따라갑니다."><link rel="canonical" href="https://jaehyojjang.dev/learning-paths/kubernetes-practice/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="쿠버네티스 실습 | Hyo Labs"><meta property="og:description" content="설치, 서비스 디스커버리, Ingress, 업그레이드와 장애 대응 흐름을 따라갑니다."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/learning-paths/kubernetes-practice/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/" aria-current="page">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><section><h1 class="page-title">쿠버네티스 실습</h1><p class="page-description">설치, 서비스 디스커버리, Ingress, 업그레이드와 장애 대응 흐름을 따라갑니다.</p></section><section class="section-block"><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-03-20T00:00:00.000Z">2025. 03. 20.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2025-03-20-cluster-upgrade/">[k8s] 쿠버네티스 클러스터 버전 업그레이드 방법 및 주의사항</a></h3><p>k8s 버전 정책 (Skew Policy) 쿠버네티스는 업스트림 마이너 버전을 평균 4개월에 한 번씩 Release 합니다. 그렇기에 새로운 마이너 버전이 Release 되는 시점이 바로 쿠버네티스 버전을 업그레이드하는 적절한 시기가...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-11T00:00:00.000Z">2023. 06. 11.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-06-11-ingress/">[k8s] Ingress 실습 &amp; helm으로 ingress-nginx-controller 설치하기</a></h3><p>helm, ingress</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-10T00:00:00.000Z">2023. 06. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-06-10-django-project/">[k8s] Django 기반 서비스 배포하기 (Feat: nfs / pv,pvc / configmap)</a></h3><p>실습</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-05-15T00:00:00.000Z">2023. 05. 15.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-05-15-k8s-service-discovery/">[k8s] 쿠버네티스에서의 서비스 디스커버리 이해와 구현 예제</a></h3><p>개요 쿠버네티스는 마이크로서비스 아키텍처를 운영할 때 필수적인 서비스 디스커버리 기능을 기본적으로 제공합니다! 여러 파드(Pod)가 동적으로 생성되고 소멸되더라도, 서비스(Service) 리소스를 통해 안정적인 네트워크 접근과 통신이...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/서비스-디스커버리/">#서비스 디스커버리</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-05-10T00:00:00.000Z">2023. 05. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-05-10-kubernetes-private-registry/">[k8s] containerd 환경에서 이미지 레지스트리에 배포된 프라이빗 이미지 사용하는 방법</a></h3><p>개요 최근 쿠버네티스 클러스터를 구축하면서 CRI(Container Runtime Interface)가 Docker 대신 containerd 기반으로 설정된 경우가 많아졌어요. 이러한 환경에서 Docker hub의 프라이빗 이미지를...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-04-24T00:00:00.000Z">2023. 04. 24.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-04-23-persistent-volume/">[k8s] 데이터 영속적으로 관리하는 방법 - Persistent Volume / Persistent Volume Claim</a></h3><p>개요 웹 서비스와 데이터베이스(DB)를 각각의 Pod로 운영하는 경우, 데이터의 영속성이 매우 중요하다는거 다들 아실텐데요! 만약 DB Pod가 종료되거나 재시작되면, Pod 내부 스토리지에 저장된 데이터가 함께 소실되기 때문에 이를...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-04-17T00:00:00.000Z">2023. 04. 17.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-04-17-kubernetes-events/">[k8s] Kubernetes Events 조회하기</a></h3><p>쿠버네티스 이벤트 조회</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-03-06T00:00:00.000Z">2023. 03. 06.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-03-06-container-rumtime/">[k8s] 컨테이너 런타임 docker와 containerd의 차이</a></h3><p>컨테이너 런타임</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-01-11T00:00:00.000Z">2023. 01. 11.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-01-11-k8s-install-check/">[k8s] 쿠버네티스 설치 후 구간별 상태 점검하기</a></h3><p>쿠버네티스 설치 점검</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스-설치/">#쿠버네티스 설치</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-01-10T00:00:00.000Z">2023. 01. 10.</time><span>지식 공유</span><span>6분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-01-10-install-k8s-on-ubuntu/">[k8s] Ubuntu 22.04 쿠버네티스 클러스터 구축하기</a></h3><p>개요 쿠버네티스를 주제로한 온라인 강의들의 대부분은 쿠버네티스를 설치할 때 Vagrant 를 사용하여 설치한다. 수업 환경이 수강생들마다 다르기 때문에 이를 통일해야 원활한 강의 진행이 되기 때문에 이해가 안되는 것은 아니다. 하지만...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스-설치/">#쿠버네티스 설치</a></div></div></article></div></section></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

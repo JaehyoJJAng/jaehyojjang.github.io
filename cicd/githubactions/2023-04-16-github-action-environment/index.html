@@ -1,0 +1,183 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Github Actions] Workflows에서 변수 사용하기 | Hyo Labs</title><meta name="description" content="Github Actions #8"><link rel="canonical" href="https://jaehyojjang.dev/cicd/githubactions/2023-04-16-github-action-environment/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Github Actions] Workflows에서 변수 사용하기 | Hyo Labs"><meta property="og:description" content="Github Actions #8"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/cicd/githubactions/2023-04-16-github-action-environment/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Github Actions] Workflows에서 변수 사용하기</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-04-17T00:00:00.000Z">2023. 04. 17.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/Github-Actions/">Github Actions</a></div><div><strong>읽는 시간</strong><span>1분</span></div><div><strong>태그</strong><span><a href="/tags/GitHub-Actions/">#GitHub Actions</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="환경-변수">환경 변수</h1>
+<p>일단 각 workflows가 실행 될때 마다 Github Actions가 가지고 있는 기본 환경 변수가 제공 된다</p>
+<p>물곤 사용자가 원하는 환경 변수를 직접 설정 할 수도 있다. 환경 변수는 step,job 그리고 workflow 전체의 범위로 사용 가능하다</p>
+<p>아래 예제는 step과 job에 환경 변수를 사용한 경우의 예제이다</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">jobs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  test_job</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    runs-on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ubuntu-latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    env</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      TEST_ENV</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> test1234</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "Hello Test World"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        if</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> env.TEST_ENV == 'test1234'</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> echo "첫 번째 테스트 환경변수의 값은 ${TEST1}\n두 번째 테스트 환경변수의 값은 ${TEST2}\n전역 테스트 환경변수의 값은 ${TEST_ENV}입니다."</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        env</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          TEST1</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "Test1 입니다"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          TEST2</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "Test2 입니다"</span></span></code></pre>
+<p>여기서 <code>TEST_ENV</code> 변수와 <code>TEST1</code> 변수가 사용되는 부분을 살펴보자. <code>TEST_ENV</code> 변수는 <code>env.TEST_ENV</code> 형식으로 작성되었다. 왜 그럴까?</p>
+<p><code>run</code> 키로 실행하기 되는 명령어, 즉 <code>run</code> 키로 읽혀지는 환경 변수는 runner 운영체제에서 읽혀진다. job이 runner로 보내진 뒤 변수들이 대체된다</p>
+<p><code>env.TEST_ENV</code> 으로 표현된 이유는 <code>if</code> 키에 있다. <code>if</code> 키로 읽히는 변수는 workflow가 runner로 보내기 전 처리 될 때 대체되어야 하기 때문에 <code>env</code> 를 사용한 것</p>
+<br>
+<p>위의 예제는 명령어를 위한 환경변수 였다면, 아래처럼 actions를 위해 환경 변수를 설정할 수도 있다</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yml"><code><span class="line"><span style="color:var(--astro-code-foreground)">- </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Create Python Setup</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> actions/setup-python@v2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  env</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    SLACK_BOT_TOKEN</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ secrets.SLACK_BOT_TOKEN }}</span></span></code></pre>
+<br>
+<h1 id="secret-환경변수">Secret 환경변수</h1>
+<p>위의 코드에서 {% raw %} <code>${{ secrets.SLACK_BOT_TOKEN }}</code> {% endraw %} 표현을 확인할 수 있다.<br>
+외부에 노출이 되면 안되는 민감한 정보들이 있는데 Github Actions는 이런 정보를 Github에 secrets로 저장해놓고 workflows에서 환경 변수로 사용할 수 있도록 해준다</p>
+<p>secrets 환경 변수는 아래 사진에 표시된 레포지토리의 Settings 탭을 들어간 후 왼쪽 사이드 바의 Secrets 항목을 클릭 후 생성하면 된다<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/4ee7a24d-ddc3-431d-b754-8fb4fcbdbbc4" alt="image"></p>
+<br>
+<h1 id="with-키워드">with 키워드</h1>
+<p>Actions들을 보다보면 <code>env</code> 느낌처럼 <code>with</code> 키워드를 사용하여 변수들을 정의 해놓은 것을 종종 볼 수가 있다</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">jobs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  my_job</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> My Job</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> actions/setup-python@v2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        with</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          py1</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "hello"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          py2</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "world"</span></span></code></pre>
+<p><code>with</code>은 actions에 의해 정의된 파라미터들을 나열해주는 키워드이다. 위의 예제에서 <code>py1</code>, <code>py2</code> 은 <code>actions/setup-python@v2</code> 을 위한 파라미터라는 뜻이 된다.<br>
+파라미터들은 대문자로 변경되고 <code>INPUT_</code> 접두어가 붙여져서 <code>INPUT_PY1</code> 이라는 환경 변수로 변환된다</p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-03T00:00:00.000Z">2023. 06. 03.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-03-cicd-usage-3/">[Github Actions] 컨테이너 환경의 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (3)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-02T00:00:00.000Z">2023. 06. 02.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-02-cicd-usage-2/">[Github Actions] 일반 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (2)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-01T00:00:00.000Z">2023. 06. 01.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-01-cicd-usage-1/">[Github Actions] 개인 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (1)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-05-11T00:00:00.000Z">2023. 05. 11.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-05-11-clound-type-deployment/">[Github Actions] Github Actions + 클라우드 타입(Cloud Type)으로 애플리케이션 배포하기</a></h3><p>Github Actions #12</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Github Actions] Workflows에서 변수 사용하기","description":"Github Actions #8","datePublished":"2023-04-17T00:00:00.000Z","dateModified":"2023-04-17T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/cicd/githubactions/2023-04-16-github-action-environment/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

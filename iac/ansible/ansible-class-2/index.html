@@ -1,0 +1,295 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Ansible] 앤서블 초보 탈출! 2단계: 변수, 조건, 반복문으로 레벨업하기! | Hyo Labs</title><meta name="description" content="개요 안녕하세요! 앤서블 1단계 수업을 무사히 마치고 돌아오신 것을 환영합니다. 🥳 지난 시간에는 nginx를 설치하는 간단한 플레이북을 작성하고 실제로 테스트까지 진행하였습니다. 하지만 실제 업무는 그렇게 단순하지 않겠죠? 서버마다 다른 설정을 적용해야 할 때가 있을 것이고, 수많은..."><link rel="canonical" href="https://jaehyojjang.dev/iac/ansible/ansible-class-2/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Ansible] 앤서블 초보 탈출! 2단계: 변수, 조건, 반복문으로 레벨업하기! | Hyo Labs"><meta property="og:description" content="개요 안녕하세요! 앤서블 1단계 수업을 무사히 마치고 돌아오신 것을 환영합니다. 🥳 지난 시간에는 nginx를 설치하는 간단한 플레이북을 작성하고 실제로 테스트까지 진행하였습니다. 하지만 실제 업무는 그렇게 단순하지 않겠죠? 서버마다 다른 설정을 적용해야 할 때가 있을 것이고, 수많은..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/iac/ansible/ansible-class-2/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Ansible] 앤서블 초보 탈출! 2단계: 변수, 조건, 반복문으로 레벨업하기!</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2024-05-21T00:00:00.000Z">2024. 05. 21.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/Ansible/">Ansible</a></div><div><strong>읽는 시간</strong><span>2분</span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2024년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">6개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#오늘의-실습-시나리오" data-depth="2">오늘의 실습 시나리오</a><a href="#플레이북에-변수-적용하기" data-depth="2">플레이북에 변수 적용하기</a><a href="#테스트" data-depth="2">테스트</a><a href="#오늘의-실습-시나리오-1" data-depth="2">오늘의 실습 시나리오</a><a href="#오늘의-실습-시나리오-2" data-depth="2">오늘의 실습 시나리오</a><a href="#테스트-1" data-depth="2">테스트</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<p>안녕하세요! 앤서블 1단계 수업을 무사히 마치고 돌아오신 것을 환영합니다. 🥳</p>
+<br>
+<p>지난 시간에는 nginx를 설치하는 간단한 플레이북을 작성하고 실제로 테스트까지 진행하였습니다.</p>
+<p>하지만 실제 업무는 그렇게 단순하지 않겠죠?</p>
+<br>
+<p>서버마다 다른 설정을 적용해야 할 때가 있을 것이고, 수많은 사용자를 한꺼번에 만들어야 할 때도 있어요.</p>
+<br>
+<p>이번 수업에서는 <strong>변수, 조건문, 그리고 반복문</strong> 에 대해서 배워보겠습니다.</p>
+<br>
+<h1 id="1교시-변수---설정-값-이제-한곳에서-관리하자">1교시: 변수 - 설정 값, 이제 한곳에서 관리하자!</h1>
+<p>똑같은 값을 여러 곳에 반복해서 쓴다면, 나중에 변경해야 할 때 아주 번거롭습니다.</p>
+<p>변수는 이렇게 반복되는 값을 ’이름표’를 붙여 저장해두고, 필요할 때마다 이름표를 불러다 쓰는 기능입니다.</p>
+<br>
+<h2 id="오늘의-실습-시나리오">오늘의 실습 시나리오</h2>
+<p><strong>상황</strong></p>
+<p>지난번에 설치한 <code>webservers</code> 그룹에 웹 서비스 관리자(<code>webadmin</code>) 계정을 만들어야 합니다.</p>
+<p>또한, 앞으로 관리할 서버가 늘어날 것을 대비해 <strong>웹 서버 종류(<code>nginx</code>)</strong> 와 포트(<code>80</code>) 같은 주요 설정 값을 변수로 관리하고 싶습니다.</p>
+<br>
+<p><strong>목표</strong></p>
+<ul>
+<li>1. 플레이북에 변수를 사용하여 nginx 패키지 이름과 사용자 이름 정의하기</li>
+<li>2. 정의된 변수를 이용해 <code>webadmin</code> 사용자 생성하고, <code>nginx</code> 설치하기</li>
+</ul>
+<br>
+<h2 id="플레이북에-변수-적용하기">플레이북에 변수 적용하기</h2>
+<p>1단계에서 만들었던 <code>nginx_install.yaml</code> 파일을 아래와 같이 수정하겠습니다.</p>
+<p><code>vars</code> 섹션이 추가로 작성되었어요.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-foreground)">---</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">- </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Manage web server with variables</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  hosts</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> webservers</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  become</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> yes</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  vars</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    web_pkg</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> nginx</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    web_user</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> webadmin</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  tasks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Install web package</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      ansible.builtin.yum</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "{{ web_pkg }}"</span><span style="color:var(--astro-code-token-comment)"> # 변수 사용</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        state</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> present</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Create a web administrator user</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      ansible.builtin.user</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "{{ web_user }}"</span><span style="color:var(--astro-code-token-comment)"> # 변수 사용</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        comment</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Web Admin</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Start web service</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      ansible.builtin.service</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "{{ web_pkg }}"</span><span style="color:var(--astro-code-token-comment)"> # 변수 사용</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        state</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> started</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        enabled</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> yes</span></span></code></pre>
+<ul>
+<li><code>vars:</code>: 이 플레이북에서 사용할 변수들을 정의하는 공간입니다.</li>
+<li><code>web_pkg</code>: nginx : web_pkg 라는 변수에 nginx 값을 저장했습니다.</li>
+<li><code>web_user</code>: webadmin : web_user 라는 변수에 webadmin 값을 저장했습니다.</li>
+<li><code>"{{ 변수명 }}"</code>: 정의한 변수를 사용할 때는 이렇게 중괄호 두 개로 감싸줍니다. 이제 나중에 웹 서버를 Apache(httpd)로 바꾸고 싶다면, vars 섹션의 web_pkg 값만 httpd로 수정하면 되겠죠?</li>
+</ul>
+<br>
+<h2 id="테스트">테스트</h2>
+<p>플레이북 실행하고, <code>webadmin</code> 사용자가 정말 만들어졌는지 확인해봅시다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 플레이북 실행</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ansible-playbook</span><span style="color:var(--astro-code-token-string)"> nginx_install.yml</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># webservers 그룹 서버에서 /etc/passwd 파일에 webadmin이 있는지 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ansible</span><span style="color:var(--astro-code-token-string)"> webservers</span><span style="color:var(--astro-code-token-string)"> -a</span><span style="color:var(--astro-code-token-string-expression)"> 'cat /etc/passwd | grep webadmin'</span></span></code></pre>
+<br>
+<h1 id="2교시-조건문when---상황에-맞게-움직이기">2교시: 조건문(<code>when</code>) - 상황에 맞게 움직이기</h1>
+<p>모든 서버에 항상 똑같은 작업을 하지는 않습니다.</p>
+<br>
+<p>예를 들어, CentOS 서버에는 <code>yum</code>으로, Ubuntu 서버에는 <code>apt</code>로 패키지를 설치해야 하죠.</p>
+<p>**조건문(when)**은 특정 조건이 참(True)일 때만 해당 작업을 수행하도록 만드는 아주 유용한 기능입니다.</p>
+<br>
+<h2 id="오늘의-실습-시나리오-1">오늘의 실습 시나리오</h2>
+<p><strong>상황</strong></p>
+<p>회사에 Ubuntu 서버(ubuntu_web)가 새로 들어왔습니다. 이 서버도 webservers 그룹에 추가하여 Nginx를 설치해야 합니다.</p>
+<br>
+<p><strong>목표</strong></p>
+<ul>
+<li>1. 서버의 운영체제(OS)가 CentOS 계열일 때만 <code>yum</code> 모듈을 사용한다.</li>
+<li>2. 서버의 운영체제(OS)가 Debian/Ubuntu 계열일 때만 <code>apt</code> 모듈을 사용한다.</li>
+</ul>
+<br>
+<p><strong>플레이북에 조건문 적용하기</strong></p>
+<p>앤서블은 각 서버의 시스템 정보(<code>ansible_facts</code>)를 자동으로 수집합니다.</p>
+<p>이 정보 중 OS 종류를 알려주는 <code>ansible_os_family</code> 변수를 활용할 수 있습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-foreground)">---</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">- </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Manage web server with variables and conditionals</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  hosts</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> webservers</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  become</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> yes</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  vars</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    web_pkg</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> nginx</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  tasks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Install Nginx on RHEL/CentOS</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      ansible.builtin.yum</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "{{ web_pkg }}"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        state</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> present</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      when</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ansible_os_family == "RedHat"</span><span style="color:var(--astro-code-token-comment)"> # OS가 RedHat 계열일 때만 실행</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Install Nginx on Debian/Ubuntu</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      ansible.builtin.apt</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "{{ web_pkg }}"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        state</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> present</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      when</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ansible_os_family == "Debian"</span><span style="color:var(--astro-code-token-comment)"> # OS가 Debian 계열일 때만 실행</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    </span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # ... (서비스 시작 등 나머지 tasks)</span></span></code></pre>
+<ul>
+<li><code>when: ansible_os_family == "RedHat"</code>: <code>ansible_facts</code>가 수집한 OS 제품군 정보가 “RedHat”일 경우에만 이 yum 작업을 실행하라는 뜻입니다.</li>
+<li><code>when: ansible_os_family == "Debian":</code> OS 제품군이 “Debian”일 경우 이 apt 작업을 실행합니다.</li>
+</ul>
+<br>
+<h1 id="3교시-반복문loop---수백-번-할-일도-단번에-처리하기">3교시: 반복문(<code>loop</code>) - 수백 번 할 일도 단번에 처리하기</h1>
+<p>여러 명의 사용자를 만들거나, 여러 개의 패키지를 설치하거나, 여러 개의 디렉토리를 생성할 때, 똑같은 작업을 복사/붙여넣기 할 건가요?</p>
+<br>
+<p><strong>반복문(loop)</strong> 을 사용하면 리스트에 있는 항목들을 하나씩 꺼내어 동일한 작업을 자동으로 반복 수행할 수 있습니다.</p>
+<br>
+<h2 id="오늘의-실습-시나리오-2">오늘의 실습 시나리오</h2>
+<p><strong>상황</strong></p>
+<p>웹 개발팀에서 <code>dev1</code>, <code>dev2</code>, <code>dev3</code> 세 명의 개발자 계정을 서버에 추가해달라는 요청이 왔습니다.</p>
+<br>
+<p><strong>목표</strong></p>
+<ul>
+<li>1. loop를 사용하여 3명의 개발자 계정을 한 번의 task로 모두 생성한다.</li>
+</ul>
+<br>
+<p><strong>플레이북에 반복문 적용하기</strong></p>
+<p>사용자 생성 작업을 loop를 사용해 아래와 같이 바꿔봅시다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-foreground)">---</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">- </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Manage web server with advanced features</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  hosts</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> webservers</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  become</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> yes</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  vars</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    developers</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">dev1</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">dev2</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">dev3</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  tasks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Create developer accounts</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      ansible.builtin.user</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "{{ item }}"</span><span style="color:var(--astro-code-token-comment)"> # loop를 돌 때마다 리스트의 항목이 item에 담깁니다</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        state</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> present</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      loop</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "{{ developers }}"</span></span></code></pre>
+<ul>
+<li><code>loop: "{{ developers }}"</code>: developers 라는 변수(리스트)에 있는 항목(dev1, dev2, dev3)의 개수만큼 이 작업을 반복하라는 의미입니다.</li>
+<li><code>name: "{{ item }}"</code>: loop가 실행될 때 리스트의 각 항목은 <code>item</code>이라는 특수한 변수에 자동으로 할당됩니다. 첫 번째 반복에서는 item이 “dev1”, 두 번째에서는 “dev2”, 세 번째에서는 “dev3”가 됩니다.</li>
+</ul>
+<br>
+<h2 id="테스트-1">테스트</h2>
+<p>플레이북을 실행하고, 정말 3명의 계정이 모두 만들어졌는지 확인해봅시다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 플레이북 실행</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ansible-playbook</span><span style="color:var(--astro-code-token-string)"> your_playbook_name.yml</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 3명의 계정이 모두 생성되었는지 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ansible</span><span style="color:var(--astro-code-token-string)"> webservers</span><span style="color:var(--astro-code-token-string)"> -a</span><span style="color:var(--astro-code-token-string-expression)"> 'cat /etc/passwd | grep dev'</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-05-25T00:00:00.000Z">2025. 05. 25.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/variable-detail/">[Ansible] Ansible 변수(Variable) 더 자세하게 알아보기 - 인벤토리부터 매직 변수까지 🧙‍♂️</a></h3><p>개요 오늘은 앤서블을 더욱 강력하고 유연하게 만들어주는 핵심 기능, 바로 변수(Variables) 에 대해 깊이 파고드는 시간을 갖겠습니다. 각기 다른 환경과 수많은 서버를 관리해야 할 때, 변수는 우리를 하드코딩의 늪에서 구해줄 동...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-05-21T00:00:00.000Z">2025. 05. 21.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/kubespray/">[Ansible] 앤서블 기반 Kubespray로 쿠버네티스 정말 간단하게 설치하기!</a></h3><p>개요 이전에 저는 앤서블로 쿠버네티스를 설치하는 방법에 대해서 기록하였습니다. 이번 게시글에서는 Kubespray 라는 앤서블 기반의 프로젝트를 활용하여 정말! 간편하게 쿠버네티스를 설치하는 방법에 대해서 기록해보려고 합니다. Kub...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-05-20T00:00:00.000Z">2025. 05. 20.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/k8s-설치/">[Ansible] Ansible로 쿠버네티스(k8s) 클러스터 완전 자동 구축하기 (A-Z)</a></h3><p>개요 쿠버네티스 클러스터 설치를 Ansible을 사용하여 완전 자동으로 구축하는 방법에 대해서 기록해보려고 합니다. 수동으로 한 단계씩 설치하다보면 실수도 잦고, 여러 노드에 동일한 작업을 반복하는 게 여간 번거로운 일이 아니죠. �...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-05-25T00:00:00.000Z">2024. 05. 25.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/ansible-권한-오류/">[Ansible] Ansible, 왜 엉뚱한 계정으로 접속을 시도할까요?</a></h3><p>앤서블! 왜 로그인된 계정으로 접속을 시도할까요? Ansible을 설치하고, 설레는 마음으로 관리 서버들과의 연결을 확인하기 위해 첫 명령어를 날려봅니다! 그런데 우리를 반겨주는 것은 초록색 SUCCESS 가 아닌, 빨간색 UNREA...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Ansible] 앤서블 초보 탈출! 2단계: 변수, 조건, 반복문으로 레벨업하기!","description":"개요 안녕하세요! 앤서블 1단계 수업을 무사히 마치고 돌아오신 것을 환영합니다. 🥳 지난 시간에는 nginx를 설치하는 간단한 플레이북을 작성하고 실제로 테스트까지 진행하였습니다. 하지만 실제 업무는 그렇게 단순하지 않겠죠? 서버마다 다른 설정을 적용해야 할 때가 있을 것이고, 수많은...","datePublished":"2024-05-21T00:00:00.000Z","dateModified":"2024-05-21T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/iac/ansible/ansible-class-2/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

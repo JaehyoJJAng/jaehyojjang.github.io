@@ -1,0 +1,653 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Github Actions] 깃허브 커밋 자동화 | Hyo Labs</title><meta name="description" content="Github Actions #11"><link rel="canonical" href="https://jaehyojjang.dev/cicd/githubactions/2023-04-18-github-action-commit-automation/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Github Actions] 깃허브 커밋 자동화 | Hyo Labs"><meta property="og:description" content="Github Actions #11"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/cicd/githubactions/2023-04-18-github-action-commit-automation/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Github Actions] 깃허브 커밋 자동화</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-04-20T00:00:00.000Z">2023. 04. 20.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/Github-Actions/">Github Actions</a></div><div><strong>읽는 시간</strong><span>3분</span></div><div><strong>태그</strong><span><a href="/tags/GitHub-Actions/">#GitHub Actions</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">13개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#-parsingpy" data-depth="2">🔵 parsing.py</a><a href="#-test-parsingpy" data-depth="2">🔵 test-parsing.py</a><a href="#-blog-postsh" data-depth="2">🔵 blog-post.sh</a><a href="#-commitsh" data-depth="2">🔵 commit.sh</a><a href="#-parsingyml" data-depth="2">🔵 parsing.yml</a><a href="#-build-결과" data-depth="3">🟡 build 결과</a><a href="#-test-parsingyml" data-depth="2">🔵 test-parsing.yml</a><a href="#-build-결과-1" data-depth="3">🟡 build 결과</a><a href="#-blog-postyml" data-depth="2">🔵 blog-post.yml</a><a href="#-옵션-분석" data-depth="3">🔴 옵션 분석</a><a href="#-build-결과-2" data-depth="3">🟡 build 결과</a><a href="#1-첫번째-트러블슈팅" data-depth="2">1. 첫번째 트러블슈팅</a><a href="#2-두번째-트러블슈팅" data-depth="2">2. 두번째 트러블슈팅</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="-개요">🌏 개요</h1>
+<p>현재 Ncloud 서버를 무료 크레딧으로 임대하고 있고</p>
+<p>파이썬, 쉘 스크립트를 기반으로 1일 1커밋 자동화 코드를 작성하여</p>
+<p>서버에서 매일 23:30분에 해당 스크립트가 실행 되도록 cron에 올려 사용 중임</p>
+<p>그런데 ncloud 크레딧 사용 기간이 2개월 정도 남아서 크레딧을 다 소진하거나 기간이 끝나면 서버를 그대로 두거나 종료하거나</p>
+<p>둘 중 하나인데,</p>
+<p>서버를 그대로 두자니 요금이 부담되어서 고민 중인 찰나에 깃허브 액션을 이용해서 돈 안들이고(?) 커밋을 자동화할 수 있지 않을까 하는 생각이 들어 깃헙 액션을 사용한 커밋 자동화를 차근차근 진행 해보도록 하겠음.</p>
+<hr>
+<h1 id="️-진행-순서">🤷‍♂️ 진행 순서</h1>
+<ol>
+<li><code>parsing.py</code> 스크립트 작성
+<ul>
+<li><code>블로그 글 파싱 기능 구현</code></li>
+</ul>
+</li>
+<li><code>parsing.yaml</code> 워크플로우 작성
+<ul>
+<li>해당 워크플로우는 파싱이 우분투 서버내에서 정상적으로 실행 되는지 테스트하는 용도임</li>
+<li>파싱이 정상적으로 실행되면 해당 파일은 더 이상 사용되지 않음.</li>
+</ul>
+</li>
+<li><code>1</code>,<code>2</code>번 진행 중 생기는 트러블슈팅 기록 작성</li>
+<li><code>test-parsing.py</code> 스크립트 작성
+<ul>
+<li><code>parsing.py</code> 단위 테스트 스크립트</li>
+</ul>
+</li>
+<li><code>test-parsing.yaml</code> 워크플로우 작성
+<ul>
+<li>해당 워크플로우는 파싱 스크립트에 대한 단위 테스트용 워크플로우임</li>
+</ul>
+</li>
+<li><code>blog-post.sh</code> 쉘 스크립트 작성</li>
+</ol>
+<ul>
+<li>파싱 스크립트 실행 및 README.md 업데이트 하는 쉘 스크립트</li>
+</ul>
+<ol start="7">
+<li><code>commit.sh</code> 쉘 스크립트 작성</li>
+</ol>
+<ul>
+<li>변경사항 있는 파일들을 staging area에 add 및 commit 그리고 push 까지 하는 스크립트</li>
+</ul>
+<ol start="8">
+<li>최종적으로 <code>blog-post.yaml</code> 워크플로우 작성</li>
+</ol>
+<h1 id="-폴더-tree">📂 폴더 tree</h1>
+<p><strong>일반 파일</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> tree</span><span style="color:var(--astro-code-token-string)"> .</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├──</span><span style="color:var(--astro-code-token-string)"> OLD-README.md</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├──</span><span style="color:var(--astro-code-token-string)"> README.md</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├──</span><span style="color:var(--astro-code-token-string)"> contributions.svg</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├──</span><span style="color:var(--astro-code-token-string)"> csv</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">│  </span><span style="color:var(--astro-code-token-string)"> └──</span><span style="color:var(--astro-code-token-string)"> parsing.csv</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">└──</span><span style="color:var(--astro-code-token-string)"> scripts</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> blog-post.sh</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> commit.sh</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> parsing.py</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> requirements.txt</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    └──</span><span style="color:var(--astro-code-token-string)"> test</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        ├──</span><span style="color:var(--astro-code-token-string)"> __init__.py</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        └──</span><span style="color:var(--astro-code-token-string)"> test-parsing.py</span></span></code></pre>
+<br>
+<p><strong>.github/</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">tree</span><span style="color:var(--astro-code-token-string)"> .github/</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">.github/</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">└──</span><span style="color:var(--astro-code-token-string)"> workflows</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> blog-post.yaml</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    ├──</span><span style="color:var(--astro-code-token-string)"> parsing.yaml</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    └──</span><span style="color:var(--astro-code-token-string)"> test-parsing.yaml</span></span></code></pre>
+<hr>
+<h1 id="️-파싱-스크립트-작성">✍️ 파싱 스크립트 작성</h1>
+<ul>
+<li><code>parsing.py</code></li>
+<li><code>blog-post.sh</code></li>
+<li><code>commit.sh</code></li>
+<li><code>test-parsing.py</code> : 요건 <code>parsing.py</code> 단위 테스트용</li>
+</ul>
+<h2 id="-parsingpy">🔵 parsing.py</h2>
+<ul>
+<li><a href="https://waytothem.com/blog/">내 블로그</a> 글 파싱용 스크립트</li>
+</ul>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">from</span><span style="color:var(--astro-code-foreground)"> typing </span><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> Dict</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)">List</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">from</span><span style="color:var(--astro-code-foreground)"> bs4 </span><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> BeautifulSoup </span><span style="color:var(--astro-code-token-keyword)">as</span><span style="color:var(--astro-code-foreground)"> bs</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> requests </span><span style="color:var(--astro-code-token-keyword)">as</span><span style="color:var(--astro-code-foreground)"> rq</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> os  </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> csv </span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">RESULTS </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> List</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-foreground)">Dict</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">]]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">class</span><span style="color:var(--astro-code-token-function)"> Parser</span><span style="color:var(--astro-code-foreground)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> __init__</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-token-parameter)">url</span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-foreground)">) </span><span style="color:var(--astro-code-token-punctuation)">-&gt;</span><span style="color:var(--astro-code-token-constant)"> None</span><span style="color:var(--astro-code-foreground)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">url </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> url</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">_headers </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)"> Dict</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">]</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-token-punctuation)"> {</span><span style="color:var(--astro-code-token-string-expression)">'user-agent'</span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-string-expression)"> 'Mozilla/5.0'</span><span style="color:var(--astro-code-token-punctuation)">}</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        </span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    @</span><span style="color:var(--astro-code-token-constant)">staticmethod</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> get_soup_object</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">res</span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)">rq</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">Response)</span><span style="color:var(--astro-code-token-punctuation)">-&gt;</span><span style="color:var(--astro-code-foreground)"> bs:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        return</span><span style="color:var(--astro-code-token-function)"> bs</span><span style="color:var(--astro-code-token-punctuation)">(res.text,</span><span style="color:var(--astro-code-token-string-expression)">'html.parser'</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> parsing</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-foreground)">)</span><span style="color:var(--astro-code-token-punctuation)">-&gt;</span><span style="color:var(--astro-code-foreground)"> RESULTS:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        # data on list</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        save_list </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)"> RESULTS </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> []</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        with</span><span style="color:var(--astro-code-foreground)"> rq</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">Session</span><span style="color:var(--astro-code-token-punctuation)">()</span><span style="color:var(--astro-code-token-keyword)"> as</span><span style="color:var(--astro-code-foreground)"> session</span><span style="color:var(--astro-code-token-punctuation)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            with</span><span style="color:var(--astro-code-foreground)"> session</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">get</span><span style="color:var(--astro-code-token-punctuation)">(url</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-punctuation)">self.url,headers</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-punctuation)">self._headers)</span><span style="color:var(--astro-code-token-keyword)"> as</span><span style="color:var(--astro-code-foreground)"> response</span><span style="color:var(--astro-code-token-punctuation)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                if</span><span style="color:var(--astro-code-foreground)"> response</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">ok</span><span style="color:var(--astro-code-token-punctuation)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                    soup </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)"> bs </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">get_soup_object</span><span style="color:var(--astro-code-token-punctuation)">(res</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-punctuation)">response)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                    </span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">                    # Get content length</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                    content_length </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)"> int</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-token-function)"> len</span><span style="color:var(--astro-code-token-punctuation)">(soup.</span><span style="color:var(--astro-code-token-function)">select</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">'li.list_horizontal_item'</span><span style="color:var(--astro-code-token-punctuation)">,limit</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-constant)">5</span><span style="color:var(--astro-code-token-punctuation)">))</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                    </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                    for</span><span style="color:var(--astro-code-foreground)"> idx </span><span style="color:var(--astro-code-token-keyword)">in</span><span style="color:var(--astro-code-token-function)"> range</span><span style="color:var(--astro-code-token-punctuation)">(content_length):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">                        # data on dict</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                        save_dict </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)"> Dict</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">]</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-token-punctuation)"> {}</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                        </span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">                        # Get Content</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                        contents </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)"> list</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-foreground)"> soup</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">select</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">'li.list_horizontal_item'</span><span style="color:var(--astro-code-token-punctuation)">,limit</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-constant)">5</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                        </span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">                        # 제목</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                        title </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)"> str</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-foreground)"> contents</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-foreground)">idx</span><span style="color:var(--astro-code-token-punctuation)">].</span><span style="color:var(--astro-code-token-function)">select_one</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">'strong.title_post'</span><span style="color:var(--astro-code-token-punctuation)">).</span><span style="color:var(--astro-code-foreground)">text</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">strip</span><span style="color:var(--astro-code-token-punctuation)">().</span><span style="color:var(--astro-code-token-function)">replace</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">','</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-token-string-expression)">''</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                        </span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">                        # 날짜</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                        dated </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)"> str</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-foreground)"> contents</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-foreground)">idx</span><span style="color:var(--astro-code-token-punctuation)">].</span><span style="color:var(--astro-code-token-function)">select_one</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">'.date'</span><span style="color:var(--astro-code-token-punctuation)">).</span><span style="color:var(--astro-code-foreground)">text</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">strip</span><span style="color:var(--astro-code-token-punctuation)">().</span><span style="color:var(--astro-code-token-function)">split</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">' '</span><span style="color:var(--astro-code-token-punctuation)">)</span><span style="color:var(--astro-code-foreground)">[</span><span style="color:var(--astro-code-token-constant)">0</span><span style="color:var(--astro-code-foreground)">]</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">replace</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">'.'</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-token-string-expression)">'-'</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">                        # 링크</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                        link </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)"> str</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-token-string-expression)"> "https://www.waytothem.com"</span><span style="color:var(--astro-code-token-keyword)"> +</span><span style="color:var(--astro-code-foreground)"> contents</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-foreground)">idx</span><span style="color:var(--astro-code-token-punctuation)">].</span><span style="color:var(--astro-code-token-function)">select_one</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">'.link_article'</span><span style="color:var(--astro-code-token-punctuation)">).</span><span style="color:var(--astro-code-foreground)">attrs</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-token-string-expression)">'href'</span><span style="color:var(--astro-code-token-punctuation)">]</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                        </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                        save_dict</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-token-string-expression)">'text'</span><span style="color:var(--astro-code-token-punctuation)">]</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-token-keyword)"> f</span><span style="color:var(--astro-code-token-string-expression)">"[</span><span style="color:var(--astro-code-token-constant)">{</span><span style="color:var(--astro-code-foreground)">title</span><span style="color:var(--astro-code-token-constant)">}</span><span style="color:var(--astro-code-token-string-expression)">](</span><span style="color:var(--astro-code-token-constant)">{</span><span style="color:var(--astro-code-foreground)">link</span><span style="color:var(--astro-code-token-constant)">}</span><span style="color:var(--astro-code-token-string-expression)">) -"</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                        save_dict</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-token-string-expression)">'dated'</span><span style="color:var(--astro-code-token-punctuation)">]</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-foreground)"> dated</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                        save_list</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">append</span><span style="color:var(--astro-code-token-punctuation)">(save_dict)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                    return</span><span style="color:var(--astro-code-foreground)"> save_list     </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">            </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">class</span><span style="color:var(--astro-code-token-function)"> CSV</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-function)">Parser</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> __init__</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-token-parameter)">url</span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-token-parameter)">save_path</span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-token-parameter)">file_name</span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-foreground)">) </span><span style="color:var(--astro-code-token-punctuation)">-&gt;</span><span style="color:var(--astro-code-token-constant)"> None</span><span style="color:var(--astro-code-foreground)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">        super</span><span style="color:var(--astro-code-token-punctuation)">().</span><span style="color:var(--astro-code-token-function)">__init__</span><span style="color:var(--astro-code-token-punctuation)">(url</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-punctuation)">url)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">save_path </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> save_path</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">file_name </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> file_name</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> upload_data_to_csv</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-foreground)">)</span><span style="color:var(--astro-code-token-punctuation)">-&gt;</span><span style="color:var(--astro-code-token-constant)"> None</span><span style="color:var(--astro-code-foreground)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        if</span><span style="color:var(--astro-code-token-keyword)"> not</span><span style="color:var(--astro-code-foreground)"> os</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">path</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">exists</span><span style="color:var(--astro-code-token-punctuation)">(self.save_path):</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">            os</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-punctuation)">(self.save_path)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        </span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        # Get results</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        results </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)"> RESULTS </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">parsing</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        leng </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)"> List</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">]</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-foreground)"> [v </span><span style="color:var(--astro-code-token-keyword)">for</span><span style="color:var(--astro-code-foreground)"> v </span><span style="color:var(--astro-code-token-keyword)">in</span><span style="color:var(--astro-code-token-function)"> range</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-function)">len</span><span style="color:var(--astro-code-token-punctuation)">(results))</span><span style="color:var(--astro-code-foreground)">]</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        leng</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">reverse</span><span style="color:var(--astro-code-token-punctuation)">()</span><span style="color:var(--astro-code-foreground)">        </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        with</span><span style="color:var(--astro-code-token-function)"> open</span><span style="color:var(--astro-code-token-punctuation)">(self.file_name,</span><span style="color:var(--astro-code-token-string-expression)">'w'</span><span style="color:var(--astro-code-token-punctuation)">,newline</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)">''</span><span style="color:var(--astro-code-token-punctuation)">)</span><span style="color:var(--astro-code-token-keyword)"> as</span><span style="color:var(--astro-code-foreground)"> fp</span><span style="color:var(--astro-code-token-punctuation)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">            writer </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> csv</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">writer</span><span style="color:var(--astro-code-token-punctuation)">(fp)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            for</span><span style="color:var(--astro-code-foreground)"> r_idx </span><span style="color:var(--astro-code-token-keyword)">in</span><span style="color:var(--astro-code-foreground)"> leng</span><span style="color:var(--astro-code-token-punctuation)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">                writer</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">writerow</span><span style="color:var(--astro-code-token-punctuation)">([results[r_idx][</span><span style="color:var(--astro-code-token-string-expression)">'text'</span><span style="color:var(--astro-code-token-punctuation)">],results[r_idx][</span><span style="color:var(--astro-code-token-string-expression)">'dated'</span><span style="color:var(--astro-code-token-punctuation)">]])</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">                print</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-keyword)">f</span><span style="color:var(--astro-code-token-string-expression)">'</span><span style="color:var(--astro-code-token-constant)">{</span><span style="color:var(--astro-code-token-punctuation)">results[r_idx]</span><span style="color:var(--astro-code-token-constant)">}</span><span style="color:var(--astro-code-token-punctuation)">\n</span><span style="color:var(--astro-code-token-string-expression)">'</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">def</span><span style="color:var(--astro-code-token-function)"> main</span><span style="color:var(--astro-code-foreground)">()</span><span style="color:var(--astro-code-token-punctuation)">-&gt;</span><span style="color:var(--astro-code-token-constant)"> None</span><span style="color:var(--astro-code-foreground)">: </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    url </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)"> str</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-token-string-expression)"> 'https://waytothem.com/blog/'</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    save_path </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)"> str</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-token-string-expression)"> 'csv/'</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    file_name </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)"> str</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-foreground)"> os</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">path</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">join</span><span style="color:var(--astro-code-token-punctuation)">(save_path,</span><span style="color:var(--astro-code-token-string-expression)">'parsing.csv'</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # Create CSV instance</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    csv </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)"> CSV </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> CSV</span><span style="color:var(--astro-code-token-punctuation)">(url</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-punctuation)">url,save_path</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-punctuation)">save_path,file_name</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-punctuation)">file_name)</span><span style="color:var(--astro-code-foreground)">    </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    csv</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">upload_data_to_csv</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">if</span><span style="color:var(--astro-code-token-constant)"> __name__</span><span style="color:var(--astro-code-token-keyword)"> ==</span><span style="color:var(--astro-code-token-string-expression)"> '__main__'</span><span style="color:var(--astro-code-token-punctuation)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    main</span><span style="color:var(--astro-code-token-punctuation)">()</span></span></code></pre>
+<h2 id="-test-parsingpy">🔵 test-parsing.py</h2>
+<ul>
+<li><code>parsing.py</code> 에 대한 단위 테스트용 스크립트</li>
+</ul>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="python"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">from</span><span style="color:var(--astro-code-token-function)"> __init__</span><span style="color:var(--astro-code-token-keyword)"> import</span><span style="color:var(--astro-code-foreground)"> Parser</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)">CSV</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">from</span><span style="color:var(--astro-code-foreground)"> typing </span><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> Dict</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-foreground)">List</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> requests </span><span style="color:var(--astro-code-token-keyword)">as</span><span style="color:var(--astro-code-foreground)"> rq</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> os</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> unittest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">import</span><span style="color:var(--astro-code-foreground)"> shutil</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">class</span><span style="color:var(--astro-code-token-function)"> ParserTest</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-function)">unittest</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">TestCase</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    @</span><span style="color:var(--astro-code-token-constant)">classmethod</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> setUpClass</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">cls</span><span style="color:var(--astro-code-foreground)">) </span><span style="color:var(--astro-code-token-punctuation)">-&gt;</span><span style="color:var(--astro-code-token-constant)"> None</span><span style="color:var(--astro-code-foreground)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        cls</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">parser </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)"> Parser </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> Parser</span><span style="color:var(--astro-code-token-punctuation)">(url</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)">'https://waytothem.com/blog/'</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> test_get_soup_object</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-foreground)">) </span><span style="color:var(--astro-code-token-punctuation)">-&gt;</span><span style="color:var(--astro-code-token-constant)"> None</span><span style="color:var(--astro-code-foreground)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        response </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)"> rq</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">Response </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> rq</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">get</span><span style="color:var(--astro-code-token-punctuation)">(url</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-punctuation)">self.parser.url,headers</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-punctuation)">self.parser._headers)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        soup </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">parser</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">get_soup_object</span><span style="color:var(--astro-code-token-punctuation)">(res</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-punctuation)">response)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        title </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> soup</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">select_one</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-string-expression)">'span.header__text'</span><span style="color:var(--astro-code-token-punctuation)">).</span><span style="color:var(--astro-code-foreground)">text</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">strip</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">assertEqual</span><span style="color:var(--astro-code-token-punctuation)">(title,</span><span style="color:var(--astro-code-token-string-expression)">"WTT's Blog"</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> test_parsing</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-foreground)">) </span><span style="color:var(--astro-code-token-punctuation)">-&gt;</span><span style="color:var(--astro-code-token-constant)"> None</span><span style="color:var(--astro-code-foreground)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        results </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)"> List</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-foreground)">Dict</span><span style="color:var(--astro-code-token-punctuation)">[</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">,</span><span style="color:var(--astro-code-token-constant)">str</span><span style="color:var(--astro-code-token-punctuation)">]]</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-foreground)"> self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">parser</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">parsing</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">assertEqual</span><span style="color:var(--astro-code-token-punctuation)">(</span><span style="color:var(--astro-code-token-function)">len</span><span style="color:var(--astro-code-token-punctuation)">(results),</span><span style="color:var(--astro-code-token-constant)">5</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">class</span><span style="color:var(--astro-code-token-function)"> CSVTest</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-function)">unittest</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">TestCase</span><span style="color:var(--astro-code-foreground)">):</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    @</span><span style="color:var(--astro-code-token-constant)">classmethod</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> setUpClass</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">cls</span><span style="color:var(--astro-code-foreground)">) </span><span style="color:var(--astro-code-token-punctuation)">-&gt;</span><span style="color:var(--astro-code-token-constant)"> None</span><span style="color:var(--astro-code-foreground)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        url </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)"> 'https://waytothem.com/blog/'</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        cls</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">save_path </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)"> 'scripts/test-csv/'</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        cls</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">file_name </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)"> os</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">path</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">join</span><span style="color:var(--astro-code-token-punctuation)">(cls.save_path,</span><span style="color:var(--astro-code-token-string-expression)">'test-parsing.csv'</span><span style="color:var(--astro-code-token-punctuation)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        cls</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">csv </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-foreground)"> CSV </span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-function)"> CSV</span><span style="color:var(--astro-code-token-punctuation)">(url</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-punctuation)">url,save_path</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-punctuation)">cls.save_path,file_name</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-punctuation)">cls.file_name)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> tearDown</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-foreground)">) </span><span style="color:var(--astro-code-token-punctuation)">-&gt;</span><span style="color:var(--astro-code-token-constant)"> None</span><span style="color:var(--astro-code-foreground)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        shutil</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">rmtree</span><span style="color:var(--astro-code-token-punctuation)">(self.save_path)</span><span style="color:var(--astro-code-foreground)">        </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    def</span><span style="color:var(--astro-code-token-function)"> test_upload_data_to_csv</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-parameter)">self</span><span style="color:var(--astro-code-foreground)">) </span><span style="color:var(--astro-code-token-punctuation)">-&gt;</span><span style="color:var(--astro-code-token-constant)"> None</span><span style="color:var(--astro-code-foreground)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">csv</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">upload_data_to_csv</span><span style="color:var(--astro-code-token-punctuation)">()</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        dir_true  </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)"> bool</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-foreground)"> os</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">path</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">isdir</span><span style="color:var(--astro-code-token-punctuation)">(self.save_path)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        file_true </span><span style="color:var(--astro-code-token-punctuation)">:</span><span style="color:var(--astro-code-token-constant)"> bool</span><span style="color:var(--astro-code-token-keyword)"> =</span><span style="color:var(--astro-code-foreground)"> os</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-foreground)">path</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">isfile</span><span style="color:var(--astro-code-token-punctuation)">(self.file_name)</span><span style="color:var(--astro-code-foreground)">        </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">assertTrue</span><span style="color:var(--astro-code-token-punctuation)">(dir_true)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        self</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">assertTrue</span><span style="color:var(--astro-code-token-punctuation)">(file_true)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">if</span><span style="color:var(--astro-code-token-constant)"> __name__</span><span style="color:var(--astro-code-token-keyword)"> ==</span><span style="color:var(--astro-code-token-string-expression)"> '__main__'</span><span style="color:var(--astro-code-token-punctuation)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    unittest</span><span style="color:var(--astro-code-token-punctuation)">.</span><span style="color:var(--astro-code-token-function)">main</span><span style="color:var(--astro-code-token-punctuation)">()</span></span></code></pre>
+<h2 id="-blog-postsh">🔵 blog-post.sh</h2>
+<ul>
+<li>파싱해온 블로그 글 정제
+<ul>
+<li>날짜 형식을 en_US 형식에 맞게 수정</li>
+</ul>
+</li>
+<li>time badge 업데이트 코드 작성</li>
+<li>커밋 스크립트 실행</li>
+</ul>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)">#!/bin/bash</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#### Set Python</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">PYTHON</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)">"$(</span><span style="color:var(--astro-code-token-function)">which</span><span style="color:var(--astro-code-token-string)"> python3</span><span style="color:var(--astro-code-token-string-expression)">)"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># </span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#### Set Files</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">PYTHON_FILE</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)">'./scripts/parsing.py'</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">COMMIT_FILE</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)">'./scripts/commit.sh'</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#### Execute Python</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">"${PYTHON}"</span><span style="color:var(--astro-code-token-string-expression)"> "${PYTHON_FILE}"</span><span style="color:var(--astro-code-token-keyword)"> 1&gt;</span><span style="color:var(--astro-code-token-string)">/dev/null</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-token-function)"> echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "Parsing Done\n"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#### Output save  ./line</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">SAVE_F</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)">'./line'</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">exec</span><span style="color:var(--astro-code-token-keyword)"> 3&gt;&gt;</span><span style="color:var(--astro-code-token-string-expression)"> "${SAVE_F}"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "\n\n&lt;!-- Blog-Post --&gt;\n"</span><span style="color:var(--astro-code-token-keyword)"> &gt;&amp;3</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#while IFS=','</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">while</span><span style="color:var(--astro-code-foreground)"> IFS</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)">','</span><span style="color:var(--astro-code-token-function)"> read</span><span style="color:var(--astro-code-token-string)"> text</span><span style="color:var(--astro-code-token-string)"> dated</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">do</span><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    formattedDate</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)">"$(LANG</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">en_US</span><span style="color:var(--astro-code-token-function)"> date</span><span style="color:var(--astro-code-token-string-expression)"> '+%b %-d, %Y' </span><span style="color:var(--astro-code-token-string)">-d</span><span style="color:var(--astro-code-token-string-expression)"> ${dated})"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string-expression)"> "- ${text} ${formattedDate}"</span><span style="color:var(--astro-code-token-keyword)"> &gt;&amp;3</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">done</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-foreground)"> csv/parsing.csv</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "\n&lt;!-- Blog-Post End --&gt;"</span><span style="color:var(--astro-code-token-keyword)"> &gt;&amp;3</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#### Modified Time badge</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">D</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)">"$(</span><span style="color:var(--astro-code-token-function)">date</span><span style="color:var(--astro-code-token-string-expression)"> '+%Y/%m/%d_%H:%M')"</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">TIME_BADGE_URL</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)">"&lt;img src=\"https://img.shields.io/badge/Last%20Modified-${D}-%23121212?style=flat\"&gt;"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "\n\n${TIME_BADGE_URL}"</span><span style="color:var(--astro-code-token-keyword)"> &gt;&amp;3</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#### ADD README.md</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-string)"> ./OLD-README.md</span><span style="color:var(--astro-code-token-keyword)"> &gt;</span><span style="color:var(--astro-code-token-string)"> ./README.md</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-string-expression)"> "${SAVE_F}"</span><span style="color:var(--astro-code-token-keyword)"> &gt;&gt;</span><span style="color:var(--astro-code-token-string)"> README.md</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#### line 파일 삭제</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">rm</span><span style="color:var(--astro-code-token-string)"> -rf</span><span style="color:var(--astro-code-token-string-expression)"> "${SAVE_F}"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#</span></span></code></pre>
+<h2 id="-commitsh">🔵 commit.sh</h2>
+<ul>
+<li>커밋 스크립트</li>
+</ul>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)">#!/bin/bash</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">if</span><span style="color:var(--astro-code-foreground)"> [[ $(</span><span style="color:var(--astro-code-token-function)">git</span><span style="color:var(--astro-code-token-string)"> status</span><span style="color:var(--astro-code-token-string)"> --porcelain</span><span style="color:var(--astro-code-foreground)">) ]]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">then</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    git</span><span style="color:var(--astro-code-token-string)"> config</span><span style="color:var(--astro-code-token-string)"> --global</span><span style="color:var(--astro-code-token-string)"> user.name</span><span style="color:var(--astro-code-token-string-expression)"> "${USER_NAME}"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    git</span><span style="color:var(--astro-code-token-string)"> config</span><span style="color:var(--astro-code-token-string)"> --global</span><span style="color:var(--astro-code-token-string)"> user.email</span><span style="color:var(--astro-code-token-string-expression)"> "${USER_EMAIL}"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    git</span><span style="color:var(--astro-code-token-string)"> remote</span><span style="color:var(--astro-code-token-string)"> set-url</span><span style="color:var(--astro-code-token-string)"> origin</span><span style="color:var(--astro-code-token-string)"> https://</span><span style="color:var(--astro-code-token-string-expression)">"${USER_NAME}"</span><span style="color:var(--astro-code-token-string)">:</span><span style="color:var(--astro-code-token-string-expression)">"${TOKEN}"</span><span style="color:var(--astro-code-token-string)">@github.com/</span><span style="color:var(--astro-code-token-string-expression)">"${REPOSITORY}"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    git</span><span style="color:var(--astro-code-token-string)"> add</span><span style="color:var(--astro-code-token-string)"> -A</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    git</span><span style="color:var(--astro-code-token-string)"> commit</span><span style="color:var(--astro-code-token-string)"> -m</span><span style="color:var(--astro-code-token-string-expression)"> "${MESSAGE}"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    git</span><span style="color:var(--astro-code-token-string)"> push</span><span style="color:var(--astro-code-token-string)"> -u</span><span style="color:var(--astro-code-token-string)"> origin</span><span style="color:var(--astro-code-token-string)"> main</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">fi</span></span></code></pre>
+<br>
+<h1 id="️-워크플로우-작성">✍️ 워크플로우 작성</h1>
+<ul>
+<li><code>parsing.yml</code></li>
+<li><code>test-parsing.yml</code></li>
+<li><code>blog-post.yml</code></li>
+</ul>
+<h2 id="-parsingyml">🔵 parsing.yml</h2>
+<ul>
+<li>parsing.py 파싱 데이터 출력 값 확인 워크플로우</li>
+</ul>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "Blog Contents Parsing"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-foreground)"> [</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  push</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">    branches</span><span style="color:var(--astro-code-foreground)">: [</span><span style="color:var(--astro-code-token-string)">main</span><span style="color:var(--astro-code-foreground)">]</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  ]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">jobs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  build</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "Blog Content Parsing Steps"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    runs-on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ubuntu-latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> actions/checkout@v2</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 1. Install Dependencies</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)"> |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          pip install --upgrade pip</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          if [ -f ./scripts/requirements.txt ]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          then</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            pip install -r ./scripts/requirements.txt</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          else</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            pip install bs4 requests</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          fi</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 2. parsing 스크립트 실행</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)">  python ./scripts/parsing.py</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 3. csv/ 폴더 체크</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)"> |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          if [ -d csv/ ]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          then</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            echo "csv exists"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          fi</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 4. parsing.csv 파일 체크</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)"> |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          if [ -f csv/parsing.csv ]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          then</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            cat csv/parsing.csv</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          fi</span></span></code></pre>
+<h3 id="-build-결과">🟡 build 결과</h3>
+<p><img src="https://user-images.githubusercontent.com/91415701/231165947-d8d370c9-3177-423d-85b7-0f81cb56923d.png" alt="image"></p>
+<h2 id="-test-parsingyml">🔵 test-parsing.yml</h2>
+<ul>
+<li>단위 테스트 성공 유/무 워크플로우</li>
+</ul>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "parsing Script Unit Test"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-foreground)"> [</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  push</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">    branches</span><span style="color:var(--astro-code-foreground)">: [</span><span style="color:var(--astro-code-token-string)">main</span><span style="color:var(--astro-code-foreground)">]</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  ]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">jobs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  unit-test</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Parsing Script Unit Test</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    runs-on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ubuntu-latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> actions/checkout@v2</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 1. Install dependencies</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)">  |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          pip install --upgrade pip</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          if [ -f ./scripts/requirements.txt ]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          then</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            pip install -r ./scripts/requirements.txt</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          else </span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            pip install requests bs4</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          fi</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 2. 단위 테스트 스크립트 실행</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)">  |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          python ./scripts/test/test-parsing.py</span></span></code></pre>
+<h3 id="-build-결과-1">🟡 build 결과</h3>
+<p><img src="https://user-images.githubusercontent.com/91415701/231200155-18ae7e5a-e21f-49dc-bd15-06b6e1795755.png" alt="image"></p>
+<h2 id="-blog-postyml">🔵 blog-post.yml</h2>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Set recent blog post in my fucking README</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">on</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  push</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    branches</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-foreground)"> [</span><span style="color:var(--astro-code-token-string)">main</span><span style="color:var(--astro-code-foreground)">]</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">jobs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  update-readme-blog-post</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Update README with latest blog posts</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    runs-on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ubuntu-latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> actions/checkout@v3</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 1. Install dependencies</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)">  |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          pip install --upgrade pip</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          if [ -f ./scripts/requirements.txt ]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          then</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            pip install -r ./scripts/requirements.txt</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          else</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            pip install bs4 requests</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          fi</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 2. Run Script</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)"> |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          bash ./scripts/blog-post.sh</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 3. Commit</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        env</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          TOKEN</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ secrets.TOKEN }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          REPOSITORY</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ github.repository }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          MESSAGE</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "Update blog post"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          USER_NAME</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "JaehyoJJAng"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          USER_EMAIL</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "yshrim12@naver.com"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)"> |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">          bash ./scripts/commit.sh</span></span></code></pre>
+<br>
+<h3 id="-옵션-분석">🔴 옵션 분석</h3>
+<br>
+<p><strong>on</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-constant)">on</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  push</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    branches</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-foreground)"> [</span><span style="color:var(--astro-code-token-string)">main</span><span style="color:var(--astro-code-foreground)">]</span></span></code></pre>
+<p>이 Action이 실행되어야 하는 이벤트 정의. <code>push</code> 이벤트가 발생하고 브랜치가 <code>main</code>일 때, 해당 Action이 실행된다.</p>
+<br>
+<p><strong>jobs</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">update-readme-blog-post</span><span style="color:var(--astro-code-token-keyword)">:</span></span></code></pre>
+<p>Action이 실행될 Job을 정의. 여기서는 <code>update-readme-blog-post</code> 라는 하나의 Job을 정의하였음</p>
+<br>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-string-expression)">runs-on</span></span></code></pre>
+<p>Job이 실행되는 환경 정의. 여기서는 <code>ubuntu-latest</code>로 정의</p>
+<br>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  - </span><span style="color:var(--astro-code-token-keyword)">uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> actions/checkout@v3</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 1. Install dependencies</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)">  |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      pip install --upgrade pip</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      if [ -f ./scripts/requirements.txt ]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      then</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">        pip install -r requirements.txt</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      else</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">        pip install bs4 requests</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      fi</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 2. Run Script</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)"> |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      bash ./scripts/blog-post.sh || echo -e "🚨 Failed to update blog post\n\nCheck: https://www.waytothem.com/blog" &amp;&amp; exit 1 </span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 3. Commit</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    env</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      TOKEN</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)">  secrets.TOKEN }</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      REPOSITORY</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ${{ github.repository }}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      MESSAGE</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "Update blog post"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      USER_NAME</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "JaehyoJJAng"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      USER_EMAIL</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "yshrim12@naver.com"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)"> |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      bash ./scripts/commit.sh || echo -e "Failed to commit changes" &amp;&amp; exit 1</span></span></code></pre>
+<p>각 단계는 다음과 같이 구성된다</p>
+<ul>
+<li>actions/checkout@v3을 사용하여 저장소를 체크 아웃합니다.</li>
+<li>필요한 종속성을 설치합니다. 만약 <code>./scripts/requirements.txt</code> 파일이 있다면, 해당 파일에 기재된 종속성을 설치하고, 없다면 BeautifulSoup4와 requests를 설치합니다. 그리고 <code>./scripts/blog-post.sh</code> 스크립트를 실행합니다. 이때, 스크립트가 실패하면 메시지를 출력하고 exit code 1로 프로세스를 종료합니다.</li>
+<li>commit.sh 스크립트를 사용하여 변경 내용을 커밋하고, 커밋 메시지는 “Update blog post”로 지정합니다. 이때, <code>secrets.TOKEN</code>으로 인증을 하고, 커밋을 수행한 사용자 이름과 이메일 주소를 “JaehyoJJAng”와 “<a href="mailto:yshrim12@naver.com">yshrim12@naver.com</a>”으로 설정합니다. 이 스크립트도 실패하면 메시지를 출력하고 exit code 1로 프로세스를 종료합니다.
+여기서 사용된 각 옵션은 다음과 같습니다.</li>
+</ul>
+<p>여기서 사용된 각 옵션은 다음과 같다</p>
+<ul>
+<li><code>uses</code>: actions/checkout@v3를 사용하여 저장소를 체크 아웃합니다.</li>
+<li><code>run</code>: shell 스크립트를 실행합니다.</li>
+<li><code>if</code> 조건문: 파일이 존재하는지 확인하여 조건문 실행을 결정합니다.</li>
+<li><code>env</code>: 환경 변수를 설정합니다. 해당 환경 변수들은 스크립트에서 참조할 수 있습니다.</li>
+<li><code>exit</code>: 프로세스를 종료합니다.</li>
+<li><code>echo</code>: 터미널에 메시지를 출력합니다.</li>
+</ul>
+<h3 id="-build-결과-2">🟡 build 결과</h3>
+<p><img src="https://user-images.githubusercontent.com/91415701/231363027-dde99310-2a16-439a-bc13-fc22875b1bf1.png" alt="image"></p>
+<br>
+<h1 id="-github-환경변수">🔐 Github 환경변수</h1>
+<ul>
+<li>Actions Secret 변수 설정</li>
+</ul>
+<p>Myrepo - Settings - <code>Secrets and variables</code> 탭에 들어가서</p>
+<p><code>New repository secret</code> 클릭 후 아래와 같이 워크플로우용 토큰 저장</p>
+<p><img src="https://user-images.githubusercontent.com/91415701/231349830-a913d795-2412-402a-94cb-c2145eee3427.png" alt="image"></p>
+<br>
+<h1 id="-트러블슈팅-기록">🔴 트러블슈팅 기록</h1>
+<h2 id="1-첫번째-트러블슈팅">1. 첫번째 트러블슈팅</h2>
+<p><code>parsing.yml</code> 파일을 작성하고 actions 빌드를 진행하면서 수 차례의 빌드 에러가 발생하였는데
+그 중 대부분이 아래와 같은 내용의 에러였다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">No</span><span style="color:var(--astro-code-token-string)"> steps</span><span style="color:var(--astro-code-token-string)"> defined</span><span style="color:var(--astro-code-token-string)"> in</span><span style="color:var(--astro-code-token-string-expression)"> `</span><span style="color:var(--astro-code-token-function)">steps</span><span style="color:var(--astro-code-token-string-expression)">`</span><span style="color:var(--astro-code-token-function)"> and</span><span style="color:var(--astro-code-token-string)"> no</span><span style="color:var(--astro-code-token-string)"> workflow</span><span style="color:var(--astro-code-token-string)"> called</span><span style="color:var(--astro-code-token-string)"> in</span><span style="color:var(--astro-code-token-string-expression)"> `</span><span style="color:var(--astro-code-token-function)">uses</span><span style="color:var(--astro-code-token-string-expression)">`</span><span style="color:var(--astro-code-token-keyword)"> for</span><span style="color:var(--astro-code-foreground)"> the following jobs: build</span></span></code></pre>
+<br>
+<p>위 에러가 발생 하였을 당시 parsing.yml 파일의 코드는 아래와 같았는데</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "Blog Contents Parsing"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-foreground)"> [</span><span style="color:var(--astro-code-token-string)">push</span><span style="color:var(--astro-code-foreground)">]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">jobs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  build</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    blog-parsing</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "Blog Content Parsing Steps"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      runs-on</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ubuntu-latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      steps</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        - </span><span style="color:var(--astro-code-token-keyword)">uses</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> actions/checkout@v2</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 1. Install Dependencies</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-keyword)"> |</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            pip install --upgrade pip</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            if [ -f ./scripts/requirements.txt ]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            then</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">              pip install -r requirements.txt</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            else</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">              pip install bs4 requests</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">            fi</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> 2. parsing 스크립트 실행</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          run</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)">  python</span></span></code></pre>
+<p>build 안에 또 빌드명을 지어넣으니 매칭되는 uses가 없다고 뜬 것 같다.</p>
+<p><code>build:</code> 요 부분을 <code>blog-parsing</code> 으로 바꾸고 기존에 있던 <code>blog-parsing</code> 을 삭제하니 정상적으로 actions가 빌드 되었다</p>
+<p>아래 코드 참고</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">jobs</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  blog-parsing</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "Blog Content Parsing Steps"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">    ...</span></span>
+<span class="line"><span style="color:var(--astro-code-token-constant)">    ...</span></span></code></pre>
+<br>
+<h2 id="2-두번째-트러블슈팅">2. 두번째 트러블슈팅</h2>
+<p><code>blog-post.yaml</code> 워크플로우를 빌드하면서 총 10건 정도의 빌드 에러가 발생하였고</p>
+<p>발생 부분은 <code>3. Commit</code> 부분이었다.</p>
+<p>에러 내용은 아래와 같다</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">❌</span><span style="color:var(--astro-code-token-string)"> 3.</span><span style="color:var(--astro-code-token-string)"> Commit</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">...</span><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">remote:</span><span style="color:var(--astro-code-token-string)"> Permission</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> JaehyoJJAng/commit-auto-github-action.git</span><span style="color:var(--astro-code-token-string)"> denied</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> github-actions[bot].</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">fatal:</span><span style="color:var(--astro-code-token-string)"> unable</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> access</span><span style="color:var(--astro-code-token-string-expression)"> 'https://github.com/JaehyoJJAng/commit-auto-github-action/'</span><span style="color:var(--astro-code-token-string)">:</span><span style="color:var(--astro-code-token-string)"> The</span><span style="color:var(--astro-code-token-string)"> requested</span><span style="color:var(--astro-code-token-string)"> URL</span><span style="color:var(--astro-code-token-string)"> returned</span><span style="color:var(--astro-code-token-string)"> error:</span><span style="color:var(--astro-code-token-constant)"> 403</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Failed</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> commit</span><span style="color:var(--astro-code-token-string)"> changes</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Error:</span><span style="color:var(--astro-code-token-string)"> Process</span><span style="color:var(--astro-code-token-string)"> completed</span><span style="color:var(--astro-code-token-string)"> with</span><span style="color:var(--astro-code-token-string)"> exit</span><span style="color:var(--astro-code-token-string)"> code</span><span style="color:var(--astro-code-token-string)"> 1.</span></span></code></pre>
+<p>분명 깃헙 환경 변수에 토큰 값도 정상적으로 잘 들어가 있는데도 불구하고 왜 자꾸 에러가 나는지 이유를 몰라서</p>
+<p>구글에 <code>Permission to JaehyoJJAng/commit-auto-github-action.git denied to github-actions[bot].</code> 를 검색해서 해결방법을 찾아봤다.</p>
+<p>찾아 본 결과 워크플로우에 대한 권한이 문제였다!</p>
+<p>해결방법은 아래와 같다</p>
+<p>You have to configure your repository - <code>Settings -&gt; Action -&gt; General -&gt; Workflow permissions</code> and choose read and <code>write permissions</code></p>
+<p><img src="https://user-images.githubusercontent.com/91415701/231364052-af7cdd78-b038-4332-8280-08b3b4f27350.png" alt="image"></p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-03T00:00:00.000Z">2023. 06. 03.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-03-cicd-usage-3/">[Github Actions] 컨테이너 환경의 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (3)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-02T00:00:00.000Z">2023. 06. 02.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-02-cicd-usage-2/">[Github Actions] 일반 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (2)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-01T00:00:00.000Z">2023. 06. 01.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-06-01-cicd-usage-1/">[Github Actions] 개인 프로젝트에서 많이 쓰이는 CI/CD 구축 방법</a></h3><p>CI/CD 구축 방법 (1)</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-05-11T00:00:00.000Z">2023. 05. 11.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/cicd/githubactions/2023-05-11-clound-type-deployment/">[Github Actions] Github Actions + 클라우드 타입(Cloud Type)으로 애플리케이션 배포하기</a></h3><p>Github Actions #12</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Github-Actions/">Github Actions</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/GitHub-Actions/">#GitHub Actions</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Github Actions] 깃허브 커밋 자동화","description":"Github Actions #11","datePublished":"2023-04-20T00:00:00.000Z","dateModified":"2023-04-20T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/cicd/githubactions/2023-04-18-github-action-commit-automation/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

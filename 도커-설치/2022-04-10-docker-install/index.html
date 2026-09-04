@@ -1,0 +1,393 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Docker] 도커 쉽게 설치하기! (CentOS / Ubuntu) | Hyo Labs</title><meta name="description" content="도커 설치하기"><link rel="canonical" href="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4-%EC%84%A4%EC%B9%98/2022-04-10-docker-install/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Docker] 도커 쉽게 설치하기! (CentOS / Ubuntu) | Hyo Labs"><meta property="og:description" content="도커 설치하기"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4-%EC%84%A4%EC%B9%98/2022-04-10-docker-install/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Docker] 도커 쉽게 설치하기! (CentOS / Ubuntu)</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2022-04-10T00:00:00.000Z">2022. 04. 10.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/도커-설치/">도커 설치</a></div><div><strong>읽는 시간</strong><span>2분</span></div><div><strong>태그</strong><span><a href="/tags/Docker-Install/">#Docker-Install</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2022년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">4개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#-ubuntu" data-depth="2">‣ Ubuntu</a><a href="#-centos" data-depth="2">‣ CentOS</a><a href="#-arch" data-depth="2">▸ Arch</a><a href="#-설치-방법" data-depth="2">‣ 설치 방법</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="︎-도커-설치">▶︎ 도커 설치</h1>
+<h2 id="-ubuntu">‣ Ubuntu</h2>
+<ul>
+<li>설치환경 : <code>Ubuntu:20.04</code></li>
+</ul>
+<br>
+<p><strong>1. 커널버전 확인</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">uname</span><span style="color:var(--astro-code-token-string)"> -r</span></span></code></pre>
+<br>
+<p><strong>2. 패키지 설치</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> update</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">   ca-certificates</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">   curl</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">   gnupg</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">   lsb-release</span></span></code></pre>
+<br>
+<p><strong>3. 도커 gpg 키 등록 Deprecated</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">curl</span><span style="color:var(--astro-code-token-string)"> -fsSL</span><span style="color:var(--astro-code-token-string)"> https://download.docker.com/linux/ubuntu/gpg</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> apt-key</span><span style="color:var(--astro-code-token-string)"> add</span><span style="color:var(--astro-code-token-string)"> -</span></span></code></pre>
+<p>위 방법은 Deprecated 된 방법이다.</p>
+<br>
+<p>apt-key가 deprecated 됨으로 아래 방법으로 <code>/etc/apt/trusted.gpg.d/</code> 경로에 gpg 키를 등록해줘야 한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">curl</span><span style="color:var(--astro-code-token-string)"> -fsSL</span><span style="color:var(--astro-code-token-string)"> https://download.docker.com/linux/ubuntu/gpg</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> gpg</span><span style="color:var(--astro-code-token-string)"> --dearmor</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /etc/apt/trusted.gpg.d/docker.gpg</span></span></code></pre>
+<br>
+<p><strong>4. 도커 레포지토리 추가</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> add-apt-repository</span><span style="color:var(--astro-code-token-string-expression)"> "deb [arch=amd64] https://download.docker.com/linux/ubuntu $(</span><span style="color:var(--astro-code-token-function)">lsb_release</span><span style="color:var(--astro-code-token-string)"> -cs</span><span style="color:var(--astro-code-token-string-expression)">) stable"</span></span></code></pre>
+<br>
+<p><strong>5. 패키지 업데이트</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">apt-get</span><span style="color:var(--astro-code-token-string)"> update</span></span></code></pre>
+<br>
+<p><strong>6. 도커 설치</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> docker-ce</span><span style="color:var(--astro-code-token-string)"> docker-ce-cli</span><span style="color:var(--astro-code-token-string)"> containerd.io</span></span></code></pre>
+<br>
+<p><strong>7. 도커 서비스 작동 확인</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">systemctl</span><span style="color:var(--astro-code-token-string)"> status</span><span style="color:var(--astro-code-token-string)"> docker.service</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">●</span><span style="color:var(--astro-code-token-string)"> docker.service</span><span style="color:var(--astro-code-token-string)"> -</span><span style="color:var(--astro-code-token-string)"> Docker</span><span style="color:var(--astro-code-token-string)"> Application</span><span style="color:var(--astro-code-token-string)"> Container</span><span style="color:var(--astro-code-token-string)"> Engine</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">     Loaded:</span><span style="color:var(--astro-code-token-string)"> loaded</span><span style="color:var(--astro-code-foreground)"> (/lib/systemd/system/docker.service; </span><span style="color:var(--astro-code-token-function)">enabled</span><span style="color:var(--astro-code-foreground)">; </span><span style="color:var(--astro-code-token-function)">vendor</span><span style="color:var(--astro-code-token-string)"> preset:</span><span style="color:var(--astro-code-token-string)"> enabled</span><span style="color:var(--astro-code-foreground)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">     Active:</span><span style="color:var(--astro-code-token-string)"> active</span><span style="color:var(--astro-code-foreground)"> (running) since Mon 2022-05-09 09:18:46 UTC; </span><span style="color:var(--astro-code-token-function)">16s</span><span style="color:var(--astro-code-token-string)"> ago</span></span></code></pre>
+<br>
+<p><strong>8. 현 사용자 ID를 docker group 에 포함</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> usermod</span><span style="color:var(--astro-code-token-string)"> -aG</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-foreground)"> ${USER}</span></span></code></pre>
+<br>
+<p><strong>9. 도커 버전 확인</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker</span><span style="color:var(--astro-code-token-string)"> -v</span></span></code></pre>
+<br>
+<h2 id="-centos">‣ CentOS</h2>
+<ul>
+<li>설치환경 : <code>CentOS 7</code></li>
+</ul>
+<br>
+<p><strong>1. yum-utils 설치</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> yum</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> yum-utils</span></span></code></pre>
+<br>
+<p><strong>2. Stable repository 추가</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> yum-config-manager</span><span style="color:var(--astro-code-token-string)"> --add-repo</span><span style="color:var(--astro-code-token-string)"> https://download.docker.com/linux/centos/docker-ce.repo</span></span></code></pre>
+<br>
+<p><strong>3. 패키지 목록에서 도커 조회</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">yum</span><span style="color:var(--astro-code-token-string)"> list</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> "docker*"</span></span></code></pre>
+<br>
+<p><strong>4. 도커 설치</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> yum</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> docker-ce</span><span style="color:var(--astro-code-token-string)"> docker-ce-cli</span><span style="color:var(--astro-code-token-string)"> containerd.io</span></span></code></pre>
+<br>
+<p><strong>5. 도커 서비스 시작</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> enable</span><span style="color:var(--astro-code-token-string)"> --now</span><span style="color:var(--astro-code-token-string)"> docker.service</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> restart</span><span style="color:var(--astro-code-token-string)"> docker.service</span></span></code></pre>
+<br>
+<p><strong>6. 현재 유저 도커 그룹에 추가</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> usermod</span><span style="color:var(--astro-code-token-string)"> -aG</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-foreground)"> ${USER}</span></span></code></pre>
+<br>
+<h2 id="-arch">▸ Arch</h2>
+<p><strong>1. 시스템 패키지 최신 상태로 업데이트</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> pacman</span><span style="color:var(--astro-code-token-string)"> -Syu</span></span></code></pre>
+<br>
+<p><strong>2. 도커 설치</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> pacman</span><span style="color:var(--astro-code-token-string)"> -S</span><span style="color:var(--astro-code-token-string)"> docker</span></span></code></pre>
+<br>
+<p><strong>3. Docker 서비스 시작</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> enable</span><span style="color:var(--astro-code-token-string)"> --now</span><span style="color:var(--astro-code-token-string)"> docker</span></span></code></pre>
+<br>
+<p><strong>4. Docker 그룹에 사용자 추가</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> usermod</span><span style="color:var(--astro-code-token-string)"> -aG</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-foreground)"> $USER</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">newgrp</span><span style="color:var(--astro-code-token-string)"> docker</span></span></code></pre>
+<br>
+<p><strong>5. 도커 컴포즈 설치</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> pacman</span><span style="color:var(--astro-code-token-string)"> -S</span><span style="color:var(--astro-code-token-string)"> docker-compose</span></span></code></pre>
+<br>
+<h1 id="︎-도커-컴포즈-설치">▶︎ 도커 컴포즈 설치</h1>
+<ul>
+<li>최신 버전은 <a href="https://github.com/docker/compose/releases/">docker-compose 공식 깃허브</a>에서 확인하도록 하자</li>
+</ul>
+<p>docker-compose 설치</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># Docker Compose 파일 다운로드</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> curl</span><span style="color:var(--astro-code-token-string)"> -L</span><span style="color:var(--astro-code-token-string-expression)"> "https://github.com/docker/compose/releases/download/v2.5.0/docker-compose-$(</span><span style="color:var(--astro-code-token-function)">uname</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string-expression)">)-$(</span><span style="color:var(--astro-code-token-function)">uname</span><span style="color:var(--astro-code-token-string)"> -m</span><span style="color:var(--astro-code-token-string-expression)">)"</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /usr/local/bin/docker-compose</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 실행 권한 수정 및 심볼릭 생성</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> chmod</span><span style="color:var(--astro-code-token-string)"> +x</span><span style="color:var(--astro-code-token-string)"> /usr/local/bin/docker-compose</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> ln</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string)"> /usr/local/bin/docker-compose</span><span style="color:var(--astro-code-token-string)"> /usr/bin/docker-compose</span></span></code></pre>
+<br>
+<p>다음 명령 실행 시 버전 확인이 가능하면 성공</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker-compose</span><span style="color:var(--astro-code-token-string)"> --version</span></span></code></pre>
+<br>
+<h1 id="︎-셸-스크립트로-설치">▶︎ 셸 스크립트로 설치</h1>
+<ul>
+<li>도커 설치 과정을 셸 스크립트로 작성하여 자동화해보기.</li>
+</ul>
+<br>
+<p><strong>1. install-docker.sh 파일에 아래 내용 붙여넣기</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)">#!/usr/bin/env bash</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">## INFO: https://docs.docker.com/engine/install/ubuntu/</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">set</span><span style="color:var(--astro-code-token-string)"> -euf</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> pipefail</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#### Require variables</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">DOCKER_USER</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)">${USER}</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">DOCKER_COMPOSE_VERSION</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">v2.5.0</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#</span></span>
+<span class="line"></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># OS 체크</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">OS_CHECK</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string-expression)">"$(</span><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-string)"> /proc/version</span><span style="color:var(--astro-code-token-string-expression)">)"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">if</span><span style="color:var(--astro-code-foreground)"> [[ </span><span style="color:var(--astro-code-token-string-expression)">"${OS_CHECK}"</span><span style="color:var(--astro-code-token-keyword)"> =~</span><span style="color:var(--astro-code-token-string-expression)"> "ubuntu"</span><span style="color:var(--astro-code-foreground)"> ]] </span><span style="color:var(--astro-code-token-keyword)">||</span><span style="color:var(--astro-code-foreground)"> [[ </span><span style="color:var(--astro-code-token-string-expression)">"${OS_CHECK}"</span><span style="color:var(--astro-code-token-keyword)"> =~</span><span style="color:var(--astro-code-token-string-expression)"> "Ubuntu"</span><span style="color:var(--astro-code-foreground)"> ]]; </span><span style="color:var(--astro-code-token-keyword)">then</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 1. Install dependencies</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> update</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      apt-transport-https</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      ca-certificates</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      curl</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      gnupg</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">      lsb-release</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "1. Install dependencies\n"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 2. Add Docker’s official GPG key</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    curl</span><span style="color:var(--astro-code-token-string)"> -fsSL</span><span style="color:var(--astro-code-token-string)"> https://download.docker.com/linux/ubuntu/gpg</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> gpg</span><span style="color:var(--astro-code-token-string)"> --dearmor</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /etc/apt/trusted.gpg.d/docker.gpg</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "Add Docker's official GPG Key\n"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 3. Set up the stable repository</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> add-apt-repository</span><span style="color:var(--astro-code-token-string-expression)"> "deb [arch=amd64] https://download.docker.com/linux/ubuntu $(</span><span style="color:var(--astro-code-token-function)">lsb_release</span><span style="color:var(--astro-code-token-string)"> -cs</span><span style="color:var(--astro-code-token-string-expression)">) stable"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "3. Set up the stable repository"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 4. Install Docker CE</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> update</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> docker-ce</span><span style="color:var(--astro-code-token-string)"> docker-ce-cli</span><span style="color:var(--astro-code-token-string)"> containerd.io</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "4. Install Docker CE\n"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 5. Use Docker without root</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> usermod</span><span style="color:var(--astro-code-token-string)"> -aG</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-foreground)"> ${DOCKER_USER}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "5. Use Docker without root\n"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 6. Download and install</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> curl</span><span style="color:var(--astro-code-token-string)"> -L</span><span style="color:var(--astro-code-token-string-expression)"> "https://github.com/docker/compose/releases/download/${DOCKER_COMPOSE_VERSION}/docker-compose-$(</span><span style="color:var(--astro-code-token-function)">uname</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string-expression)">)-$(</span><span style="color:var(--astro-code-token-function)">uname</span><span style="color:var(--astro-code-token-string)"> -m</span><span style="color:var(--astro-code-token-string-expression)">)"</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /usr/local/bin/docker-compose</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> chmod</span><span style="color:var(--astro-code-token-string)"> +x</span><span style="color:var(--astro-code-token-string)"> /usr/local/bin/docker-compose</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> ln</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string)"> /usr/local/bin/docker-compose</span><span style="color:var(--astro-code-token-string)"> /usr/bin/docker-compose</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "6. Download and install\n"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 7. start docker service</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    systemctl</span><span style="color:var(--astro-code-token-string)"> enable</span><span style="color:var(--astro-code-token-string)"> --now</span><span style="color:var(--astro-code-token-string)"> docker.service</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    systemctl</span><span style="color:var(--astro-code-token-string)"> restart</span><span style="color:var(--astro-code-token-string)"> docker.service</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string-expression)"> "7. start docker service"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">elif</span><span style="color:var(--astro-code-foreground)"> [[ </span><span style="color:var(--astro-code-token-string-expression)">"${OS_CHECK}"</span><span style="color:var(--astro-code-token-keyword)"> =~</span><span style="color:var(--astro-code-token-string-expression)"> "centos"</span><span style="color:var(--astro-code-foreground)"> ]]; </span><span style="color:var(--astro-code-token-keyword)">then</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 1. Install dependencies</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> yum</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> yum-utils</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "1. Install dependencies\n"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 2. Set up the docker repository</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> yum-config-manager</span><span style="color:var(--astro-code-token-string)"> --add-repo</span><span style="color:var(--astro-code-token-string)"> https://download.docker.com/linux/centos/docker-ce.repo</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "2. Set up the docker repository\n"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 3. Install docker ce</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> yum</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> docker-ce</span><span style="color:var(--astro-code-token-string)"> docker-ce-cli</span><span style="color:var(--astro-code-token-string)"> containerd.io</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "3. Install docker ce\n"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 4. restart docker.service</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> enable</span><span style="color:var(--astro-code-token-string)"> --now</span><span style="color:var(--astro-code-token-string)"> docker.service</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> restart</span><span style="color:var(--astro-code-token-string)"> docker.service</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "4. restart docker.service\n"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 5. Added docker group</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> usermod</span><span style="color:var(--astro-code-token-string)"> -aG</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-foreground)"> ${USER}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "5. Added docker group\n"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  elif</span><span style="color:var(--astro-code-foreground)"> [[ </span><span style="color:var(--astro-code-token-string-expression)">"${OS_CHECK}"</span><span style="color:var(--astro-code-token-keyword)"> =~</span><span style="color:var(--astro-code-token-string-expression)"> "arch"</span><span style="color:var(--astro-code-foreground)"> ]]; </span><span style="color:var(--astro-code-token-keyword)">then</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 1. Update Package</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> pacman</span><span style="color:var(--astro-code-token-string)"> -Syu</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 2. Install Docker CE</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> pacman</span><span style="color:var(--astro-code-token-string)"> -S</span><span style="color:var(--astro-code-token-string)"> ocker</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 3. Start docker service</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> enable</span><span style="color:var(--astro-code-token-string)"> --now</span><span style="color:var(--astro-code-token-string)"> docker</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    # 4. Install docker compose</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    sudo</span><span style="color:var(--astro-code-token-string)"> pacman</span><span style="color:var(--astro-code-token-string)"> -S</span><span style="color:var(--astro-code-token-string)"> docker-compose</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  else</span><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    echo</span><span style="color:var(--astro-code-token-string-expression)"> "check OS version is ubuntu or centos"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">fi</span></span></code></pre>
+<br>
+<p><strong>2. 스크립트에 실행 권한 부여하고 실행</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> chmod</span><span style="color:var(--astro-code-token-string)"> u+x</span><span style="color:var(--astro-code-token-string)"> ./install-docker.sh</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">bash</span><span style="color:var(--astro-code-token-string)"> install-docker.sh</span></span></code></pre>
+<br>
+<h1 id="︎-폐쇄망인-경우">▶︎ 폐쇄망인 경우?</h1>
+<ul>
+<li>Docker
+<ul>
+<li><a href="https://download.docker.com/linux/static/stable/x86_64/">Index of linux/static/stable/x86_64/</a></li>
+</ul>
+</li>
+<li>Docker Compose
+<ul>
+<li><a href="https://github.com/docker/compose/releases">Releases · docker/compose</a></li>
+</ul>
+</li>
+</ul>
+<p>도커를 서버에 설치해야 하는데, 폐쇄망이라 네트워크 사용이 불가능하다면 도커를 사용할 수 있는 방법은 없는걸까?<br>
+폐쇄망의 경우에는 도커를 실행할 수 있는 바이너리 파일들을 USB 같은 이동식 디스크에 미리 설치하여 서버로 옮기면 된다.</p>
+<br> 
+<p>참고로 아래 설치 과정은 Ubuntu,CentOS 모두 동일한 과정으로 진행된다.</p>
+<br>
+<h2 id="-설치-방법">‣ 설치 방법</h2>
+<ul>
+<li>위 링크에서 필요한 바이너리 파일들을 서버에 옮겨놓은 상태이어야 한다.</li>
+</ul>
+<br>
+<p><strong>1. 도커 파일이 이미 존재하기에 파일을 옮기고 도커를 실행하는 명령어 사용</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> "Setting docker withoput internet ..."</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cp</span><span style="color:var(--astro-code-token-string)"> -R</span><span style="color:var(--astro-code-token-string)"> ~/Downloads/docker-18.09.0.tgz</span><span style="color:var(--astro-code-foreground)"> ${HOME}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-foreground)"> ${HOME}</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">tar</span><span style="color:var(--astro-code-token-string)"> -xzf</span><span style="color:var(--astro-code-token-string)"> docker-18.09.0.tgz</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> cp</span><span style="color:var(--astro-code-token-string)"> -R</span><span style="color:var(--astro-code-token-string)"> docker/*</span><span style="color:var(--astro-code-token-string)"> /usr/bin</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> dockerd</span><span style="color:var(--astro-code-token-punctuation)"> &amp;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> "Docker setting complete!"</span></span></code></pre>
+<p>폐쇄망에서 도커를 실행하기 위해서는 기존에 사용하던 <code>service</code>나 <code>systemctl</code> 명령어 대신 <code>dockerd &amp;</code> 명령을 통하여 도커를 실행시켜야 한다.</p>
+<br>
+<p><strong>2. 이어서 도커 컴포즈또한 다운로드된 파일이 있기 때문에 cp 명령어로 복사 해주자.</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> "Setting docker-compose..."</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-foreground)"> $HOME</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> cp</span><span style="color:var(--astro-code-token-string)"> -R</span><span style="color:var(--astro-code-token-string)"> docker-compose-Linux-x86_64</span><span style="color:var(--astro-code-token-string)"> /usr/local/bin/docker-compose</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> chmod</span><span style="color:var(--astro-code-token-string)"> +x</span><span style="color:var(--astro-code-token-string)"> /usr/local/bin/docker-compose</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> ln</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string)"> /usr/local/bin/docker-compose</span><span style="color:var(--astro-code-token-string)"> /usr/bin/docker-compose</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">docker-compose</span><span style="color:var(--astro-code-token-string)"> --version</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> "docker-compose download complete!"</span></span></code></pre>
+<br>
+<h1 id="︎-도커-삭제">▶︎ 도커 삭제</h1>
+<p>설치한 도커 관련 패키지 삭제</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> purge</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> docker-engine</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> docker.io</span><span style="color:var(--astro-code-token-string)"> docker-ce</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> autoremove</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> --purge</span><span style="color:var(--astro-code-token-string)"> docker-engine</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> docker.io</span><span style="color:var(--astro-code-token-string)"> docker-ce</span></span></code></pre>
+<br>
+<p>시스템 내에 남아있는 모든 도커 이미지 및 컨테이너 볼륨 삭제</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> rm</span><span style="color:var(--astro-code-token-string)"> -rf</span><span style="color:var(--astro-code-token-string)"> /var/lib/docker</span><span style="color:var(--astro-code-token-string)"> /etc/docker</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> rm</span><span style="color:var(--astro-code-token-string)"> /etc/apparmor.d/docker</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> groupdel</span><span style="color:var(--astro-code-token-string)"> docker</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> rm</span><span style="color:var(--astro-code-token-string)"> -rf</span><span style="color:var(--astro-code-token-string)"> /var/run/docker.sock</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> rm</span><span style="color:var(--astro-code-token-string)"> -rf</span><span style="color:var(--astro-code-token-string)"> /usr/bin/docker</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> rm</span><span style="color:var(--astro-code-token-string)"> -rf</span><span style="color:var(--astro-code-token-string)"> /usr/bin/docker-compose</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2026-06-12T00:00:00.000Z">2026. 06. 12.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/rhcsa/rhcsa-result/">2026년 06월 RHCSA 합격 후기</a></h3><p>거금 50만 원과 만료 압박을 이겨내고 받아낸 RHCSA 합격 수기</p></div><div class="post-card-side"><a class="category-pill" href="/categories/rhcsa/">rhcsa</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/RHCSA/">#RHCSA</a><a class="tag-link" href="/tags/합격-후기/">#합격 후기</a><a class="tag-link" href="/tags/자격증/">#자격증</a><a class="tag-link" href="/tags/Linux/">#Linux</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-12-28T00:00:00.000Z">2025. 12. 28.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/language/python/rapidfuzz/">[Python] 정규표현식으로 안되는 데이터 RapidFuzz로 매핑하기</a></h3><p>개요 최근 사내 서버 비용 관리 대시보드를 만들면서 겪었던 문제를 Fuzz Matching 라이브러리인 rapidfuzz 를 통해 해결한 경험을 공유하려고 합니다. 데이터 정규화 난제 ... 사내 인프라팀에서 관리하는 DB와, 자산팀...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Python/">Python</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/rapidfuzz/">#rapidfuzz</a><a class="tag-link" href="/tags/데이터-정규화/">#데이터 정규화</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-12-26T00:00:00.000Z">2025. 12. 26.</time><span>지식 공유</span><span>6분 읽기</span></div><h3><a class="post-title-link" href="/cicd/jenkins/jenkins-gitlab-배포-자동화/">[Jenkins] 젠킨스(Jenkins)와 깃랩(Gitlab) 웹훅(Webhook) 연동하는 방법</a></h3><p>개요 팀원이 GitLab에 push 만 하면, 1. GitLab Webhook 이 Jenkins 빌드를 트리거하고 2. Jenkins가 Frontend(Vue3) / API(Flask) Docker 이미지를 빌드하여 GitLab Co...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Jenkins/">Jenkins</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-12-25T00:00:00.000Z">2025. 12. 25.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/cicd/jenkins/jenkins-ssh-인증-삽질/">[Jenkins] SSH Agent 인증 삽질기</a></h3><p>개요 Jenkins 파이프라인에서 ssh-agent 를 사용해 원격 서버로 접속하는 작업을 구상하던 중에, Permission denied (publickey) 와 error in libcrypto 에러를 연달아 마주쳤습니다. 문제...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Jenkins/">Jenkins</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Docker] 도커 쉽게 설치하기! (CentOS / Ubuntu)","description":"도커 설치하기","datePublished":"2022-04-10T00:00:00.000Z","dateModified":"2022-04-10T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4-%EC%84%A4%EC%B9%98/2022-04-10-docker-install/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

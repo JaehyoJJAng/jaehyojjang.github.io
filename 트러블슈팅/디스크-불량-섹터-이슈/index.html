@@ -1,0 +1,212 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Linux] system call failed: (EUCLEAN) - 디스크 불량 섹터 이슈 | Hyo Labs</title><meta name="description" content="트러블슈팅"><link rel="canonical" href="https://jaehyojjang.dev/%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85/%EB%94%94%EC%8A%A4%ED%81%AC-%EB%B6%88%EB%9F%89-%EC%84%B9%ED%84%B0-%EC%9D%B4%EC%8A%88/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Linux] system call failed: (EUCLEAN) - 디스크 불량 섹터 이슈 | Hyo Labs"><meta property="og:description" content="트러블슈팅"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85/%EB%94%94%EC%8A%A4%ED%81%AC-%EB%B6%88%EB%9F%89-%EC%84%B9%ED%84%B0-%EC%9D%B4%EC%8A%88/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Linux] system call failed: (EUCLEAN) - 디스크 불량 섹터 이슈</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2025-12-01T00:00:00.000Z">2025. 12. 01.</time></div><div><strong>분류</strong><a href="/sections/트러블슈팅/">트러블슈팅</a><span> / </span><a href="/categories/트러블슈팅/">트러블슈팅</a></div><div><strong>읽는 시간</strong><span>2분</span></div><div><strong>태그</strong><span><a href="/tags/디스크-불량-섹터/">#디스크 불량 섹터</a> <a href="/tags/디스크-깨짐/">#디스크 깨짐</a> <a href="/tags/smartctl-a/">#smartctl -a</a></span></div></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<ul>
+<li><strong>XFS 로그 손상</strong> + <strong>SATA 링크 불안정</strong> + <strong>디스크(불량 섹터)</strong> 이슈로 이어진 케이스</li>
+</ul>
+<br>
+<p>백업 디스크(<code>/dev/sdb</code>)에 현재 부팅 디스크 전체 데이터를 <code>rsync</code>로 복제하는 스크립트가 주기적으로 동작하고 있습니다.</p>
+<br>
+<p>어느 날, 스크립트 실행 로그에 다음과 같은 에러 로그가 찍히게 되었습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mount(2</span><span style="color:var(--astro-code-foreground)">) system call failed: 구조에 청소가 필요합니다.</span></span></code></pre>
+<p>검색해보니 커널 에러(<code>EUCLEAN</code>, Structure needs cleaning)로, 대개 <strong>파일시스템 메타데이터 손상</strong> 이 의심되는 로그라고 하더군요.</p>
+<br>
+<p>이번 게시글에서는 실제 로그를 바탕으로,</p>
+<p><strong>원인 파악</strong> -&gt; <strong>무엇이 문제였나?</strong> -&gt; <strong>해결 순서</strong> 까지 한 번에 정리해보려고 합니다.</p>
+<br>
+<h1 id="증상-mount-안되고-euclean이-뜬다">증상: <code>mount</code> 안되고 <code>EUCLEAN</code>이 뜬다</h1>
+<p>표면적으로는 마운트 실패지만, 이 메시지는 대체로 <strong>파일시스템 자체가 깨졌거나</strong>, 그보다 아래 계층(디스크/링크)이 불안정해서</p>
+<p><strong>정상적인 I/O가 불가능한 상태</strong> 에서 함께 나타난다고 합니다.</p>
+<br>
+<h1 id="1차-진단-dmesg-검토">1차 진단: <code>dmesg</code> 검토</h1>
+<p>먼저 커널 쪽에 관련한 이슈가 있는지 파악해보기 위해 <code>dmesg</code>로 커널 로그를 확인하였습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">dmesg</span><span style="color:var(--astro-code-token-string)"> -T</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> tail</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-constant)"> 200</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 또는</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">journalctl</span><span style="color:var(--astro-code-token-string)"> -k</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-constant)"> 200</span></span></code></pre>
+<p>이번 이슈에서 확인된 핵심 로그는 아래와 같았습니다.</p>
+<br>
+<p><strong>(1) SATA 링크/디스크 응답 불안정</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">ata2:</span><span style="color:var(--astro-code-token-string)"> link</span><span style="color:var(--astro-code-token-string)"> is</span><span style="color:var(--astro-code-token-string)"> slow</span><span style="color:var(--astro-code-token-string)"> to</span><span style="color:var(--astro-code-token-string)"> respond,</span><span style="color:var(--astro-code-token-string)"> please</span><span style="color:var(--astro-code-token-string)"> be</span><span style="color:var(--astro-code-token-string)"> patient</span><span style="color:var(--astro-code-foreground)"> (ready=0)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ata2:</span><span style="color:var(--astro-code-token-string)"> COMRESET</span><span style="color:var(--astro-code-token-string)"> failed</span><span style="color:var(--astro-code-foreground)"> (errno=-16)</span></span></code></pre>
+<ul>
+<li>디스크 응답이 느리거나, 링크 리셋(COMRESET)이 실패하고 있습니다.</li>
+<li>흔한 원인은 케이블/포트/전원/백플레인 문제 또는 <strong>디스크 자체 이상</strong> 입니다.</li>
+</ul>
+<br>
+<p><strong>(2) XFS 파일시스템 로그(저널) 복구 실패</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">XFS</span><span style="color:var(--astro-code-foreground)"> (sdb6): Log inconsistent (</span><span style="color:var(--astro-code-token-function)">didn</span><span style="color:var(--astro-code-token-function)">'t find previous header)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">XFS (sdb6): log mount/recovery failed: error -117</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">XFS (sdb6): log mount failed</span></span></code></pre>
+<ul>
+<li>XFS는 마운트 시 저널(log)을 통해 복구(recovery)를 수행하는데, 로그가 비정상이라 복구가 실패하며 마운트가 막힙니다.</li>
+</ul>
+<br>
+<h1 id="2차-진단-smart로-디스크-상태-확인하기">2차 진단: <code>SMART</code>로 “디스크 상태” 확인하기</h1>
+<p>마운트 오류가 나면 파일시스템만 보지 말고, 디스크 건강 상태(<code>SMART</code>) 내역도 함께 확인해야 합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">smartctl</span><span style="color:var(--astro-code-token-string)"> -a</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span></code></pre>
+<p><strong>이번 케이스에서 중요한 포인트는 다음이었습니다.</strong></p>
+<p><strong>(1) Reallocated_Sector_Ct = 560</strong></p>
+<ul>
+<li><strong>리얼 불량 섹터가 이미 다수 발생</strong>했고, 예비 섹터로 치환이 진행된 상태입니다.</li>
+<li>운영 관점에서는 이 수치가 나오면 “교체 대상”으로 보는 것이 일반적입니다.</li>
+</ul>
+<br>
+<p><strong>(2) Command_Timeout 값이 매우 큼</strong></p>
+<ul>
+<li>디스크가 명령에 대해 <strong>타임아웃</strong>을 많이 발생시켰다는 의미로,
+<ul>
+<li>dmesg의 <code>link is slow</code>, <code>COMRESET failed</code>와 정합됩니다.</li>
+</ul>
+</li>
+</ul>
+<br>
+<p><strong>(3) UDMA_CRC_Error_Count = 0</strong></p>
+<ul>
+<li>흔히 “케이블 불량”이면 CRC가 오르는 경우가 많지만, 여기선 0이었습니다.</li>
+<li>즉, “케이블만”의 문제라고 단정하기 어렵고, <strong>디스크 자체 이슈 가능성이 더 큼</strong>으로 해석하는 편이 안전합니다.</li>
+</ul>
+<p>참고로 SMART의 <code>PASSED</code>는 임계치 기준이라, 현장 장애와 괴리되는 경우가 흔합니다.</p>
+<p>결론적으로 이 케이스는 “파일시스템만 고치면 끝”이 아니라, <strong>디스크 문제까지 포함된 장애</strong>로 보는 게 맞습니다.</p>
+<br>
+<h1 id="해결-방법">해결 방법</h1>
+<p>사실 위 케이스는 디스크 장애가 확실하고, 백업 디스크의 <code>/</code> 파티션도 날라간 상태이기 때문에 사실상 복구가 불가능합니다.</p>
+<br>
+<p>저는 장애 디스크를 빠르게 교체하고 백업 스크립트를 다시 돌리는 방식으로 해결하였습니다.</p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-12-03T00:00:00.000Z">2025. 12. 03.</time><span>트러블슈팅</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/트러블슈팅/ssh-pam-접속-차단/">[Linux] root SSH 접속이 PAM 때문에 막힘</a></h3><p>문제 상황 SSH로 root 로그인 시도 시 계속 실패 비밀번호 인증을 시도하지만 접속이 완료되지 않음 다른 서버는 같은 설정처럼 보이는데 root 접속이 되기도 함 sshd 로그 확인 먼저 ssh 서비스 로그부터 점검 /var/lo...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/트러블슈팅/">트러블슈팅</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-25T00:00:00.000Z">2025. 10. 25.</time><span>트러블슈팅</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/트러블슈팅/iptables-ts/">[Linux] Rocky iptables 트러블슈팅</a></h3><p>문제 상황 1. Rocky OS 설치 후 eth0 에 IP(예: 192.168.1.10 )가 할당되었음. ( ip ad sh eth0 확인) 2. 인터페이스도 UP 상태 3. 게이트웨이(예: 192.168.1.1 )의 MAC 주소도...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/트러블슈팅/">트러블슈팅</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-09T00:00:00.000Z">2025. 10. 09.</time><span>트러블슈팅</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/트러블슈팅/rocky10-old-cpu-issue/">[Linux] Rocky 10 설치 시 커널 패닉(Kernel Panic) 발생 - Deprecated hardware</a></h3><p>문제 상황 Proxmox 가상화 플랫폼 환경에서 Rocky Linux 10 설치 도중에 다음과 같은 에러가 출력되며 커널 패닉 문제가 발생하였습니다. 문제 원인 원인은 단순했네요. &quot;VM의 가상 CPU가 너무 구형이라, 최신 OS인...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/트러블슈팅/">트러블슈팅</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-08T00:00:00.000Z">2025. 10. 08.</time><span>트러블슈팅</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/트러블슈팅/dhcp-error/">[Linux] DHCP 서버 구축 중 Not configured to listen on any interfaces 에러 발생.</a></h3><p>문제 상황 Rocky Linux 8.10 서버에 dhcp-server 를 설치하고 systemctl restart dhcpd 실행 시 다음과 같은 에러가 발생함. 여기서 핵심 에러 메시지는 마지막 줄의 Not configured to...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/트러블슈팅/">트러블슈팅</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Linux] system call failed: (EUCLEAN) - 디스크 불량 섹터 이슈","description":"트러블슈팅","datePublished":"2025-12-01T00:00:00.000Z","dateModified":"2025-12-01T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85/%EB%94%94%EC%8A%A4%ED%81%AC-%EB%B6%88%EB%9F%89-%EC%84%B9%ED%84%B0-%EC%9D%B4%EC%8A%88/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

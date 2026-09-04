@@ -1,0 +1,202 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[k8s] Kubernetes Events 조회하기 | Hyo Labs</title><meta name="description" content="쿠버네티스 이벤트 조회"><link rel="canonical" href="https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-04-17-kubernetes-events/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[k8s] Kubernetes Events 조회하기 | Hyo Labs"><meta property="og:description" content="쿠버네티스 이벤트 조회"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-04-17-kubernetes-events/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[k8s] Kubernetes Events 조회하기</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-04-17T00:00:00.000Z">2023. 04. 17.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/쿠버네티스/">쿠버네티스</a></div><div><strong>읽는 시간</strong><span>2분</span></div><div><strong>태그</strong><span><a href="/tags/쿠버네티스/">#쿠버네티스</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="︎-개요">▶︎ 개요</h1>
+<p>Kubernetes Events는 하나의 Kubernetes 리소스 타입으로서 Kubernetes 리소스들의 state 변화나, 에러 또는 시스템의 특정 메시지를 전파해야할 때 자동으로 생성된다. 이러한 kubernetes events 리소스는 디버깅시에 매우 유용하게 사용된다.<br>
+(<a href="https://kubernetes.io/docs/tasks/debug/debug-application/debug-running-pod/">공식 문서</a>에서도 디버깅 시 Events를 활용한다)</p>
+<br>
+<h1 id="︎-events-조회">▶︎ Events 조회</h1>
+<p>Kubernetes Event는 어떻게 조회할까? 쿠버네티스를 몇 번 다뤄봤다면 Events 리소스를 본 적이 분명 있을 것이다. 가장 흔한 예시로 이미지 Pull 실패 예시를 들어보자.</p>
+<br>
+<p>잘못된 컨테이너 이미지를 입력하면 Deployment 또는 Pod를 생성해서 조회했을 때 아래와 같은 오류가 나올 것이다.<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/e0024610-a042-4f75-9b94-cb71e9b5b866" alt="image"></p>
+<br>
+<p>공식 문서대로 자세한 오류의 내용이 궁금하다면 <code>kubectl describe pod &lt;pod-name&gt;</code>으로 조회를 할 것이다. 그러면 맨 아래에 Events 항목을 볼 수 있는데. 이게 앞서 말한 Kubernetes Events 리소스를 의미한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> describe</span><span style="color:var(--astro-code-token-string)"> pod/test-pod</span></span></code></pre>
+<p><img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/60f8d250-a6a4-4f2d-9acf-ccda2d0e9295" alt="image"></p>
+<br>
+<p>특정 Pod 뿐 아니라 현재 namespace에서 발생하는 모든 Events를 조회하고 싶다면 <code>kubectl get events</code>를 통해 조회할 수 있다.<br>
+하지만 모든 리소스들의 Events들이 조회되기 때문에 상용환경 같이 리소스가 많은 상황이라면 원하는 정보를 찾기 힘들 것이다.</p>
+<br>
+<p>전체 리소스에서 특정 Selector를 사용하여 원하는 정보만 찾아볼 수 있도록 <code>kubectl</code>에서 <code>--field-selector</code> 옵션을 지원하고 있다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># Warning 타입만 조회</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> events</span><span style="color:var(--astro-code-token-string)"> --field-selector</span><span style="color:var(--astro-code-token-string)"> type=Warning</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># Pod events를 제외한 다른 events 조회</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> events</span><span style="color:var(--astro-code-token-string)"> --field-selector</span><span style="color:var(--astro-code-token-string)"> involvedObject.kind!=Pod</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># k8s-node2 라는 이름의 노드에서 발생한 events만 조회</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> events</span><span style="color:var(--astro-code-token-string)"> --field-selector</span><span style="color:var(--astro-code-token-string)"> involvedObject.kind=Node,involvedObject.name=k8s-node2</span></span></code></pre>
+<br>
+<h1 id="︎-events-필드">▶︎ Events 필드</h1>
+<ul>
+<li>events.k8s.io v1 Events</li>
+</ul>
+<p>Events 리소스는 여러 필드를 가지고 있다.</p>
+<p>Events의 모든 필드는 <a href="https://kubernetes.io/docs/reference/kubernetes-api/cluster-resources/event-v1/">Kubernetes Reference</a>에서 확인할 수 있다.</p>
+<p>간략하게 위에서 출력된 필드만 살펴보자</p>
+<ul>
+<li><strong>type</strong>: Normal, Warning 2가지의 값 중 하나를 가지며 추후 추가될 수 있음. 말 그대로 일반적인 작업에 의해 생겨난 Event인지 아니면 어떤 오류 및 실패로 인해 생겨난 Event인지 표현함.</li>
+<li><strong>reason</strong>: 해당 Event가 왜 일어났는지 나타냄. 딱히 정해진 형식은 없고, 128자 이하의 사람이 이해할 수 있는 정보로 작성. kubelet 에서는 <a href="https://github.com/kubernetes/kubernetes/blob/master/pkg/kubelet/events/event.go">다음과 같은 Reason</a>을 정해주고 사용하고 있음/</li>
+<li><strong>eventTime</strong>: Age로 출력된 부분의 값을 나타냄. Event가 발생한 시각을 의미하며 MicroTime 타입의 데이터로 이루어져 있음.</li>
+<li>reportingController: From으로 출력된 부분의 값을 나타냄. 말 그대로 해당 Event를 발생시킨 Controller의 이름을 의미</li>
+<li><strong>note</strong>: Events가 발생된 작업. 그 작업의 상태(status)에 대한 설명을 의미</li>
+</ul>
+<br>
+<h1 id="︎-다양한-events-리소스">▶︎ 다양한 Events 리소스</h1>
+<p>위에서는 Events 필드를 살펴보았다. 사실 Kubernetes 기본 리소스 중 Events는 한 가지가 아니다. 아무런 crd를 추가하지 않은 상태에서 api resource를 출력하면 다음과 같이 출력 된다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> api-resources</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> wide</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> 'events'</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">                              SHORTNAMES</span><span style="color:var(--astro-code-token-string)">                                      APIVERSION</span><span style="color:var(--astro-code-token-string)">                             NAMESPACED</span><span style="color:var(--astro-code-token-string)">   KIND</span><span style="color:var(--astro-code-token-string)">                             VERBS</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">events</span><span style="color:var(--astro-code-token-string)">                            ev</span><span style="color:var(--astro-code-token-string)">                                              v1</span><span style="color:var(--astro-code-token-constant)">                                     true</span><span style="color:var(--astro-code-token-string)">         Event</span><span style="color:var(--astro-code-token-string)">                            create,delete,deletecollection,get,list,patch,update,watch</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">events</span><span style="color:var(--astro-code-token-string)">                            ev</span><span style="color:var(--astro-code-token-string)">                                              events.k8s.io/v1</span><span style="color:var(--astro-code-token-constant)">                       true</span><span style="color:var(--astro-code-token-string)">         Event</span><span style="color:var(--astro-code-token-string)">                            create,delete,deletecollection,get,list,patch,update,watch</span></span></code></pre>
+<p>보시다시피 2개가 존재하고 있고. 위에 있는 events는 core API GROUP(공백인 경우 core group을 의미함)에 속해있고, 아래에 있는 events는 events.k8s.io API GROUP에 속해있다.</p>
+<br>
+<p>API GROUP을 제외한 모든게 같은데 <strong>왜 2개나 존재하는거지?</strong></p>
+<p>그 내용은 <a href="https://github.com/kubernetes/enhancements/blob/master/keps/sig-instrumentation/383-new-event-api-ga-graduation/README.md#motivation">kubernetes/enhancement</a>에 설명되어 있다.</p>
+<br>
+<p>이유를 요약해서 설명하자면 기존의 core 그룹의 events가 먼저 존재했었는데 이 Events에는 <strong>2가지 문제점이 있었다</strong></p>
+<ul>
+<li>Events는 어플리케이션 개발자에게 해당 어플리케이션에 무슨 일이 일어나고 있는지 명확하게 알려줄 수 있어야 한다. 하지만 core 그룹의 Events는 불명확한 의미를 가진 스팸성이었다.</li>
+<li>Events는 kubernetes의 성능에 문제를 일으키거나 영향을 주어서는 안된다. 하지만 core 그룹의 Events는 여러 알려진 성능문제가 존재했다.</li>
+</ul>
+<p>이러한 문제로 인해 여러 변화 요구들이 생겨났고, 이에 새로운 events.k8s.io API GROUPdml Events가 나오게 된 것이다!.</p>
+<br>
+<p>현재까지 여러 어플리케이션에서 계속해 core.Event -&gt; events.Event로 넘어가고 있는 추세이다.<br>
+<a href="https://github.com/kubernetes/kubernetes/pull/102832">https://github.com/kubernetes/kubernetes/pull/102832</a>
+<a href="https://github.com/kubernetes/kubernetes/pull/92724">https://github.com/kubernetes/kubernetes/pull/92724</a></p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-03-20T00:00:00.000Z">2025. 03. 20.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2025-03-20-cluster-upgrade/">[k8s] 쿠버네티스 클러스터 버전 업그레이드 방법 및 주의사항</a></h3><p>k8s 버전 정책 (Skew Policy) 쿠버네티스는 업스트림 마이너 버전을 평균 4개월에 한 번씩 Release 합니다. 그렇기에 새로운 마이너 버전이 Release 되는 시점이 바로 쿠버네티스 버전을 업그레이드하는 적절한 시기가...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-11T00:00:00.000Z">2023. 06. 11.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-06-11-ingress/">[k8s] Ingress 실습 &amp; helm으로 ingress-nginx-controller 설치하기</a></h3><p>helm, ingress</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-10T00:00:00.000Z">2023. 06. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-06-10-django-project/">[k8s] Django 기반 서비스 배포하기 (Feat: nfs / pv,pvc / configmap)</a></h3><p>실습</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-05-10T00:00:00.000Z">2023. 05. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-05-10-kubernetes-private-registry/">[k8s] containerd 환경에서 이미지 레지스트리에 배포된 프라이빗 이미지 사용하는 방법</a></h3><p>개요 최근 쿠버네티스 클러스터를 구축하면서 CRI(Container Runtime Interface)가 Docker 대신 containerd 기반으로 설정된 경우가 많아졌어요. 이러한 환경에서 Docker hub의 프라이빗 이미지를...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[k8s] Kubernetes Events 조회하기","description":"쿠버네티스 이벤트 조회","datePublished":"2023-04-17T00:00:00.000Z","dateModified":"2023-04-17T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-04-17-kubernetes-events/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>#ARP 프로토콜 | Hyo Labs</title><meta name="description" content="#ARP 프로토콜 태그 게시글 목록입니다."><link rel="canonical" href="https://jaehyojjang.dev/tags/ARP-%ED%94%84%EB%A1%9C%ED%86%A0%EC%BD%9C/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="#ARP 프로토콜 | Hyo Labs"><meta property="og:description" content="#ARP 프로토콜 태그 게시글 목록입니다."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/tags/ARP-%ED%94%84%EB%A1%9C%ED%86%A0%EC%BD%9C/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/" aria-current="page">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><section><h1 class="page-title">#ARP 프로토콜</h1><p class="page-description">4개 게시글</p></section><section class="section-block"><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-04-21T00:00:00.000Z">2023. 04. 21.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/네트워크/network/2023-04-21-switch-mac-learning/">[네트워크] 스위치의 맥 주소 학습(Mac address learning) 원리</a></h3><p>맥 주소 테이블이란? 스위치 내부에는 맥 주소 테이블(Mac Address Table)이 존재한다. mac 주소 테이블은 스위치의 포트 번호와 해당 포트에 연결되어 있는 컴퓨터(호스트)의 mac 주소가 등록되는 데이터베이스라고 보면...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/네트워크/">네트워크</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/ARP-프로토콜/">#ARP 프로토콜</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-04-10T00:00:00.000Z">2023. 04. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/네트워크/network/2023-04-10-garp/">[네트워크] GARP 프로토콜</a></h3><p>GARP 프로토콜</p></div><div class="post-card-side"><a class="category-pill" href="/categories/네트워크/">네트워크</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/ARP-프로토콜/">#ARP 프로토콜</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-04-09T00:00:00.000Z">2023. 04. 09.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/네트워크/network/2023-04-09-arp-protocol/">[네트워크] 맥 주소(mac address) / ARP 프로토콜 동작 원리 이해하기</a></h3><p>개요 주소 결정 프로토콜(Address Resolution Protocol,ARP)은 네트워크 상에서 IP 주소를 물리적 네트워크 주소로 대응(bind)시키기 위해 사용되는 프로토콜이다. 여기서 물리적 네트워크 주소는 Ethernet...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/네트워크/">네트워크</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/ARP-프로토콜/">#ARP 프로토콜</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-03-20T00:00:00.000Z">2023. 03. 20.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/네트워크/network/2023-03-20-svi/">[네트워크] SVI(Switched Virtual Interface)에 대해 알아보기</a></h3><p>SVI (Switched Virtual Interface) SVI는 스위치에서 VLAN(Virtual Local Area Network)에 할당된 논리적 인터페이스를 의미한다. 이는 스위치가 각 VLAN에 대해 Layer 3(IP 기...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/네트워크/">네트워크</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/ARP-프로토콜/">#ARP 프로토콜</a></div></div></article></div></section></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

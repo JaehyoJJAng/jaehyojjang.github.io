@@ -1,0 +1,630 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[k8s] Ingress 실습 &amp; helm으로 ingress-nginx-controller 설치하기 | Hyo Labs</title><meta name="description" content="helm, ingress"><link rel="canonical" href="https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-06-11-ingress/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[k8s] Ingress 실습 &amp; helm으로 ingress-nginx-controller 설치하기 | Hyo Labs"><meta property="og:description" content="helm, ingress"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-06-11-ingress/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[k8s] Ingress 실습 &amp; helm으로 ingress-nginx-controller 설치하기</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-06-11T00:00:00.000Z">2023. 06. 11.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/쿠버네티스/">쿠버네티스</a></div><div><strong>읽는 시간</strong><span>4분</span></div><div><strong>태그</strong><span><a href="/tags/쿠버네티스/">#쿠버네티스</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">8개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#인그레스와-서비스의-차이점" data-depth="2">인그레스와 서비스의 차이점</a><a href="#ingress-controller" data-depth="2">Ingress Controller</a><a href="#사용-예제" data-depth="2">사용 예제</a><a href="#helm-설치" data-depth="2">Helm 설치</a><a href="#nginx-ingress-controller-설치" data-depth="2">Nginx Ingress Controller 설치</a><a href="#metallb-설치" data-depth="2">metalLB 설치</a><a href="#인그레스로-하나의-서비스-배포" data-depth="2">인그레스로 하나의 서비스 배포</a><a href="#다중-호스트-설정하기" data-depth="2">다중 호스트 설정하기</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="ingress">Ingress</h1>
+<p>일반적으로 네트워크 트래픽은 <strong>Ingress(인그레스)</strong> 와 <strong>Egress(이그레스)</strong> 로 나뉘어진다.</p>
+<p>Ingress는 외부에서 내부로 들어노는 트래픽을 의미하고</p>
+<p>Egress는 내부에서 외부로 나가는 트래픽을 의미한다.</p>
+<p>쿠버네티스에서 ingress는 외부로부터의 접근을 관리하는 API 오브젝트이다.</p>
+<p>즉, URL을 통해 HTTP(S)접근 경로를 만들어 외부 트래픽이 내부의 어느 파드에 도달해야 하는지에 대해 정의된 규칙 모음이라고 볼 수 있다.<br>
+<img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/aa4ae5b3-e5df-4748-98c2-d3839f857e00" alt="image"></p>
+<br>
+<h2 id="인그레스와-서비스의-차이점">인그레스와 서비스의 차이점</h2>
+<p>로드밸런서 타입의 서비스는 클라우드 서비스 제공사의 로드밸런서에 할당된 공인 IP와 포트를 통해 내부 통신을 지원한다.</p>
+<p>인그레스는 서비스의 기능 외에도 아래와 같은 기능을 추가적으로 제공한다.</p>
+<ul>
+<li>하나의 클러스터에 복수의 도메인을 연결하는 가상 호스팅</li>
+<li>클러스터에 접근하는 트래픽을 URL 별로 서로 다른 서비스에 로드밸런싱</li>
+<li>클러스터 내에서 구동되는 리소스에 접근할 수 있는 외부 URL 제공</li>
+<li>HTTPS 사용을 위한 SSL 인증서 로직 처리</li>
+</ul>
+<p>첫 번째 항목의 가상 호스팅이란 동일한 IP에 대해 다른 도메인 이름으로 요청이 도착했을 때, 어떻게 처리할 것인지 정의하는 것을 의미한다.</p>
+<br>
+<p>또한 네트워크 계층에 따른 차이점이 있다.</p>
+<p>서비스는 여러 파드(pod)로 들어오기 위한 고정 IP 주소와 포트를 제공한다.</p>
+<p>이는 OSI 7계층에서 IP와 포트를 기반으로 한 TCP/UDP 프로토콜인 L4 계층에 해당된다.</p>
+<p>따라서 서비스는 L4 스위치 역할에 해당된다고 볼 수 있다.</p>
+<p>인그레스는 URL을 제공하여 IP가 아닌 경로를 통해 통신한다. 이는 HTTP(S)를 기반으로 처리하는 L7 계층에 해당된다고 볼 수 있다.</p>
+<p>따라서 경로 기반의 정교한 라우팅이 가능하다.</p>
+<br>
+<h2 id="ingress-controller">Ingress Controller</h2>
+<p>인그레스 컨트롤러는 앞서 말한 기능들을 인그레스 리소스에 따라 HTTP 로드밸런서를 구성하고 실제로 기능을 수행하는 애플리케이션이다.</p>
+<p>외부 접속을 위한 IP와 포트를 생성해 노출하고 내부적으로는 라우팅 규칙에 따라 작동한다.</p>
+<p>따라서 인그레스가 작동하려면 인그레스 컨트롤러(Ingress Controller)가 반드시 필요하다.</p>
+<br>
+<p>인그레스 컨트롤러에서 정의하는 로드밸런서는 클러스터 내에서 소프트웨어 형식의 로드밸런서로 구현되거나,<br>
+외부에서 실행되는 하드웨어 또는 클라우드 형태의 로드밸런서일 수도 있다.</p>
+<br>
+<p>인그레스 컨트롤러에는 클라우드 서비스 제공사가 제공하는 로드밸런서 형태, 네트워크 회사들이 제공하는 컨트롤러, 오픈소스 기반의 프록시 형태 컨트롤러 등이 있지만,</p>
+<p>대표적으로 웹 서버로 유명한 nginx를 사용한 <code>Nginx-Ingress-Controller</code>가 많이 사용된다.</p>
+<p>nginx 인그레스 컨트롤러는 nginx 소프트웨어 자체를 리버스 프록시와 로드밸런서로 활용하며 파드(pod)에 배포된다.<br>
+<img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/56240b9b-3fcb-4918-a03b-5654e52b66d2" alt="image"><br>
+출처: <a href="https://nginxstore.com/blog/kubernetes/openshift%EC%97%90%EC%84%9C-%EC%97%94%ED%84%B0%ED%94%84%EB%9D%BC%EC%9D%B4%EC%A6%88%EA%B8%89-ingress-controller%EA%B0%80-%ED%95%84%EC%9A%94%ED%95%9C-%EC%9D%B4%EC%9C%A0/">OpenShift에서 엔터프라이즈급 Ingress Controller가 필요한 이유</a></p>
+<br>
+<h2 id="사용-예제">사용 예제</h2>
+<p>인그레스를 정의하는 yaml 형식의 메타파일을 살펴보자.</p>
+<p><code>test-one</code>과 <code>test-two</code>라는 목적지로 라우팅 되기 위해서는 아래와 같이 정의한다.</p>
+<p>인그레스의 경우 Nginx ingress controller를 사용한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">apiVersion</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> networking.k8s.io/v1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">kind</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Ingress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">metadata</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> virtual-hosting-ingresss</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  annotations</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    kubernetes.io/ingress.class</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> nginx</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">spec</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">  #① 인그레스 라우팅 규칙 시작</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  rules</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    #② 라우팅 규칙을 적용할 호스트(도메인) 이름</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  - </span><span style="color:var(--astro-code-token-keyword)">host</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> test1.example.com</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    http</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      paths</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">pathType</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Prefix</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        #③ 라우팅 규칙을 적용할 경로</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        path</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "/"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        backend</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          service</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">            #④ 라우팅 목적지 서비스 이름</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> test-one</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">            #⑤ 라우팅 목적지 서비스 포트</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            port</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">              number</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 80</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    #⑥ 규칙을 적용할 두 번째 호스트(도메인) 이름</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  - </span><span style="color:var(--astro-code-token-keyword)">host</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> test2.example.com</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    http</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      paths</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">pathType</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Prefix</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        path</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "/"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        backend</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          service</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> test-two</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            port</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">              number</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 80</span></span></code></pre>
+<p>항목별 세부적인 내용은 아래와 같다.</p>
+<ul>
+<li>①: rules 태그를 시작으로 인그레스에서 사용할 라우팅 규칙을 선언함.</li>
+<li>②: 요청한 호스트(도메인) 이름을 검사하여 해당하는 하위 규칙을 적용함.</li>
+<li>③: 사용자가 요청한 호스트(도메인)와 요청 경로를 검사
+<ul>
+<li>위 파일에서는 인덱스 페이지(<code>"host:ip/"</code>)인지를 검사함.</li>
+</ul>
+</li>
+<li>④: 여기까지 조건이 맞는다면 이 요청은 <code>test-one</code> 서비스로 연결된다.</li>
+<li>⑤: <code>test-one</code> 서비스의 80 포트로 연결</li>
+<li>⑥: 인그레스에서 작동할 두 번째 규칙 역시 호스트(도메인) 조건으로 정의하였음.</li>
+</ul>
+<p>두 규칙 모두 요청한 호스트 이름과 일치하는 하위 규칙을 적용하여 라우팅하겠다는 의미이다.</p>
+<p>즉, 동일한 쿠버네티스 클러스터에서 각각 다른 도메인 이름 (<code>test1.example.com</code>, <code>test2.example.com</code>)으로 서비스를 구분하는 가상 호스팅의 예시이다.</p>
+<p>위 흐름은 아래와 같이 표현할 수 있다.<br>
+<img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/8e958525-8031-4702-ac08-7adbd67b0e99" alt="image"></p>
+<br>
+<p>이번에는 동일한 호스트이지만 경로에 따라 다른 서비스를 연결하는 인그레스를 작성해보자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">apiVersion</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> networking.k8s.io/v1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">kind</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Ingress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">metadata</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> fanout-ingress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">spec</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  ingressClassName</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> nginx</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">  #① 인그레스 라우팅 규칙 시작</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  rules</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">    #② 라우팅 규칙을 적용할 호스트(도메인) 이름</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  - </span><span style="color:var(--astro-code-token-keyword)">host</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> test1.example.com</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    http</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      paths</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        #③ 라우팅 규칙을 적용할 경로</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">path</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> /in</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        pathType</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Prefix</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        backend</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          service</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">            #④ 라우팅 목적지 서비스 이름</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> in-svc</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">            #⑤ 라우팅 목적지 서비스 포트</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            port</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">              number</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 3000</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">        #⑥ 라우팅 규칙을 적용할 두 번째 경로</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">path</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> /out</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        pathType</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Prefix</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        backend</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          service</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> out-svc</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            port</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">              number</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 3003</span></span></code></pre>
+<p>동일한 host로 들어온 요청이 두 개의 경로(<code>/in</code>, <code>/out</code>)에 의해 라우팅 되는 규칙이 생성될 것이다.</p>
+<p>각각의 요청은 <code>3000</code>, <code>3003</code> 포트의 서비스로 연결되고 80번 포트를 통해 3개의 파드 중 하나에 접속된다.<br>
+<img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/9be3483b-d058-42b1-b0fa-c6749252e418" alt="image"></p>
+<br>
+<h1 id="ingress-실습">Ingress 실습</h1>
+<ul>
+<li>helm을 설치하고 helm으로 <code>nginx-ingress-controller</code>를 설치한 후, nginx 배포해보는 간단한 실습을 진행해보자.</li>
+</ul>
+<br>
+<h2 id="helm-설치">Helm 설치</h2>
+<p><code>Helm Chart</code>는 쿠버네티스 리소스를 생성하기 위해 필요한 파일을 모아놓은 디렉토리라고 할 수 있다.</p>
+<p>헬름 템플릿인 <code>values.yaml</code> 파일을 활용하면 설치에 필요한 여러 변수를 한 번에 설정할 수 있고 쿠버네티스 리소스를 최적화하기에도 쉽다.</p>
+<p>그리고 헬름 레포지토리는 다양한 헬름 차트를 저장 및 공유하는 저장소이다.</p>
+<p>도커 레포지토리와 비슷한 개념이라고 보면된다.</p>
+<br>
+<p>헬름을 설치해보자. 헬름은 쿠버네티스를 구성하는 모든 노드에 설치할 필요없이 마스터 노드에만 설치하면 된다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># helm 설치 스크립트 다운로드</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">curl</span><span style="color:var(--astro-code-token-string)"> -fsSL</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> get_helm.sh</span><span style="color:var(--astro-code-token-string)"> https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 실행 권한 부여</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">chmod</span><span style="color:var(--astro-code-token-string)"> u+x</span><span style="color:var(--astro-code-token-string)"> get_helm.sh</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 스크립트 실행</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">bash</span><span style="color:var(--astro-code-token-string)"> get_helm.sh</span></span></code></pre>
+<p>위 과정은 헬름을 설치하는 과정이다.</p>
+<br>
+<p>헬름을 설치했으니 헬름 레포지토리를 추가해보자. 레포지토리에는 여러 종류가 있다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">helm</span><span style="color:var(--astro-code-token-string)"> repo</span><span style="color:var(--astro-code-token-string)"> add</span><span style="color:var(--astro-code-token-string)"> bitnami</span><span style="color:var(--astro-code-token-string)"> https</span><span style="color:var(--astro-code-foreground)">;</span><span style="color:var(--astro-code-token-function)">//charts.bitnami.com/bitnami</span></span></code></pre>
+<br>
+<p>레포지토리를 업데이트하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">helm</span><span style="color:var(--astro-code-token-string)"> repo</span><span style="color:var(--astro-code-token-string)"> update</span></span></code></pre>
+<br>
+<p>현재 활성화된 레포지토리 목록을 출력해보자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">helm</span><span style="color:var(--astro-code-token-string)"> repo</span><span style="color:var(--astro-code-token-string)"> list</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># output</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">   	URL</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">bitnami</span><span style="color:var(--astro-code-token-string)">	https://charts.bitnami.com/bitnami</span></span></code></pre>
+<br>
+<h2 id="nginx-ingress-controller-설치">Nginx Ingress Controller 설치</h2>
+<ul>
+<li>헬름을 이용해 nginx ingress controller를 설치해보자.</li>
+</ul>
+<br>
+<p><code>nginx ingress controller</code> 레포지토리를 검색해보자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">helm</span><span style="color:var(--astro-code-token-string)"> search</span><span style="color:var(--astro-code-token-string)"> repo</span><span style="color:var(--astro-code-token-string)"> nginx</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># output</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">                            	CHART</span><span style="color:var(--astro-code-token-string)"> VERSION</span><span style="color:var(--astro-code-token-string)">	APP</span><span style="color:var(--astro-code-token-string)"> VERSION</span><span style="color:var(--astro-code-token-string)">	DESCRIPTION</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">bitnami/nginx</span><span style="color:var(--astro-code-token-constant)">                   	16.0.7</span><span style="color:var(--astro-code-token-constant)">       	1.25.5</span><span style="color:var(--astro-code-token-string)">     	NGINX</span><span style="color:var(--astro-code-token-string)"> Open</span><span style="color:var(--astro-code-token-string)"> Source</span><span style="color:var(--astro-code-token-string)"> is</span><span style="color:var(--astro-code-token-string)"> a</span><span style="color:var(--astro-code-token-string)"> web</span><span style="color:var(--astro-code-token-string)"> server</span><span style="color:var(--astro-code-token-string)"> that</span><span style="color:var(--astro-code-token-string)"> can</span><span style="color:var(--astro-code-token-string)"> be</span><span style="color:var(--astro-code-token-string)"> a...</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">bitnami/nginx-ingress-controller</span><span style="color:var(--astro-code-token-constant)">	11.1.2</span><span style="color:var(--astro-code-token-constant)">       	1.10.1</span><span style="color:var(--astro-code-token-string)">     	NGINX</span><span style="color:var(--astro-code-token-string)"> Ingress</span><span style="color:var(--astro-code-token-string)"> Controller</span><span style="color:var(--astro-code-token-string)"> is</span><span style="color:var(--astro-code-token-string)"> an</span><span style="color:var(--astro-code-token-string)"> Ingress</span><span style="color:var(--astro-code-token-string)"> controll...</span><span style="color:var(--astro-code-token-comment)"> # 설치할 항목</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">bitnami/nginx-intel</span><span style="color:var(--astro-code-token-constant)">             	2.1.15</span><span style="color:var(--astro-code-token-constant)">       	0.4.9</span><span style="color:var(--astro-code-token-string)">      	DEPRECATED</span><span style="color:var(--astro-code-token-string)"> NGINX</span><span style="color:var(--astro-code-token-string)"> Open</span><span style="color:var(--astro-code-token-string)"> Source</span><span style="color:var(--astro-code-token-string)"> for</span><span style="color:var(--astro-code-token-string)"> Intel</span><span style="color:var(--astro-code-token-string)"> is</span><span style="color:var(--astro-code-token-string)"> a</span><span style="color:var(--astro-code-token-string)"> lig...</span></span></code></pre>
+<br>
+<p>nginx-ingress-controller를 <code>pull</code>로 압축된 파일 형태로 다운로드하고 압축을 풀어보자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># bitnami/nginx-ingress-controller 다운로드</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">helm</span><span style="color:var(--astro-code-token-string)"> pull</span><span style="color:var(--astro-code-token-string)"> bitnami/nginx-ingress-controller</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 압축 해제</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">tar</span><span style="color:var(--astro-code-token-string)"> xvfz</span><span style="color:var(--astro-code-token-string)"> nginx-ingress-controller-11.1.2.tgz</span></span></code></pre>
+<br>
+<p><code>nginx-ingress-controller</code>는 새로운 네임스페이스에 설치해주도록 할거다. 각 애플리케이션의 용도에 맞춰 전용 네임스페이스를 관리하는 것을 권장한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> create</span><span style="color:var(--astro-code-token-string)"> namespace</span><span style="color:var(--astro-code-token-string)"> custom-nginx</span></span></code></pre>
+<br>
+<p>아까 압축을 풀고 생성된 nginx-ingress-controller 디렉토리로 이동하고 nginx-ingress를 설치해보도록 하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> nginx-ingress.controller-11.1.2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">helm</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> --namespace</span><span style="color:var(--astro-code-token-string)"> custom-nginx</span><span style="color:var(--astro-code-token-string)"> --generate-name</span><span style="color:var(--astro-code-token-string)"> bitnami/nginx-ingress-controller</span><span style="color:var(--astro-code-token-string)"> -f</span><span style="color:var(--astro-code-token-string)"> values.yaml</span></span></code></pre>
+<ul>
+<li><code>--namespace</code>: <code>nginx-ingress-controller</code>가 설치될 네임스페이스 정의</li>
+<li><code>--generate-name</code>: 적절한 이름을 랜덤하게 생성</li>
+</ul>
+<br>
+<p><code>nginx-ingress-controller</code>가 정상적으로 설치되었는지 확인하자</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">helm</span><span style="color:var(--astro-code-token-string)"> ls</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> custom-nginx</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># output</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">                               	NAMESPACE</span><span style="color:var(--astro-code-token-string)">   	REVISION</span><span style="color:var(--astro-code-token-string)">	UPDATED</span><span style="color:var(--astro-code-token-string)">                                	STATUS</span><span style="color:var(--astro-code-token-string)">  	CHART</span><span style="color:var(--astro-code-token-string)">                          	APP</span><span style="color:var(--astro-code-token-string)"> VERSION</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">nginx-ingress-controller-1715592941</span><span style="color:var(--astro-code-token-string)">	custom-nginx</span><span style="color:var(--astro-code-token-constant)">	1</span><span style="color:var(--astro-code-token-string)">       	2024-05-13</span><span style="color:var(--astro-code-token-string)"> 09:35:43.752671198</span><span style="color:var(--astro-code-token-string)"> +0000</span><span style="color:var(--astro-code-token-string)"> UTC</span><span style="color:var(--astro-code-token-string)">	deployed</span><span style="color:var(--astro-code-token-string)">	nginx-ingress-controller-11.1.2</span><span style="color:var(--astro-code-token-constant)">	1.10.1</span></span></code></pre>
+<br>
+<h2 id="metallb-설치">metalLB 설치</h2>
+<p>앞의 과정은 쿠버네티스 내부에서 생성한 인그레스를 외부로 노출시키는 과정에서 IP 주소를 할당해 노출시키는 경우이다.</p>
+<p>이번에는 온프레미스 상황에서 자체 LoadBalancer를 생성해 자동으로 <code>nginx-ingress-controller</code>에 IP를 부여할 수 있도록 만들어볼거다.</p>
+<br>
+<p>먼저 <code>kube-proxy</code>의 <code>strictARP</code>를 확인해보자. 쿠버네티스 v1.14.2 버전 이후부터는 <code>strictARP</code> 모드를 사용해야 한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> cm</span><span style="color:var(--astro-code-token-string)"> kube-proxy</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> yaml</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> 'strictARP'</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># output</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    strictARP:</span><span style="color:var(--astro-code-token-constant)"> false</span><span style="color:var(--astro-code-token-comment)"> # 이 값이 false로 나올텐데 true로 변경해줘야 한다.</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># true로 변경</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> cm</span><span style="color:var(--astro-code-token-string)"> kube-proxy</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> yaml</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sed</span><span style="color:var(--astro-code-token-string)"> -e</span><span style="color:var(--astro-code-token-string-expression)"> "s/strictARP: false/strictARP: true/"</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> kubectl</span><span style="color:var(--astro-code-token-string)"> apply</span><span style="color:var(--astro-code-token-string)"> -f</span><span style="color:var(--astro-code-token-string)"> -</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 다시 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> cm</span><span style="color:var(--astro-code-token-string)"> kube-proxy</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> kube-system</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> yaml</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> 'strictARP'</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># output</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    strictARP:</span><span style="color:var(--astro-code-token-constant)"> true</span></span></code></pre>
+<br>
+<p>metallb를 다운로드할 디렉토리를 생성하고 해당 디렉토리로 이동하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-string)"> metallb</span><span style="color:var(--astro-code-foreground)">; </span><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> metallb</span></span></code></pre>
+<br>
+<p>그리고 metallb 레포지토리를 추가하고 metallb 헬름 차트를 검색해보자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># metallb 레포지토리 추가</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">helm</span><span style="color:var(--astro-code-token-string)"> repo</span><span style="color:var(--astro-code-token-string)"> add</span><span style="color:var(--astro-code-token-string)"> metallb</span><span style="color:var(--astro-code-token-string)"> https://metallb.github.io/metallb</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 헬름 레포지토리 업데이트</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">helm</span><span style="color:var(--astro-code-token-string)"> repo</span><span style="color:var(--astro-code-token-string)"> update</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># metallb 헬름 차트 검색</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">helm</span><span style="color:var(--astro-code-token-string)"> search</span><span style="color:var(--astro-code-token-string)"> repo</span><span style="color:var(--astro-code-token-string)"> metallb</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># output</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">           	CHART</span><span style="color:var(--astro-code-token-string)"> VERSION</span><span style="color:var(--astro-code-token-string)">	APP</span><span style="color:var(--astro-code-token-string)"> VERSION</span><span style="color:var(--astro-code-token-string)">	DESCRIPTION</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">bitnami/metallb</span><span style="color:var(--astro-code-token-constant)">	6.1.4</span><span style="color:var(--astro-code-token-constant)">        	0.14.5</span><span style="color:var(--astro-code-token-string)">     	MetalLB</span><span style="color:var(--astro-code-token-string)"> is</span><span style="color:var(--astro-code-token-string)"> a</span><span style="color:var(--astro-code-token-string)"> load-balancer</span><span style="color:var(--astro-code-token-string)"> implementation</span><span style="color:var(--astro-code-token-string)"> for</span><span style="color:var(--astro-code-token-string)"> b...</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">metallb/metallb</span><span style="color:var(--astro-code-token-constant)">	0.14.5</span><span style="color:var(--astro-code-token-string)">       	v0.14.5</span><span style="color:var(--astro-code-token-string)">    	A</span><span style="color:var(--astro-code-token-string)"> network</span><span style="color:var(--astro-code-token-string)"> load-balancer</span><span style="color:var(--astro-code-token-string)"> implementation</span><span style="color:var(--astro-code-token-string)"> for</span><span style="color:var(--astro-code-token-string)"> Kube...</span><span style="color:var(--astro-code-token-comment)"> # 설치할 차트</span></span></code></pre>
+<br>
+<p>metallb 헬름 차트를 다운로드하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 차트 다운로드</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">helm</span><span style="color:var(--astro-code-token-string)"> pull</span><span style="color:var(--astro-code-token-string)"> metallb/metallb</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 압축 해제</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">tar</span><span style="color:var(--astro-code-token-string)"> xvfz</span><span style="color:var(--astro-code-token-string)"> metallb-0.14.5.tgz</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 압축 해제된 폴더로 이동</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> metallb-0.14.5</span></span></code></pre>
+<br>
+<p>metallb용 네임스페이스 생성</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> create</span><span style="color:var(--astro-code-token-string)"> namespace</span><span style="color:var(--astro-code-token-string)"> custom-metallb</span></span></code></pre>
+<br>
+<p>헬름으로 metallb 설치</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">helm</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> --namespace</span><span style="color:var(--astro-code-token-string)"> custom-metallb</span><span style="color:var(--astro-code-token-string)"> --generate-name</span><span style="color:var(--astro-code-token-string)"> metallb/metallb</span><span style="color:var(--astro-code-token-string)"> -f</span><span style="color:var(--astro-code-token-string)"> values.yaml</span></span></code></pre>
+<p>설치 후 메시지를 보면 CRs를 통해 설정을 할 수 있다고 한다. 따라서 metallb가 관리할 IP 주소 범위를 이따가 설정해주겠다.</p>
+<br>
+<p>우선 metallb를 통해 설치한 오브젝트가 원할하게 작동하고 있는지 확인하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> all</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> custom-metallb</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># output</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">                                                READY</span><span style="color:var(--astro-code-token-string)">   STATUS</span><span style="color:var(--astro-code-token-string)">    RESTARTS</span><span style="color:var(--astro-code-token-string)">   AGE</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">pod/metallb-1715593294-controller-94f7d69fd-kq6lh</span><span style="color:var(--astro-code-token-string)">   1/1</span><span style="color:var(--astro-code-token-string)">     Running</span><span style="color:var(--astro-code-token-constant)">   0</span><span style="color:var(--astro-code-token-string)">          3h6m</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">pod/metallb-1715593294-speaker-5gl9w</span><span style="color:var(--astro-code-token-string)">                4/4</span><span style="color:var(--astro-code-token-string)">     Running</span><span style="color:var(--astro-code-token-constant)">   0</span><span style="color:var(--astro-code-token-string)">          3h6m</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">pod/metallb-1715593294-speaker-65t7b</span><span style="color:var(--astro-code-token-string)">                4/4</span><span style="color:var(--astro-code-token-string)">     Running</span><span style="color:var(--astro-code-token-constant)">   0</span><span style="color:var(--astro-code-token-string)">          3h6m</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">pod/metallb-1715593294-speaker-fp246</span><span style="color:var(--astro-code-token-string)">                4/4</span><span style="color:var(--astro-code-token-string)">     Running</span><span style="color:var(--astro-code-token-constant)">   0</span><span style="color:var(--astro-code-token-string)">          3h6m</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">                              TYPE</span><span style="color:var(--astro-code-token-string)">        CLUSTER-IP</span><span style="color:var(--astro-code-token-string)">     EXTERNAL-IP</span><span style="color:var(--astro-code-token-string)">   PORT</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-function)">S</span><span style="color:var(--astro-code-foreground)">)   </span><span style="color:var(--astro-code-token-string)">AGE</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">service/metallb-webhook-service</span><span style="color:var(--astro-code-token-string)">   ClusterIP</span><span style="color:var(--astro-code-token-constant)">   10.98.108.87</span><span style="color:var(--astro-code-token-keyword)">   &lt;</span><span style="color:var(--astro-code-token-string)">non</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)">        443/TCP</span><span style="color:var(--astro-code-token-string)">   3h6m</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">                                        DESIRED</span><span style="color:var(--astro-code-token-string)">   CURRENT</span><span style="color:var(--astro-code-token-string)">   READY</span><span style="color:var(--astro-code-token-string)">   UP-TO-DATE</span><span style="color:var(--astro-code-token-string)">   AVAILABLE</span><span style="color:var(--astro-code-token-string)">   NODE</span><span style="color:var(--astro-code-token-string)"> SELECTOR</span><span style="color:var(--astro-code-token-string)">            AGE</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">daemonset.apps/metallb-1715593294-speaker</span><span style="color:var(--astro-code-token-constant)">   3</span><span style="color:var(--astro-code-token-constant)">         3</span><span style="color:var(--astro-code-token-constant)">         3</span><span style="color:var(--astro-code-token-constant)">       3</span><span style="color:var(--astro-code-token-constant)">            3</span><span style="color:var(--astro-code-token-string)">           kubernetes.io/os=linux</span><span style="color:var(--astro-code-token-string)">   3h6m</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">                                            READY</span><span style="color:var(--astro-code-token-string)">   UP-TO-DATE</span><span style="color:var(--astro-code-token-string)">   AVAILABLE</span><span style="color:var(--astro-code-token-string)">   AGE</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">deployment.apps/metallb-1715593294-controller</span><span style="color:var(--astro-code-token-string)">   1/1</span><span style="color:var(--astro-code-token-constant)">     1</span><span style="color:var(--astro-code-token-constant)">            1</span><span style="color:var(--astro-code-token-string)">           3h6m</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">                                                      DESIRED</span><span style="color:var(--astro-code-token-string)">   CURRENT</span><span style="color:var(--astro-code-token-string)">   READY</span><span style="color:var(--astro-code-token-string)">   AGE</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">replicaset.apps/metallb-1715593294-controller-94f7d69fd</span><span style="color:var(--astro-code-token-constant)">   1</span><span style="color:var(--astro-code-token-constant)">         1</span><span style="color:var(--astro-code-token-constant)">         1</span><span style="color:var(--astro-code-token-string)">       3h6m</span></span></code></pre>
+<p>여기서 <code>metallb-webhook-service</code>의 EXTERNAL-IP가 <code>&lt;none&gt;</code>인 것은 정상이다.</p>
+<p>해당 서비스는 클러스터 내부에서만 사용되기 때문이다.</p>
+<br>
+<p>metallb 설정을 변경해주기 위해서 metallb를 설치했던 디렉토리에서 config 파일을 추가해주자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">vim</span><span style="color:var(--astro-code-token-string)"> my-config.yaml</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># my-config.yaml</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">---</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">apiVersion</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> metallb.io/v1beta1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">kind</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> IPAddressPool</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">metadata</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> my-metallb-config</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  namespace</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> custom-metallb</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">spec</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  addresses</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-string-expression)">192.168.219.40-192.168.219.50</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  autoAssign</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> true</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">---</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">apiVersion</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> metallb.io/v1beta1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">kind</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> L2Advertisement</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">metadata</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> my-metallb-config</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  namespace</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> custom-metallb</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">spec</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  ipAddressPools</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-string-expression)">my-metallb-config</span></span></code></pre>
+<p>위처럼 metallb가 사용할 IP 주소 범위를 설정하였다.</p>
+<ul>
+<li><code>spec.addresses.[192.168.219.40 ... 192.168.219.50]</code>
+<ul>
+<li>metallb가 사용할 IP 주소 범위 지정</li>
+<li>이때 쿠버네티스 클러스터 IP 주소인 <code>192.168.219.110</code>, <code>192.168.219.132</code>, <code>192.168.219.142</code>은 포함하지 않도록 한다.</li>
+</ul>
+</li>
+</ul>
+<br>
+<p>그 다음으로는 앞서 생성한 <code>my-config.yaml</code>을 실행한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> apply</span><span style="color:var(--astro-code-token-string)"> -f</span><span style="color:var(--astro-code-token-string)"> my-config.yaml</span></span></code></pre>
+<br>
+<p>정상적으로 실행됐는지 확인하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> describe</span><span style="color:var(--astro-code-token-string)"> ipaddresspool.metallb.io</span><span style="color:var(--astro-code-token-string)"> my-metallb-config</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> custom-metallb</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># output</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Name:</span><span style="color:var(--astro-code-token-string)">         my-metallb-config</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Namespace:</span><span style="color:var(--astro-code-token-string)">    custom-metallb</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Labels:</span><span style="color:var(--astro-code-token-keyword)">       &lt;</span><span style="color:var(--astro-code-token-string)">non</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Annotations:</span><span style="color:var(--astro-code-token-keyword)">  &lt;</span><span style="color:var(--astro-code-token-string)">non</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">API</span><span style="color:var(--astro-code-token-string)"> Version:</span><span style="color:var(--astro-code-token-string)">  metallb.io/v1beta1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Kind:</span><span style="color:var(--astro-code-token-string)">         IPAddressPool</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Metadata:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">  Creation</span><span style="color:var(--astro-code-token-string)"> Timestamp:</span><span style="color:var(--astro-code-token-string)">  2024-05-13T09:50:14Z</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">  Generation:</span><span style="color:var(--astro-code-token-constant)">          1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">  Resource</span><span style="color:var(--astro-code-token-string)"> Version:</span><span style="color:var(--astro-code-token-constant)">    191329</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">  UID:</span><span style="color:var(--astro-code-token-string)">                 8788f578-c1e8-4984-9bd1-06da65c53799</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Spec:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">  Addresses:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">    192.168.219.40-192.168.219.50</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">  Auto</span><span style="color:var(--astro-code-token-string)"> Assign:</span><span style="color:var(--astro-code-token-constant)">       true</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">  Avoid</span><span style="color:var(--astro-code-token-string)"> Buggy</span><span style="color:var(--astro-code-token-string)"> I</span><span style="color:var(--astro-code-token-string)"> Ps:</span><span style="color:var(--astro-code-token-constant)">  false</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Events:</span><span style="color:var(--astro-code-token-keyword)">              &lt;</span><span style="color:var(--astro-code-token-string)">non</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span></span></code></pre>
+<br>
+<p>아래 명령어를 실행해 <code>nginx-ingress-controller</code>에 EXTERNAL-IP가 할당되었는지 확인해보자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> svc</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-string)"> custom-nginx</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># output</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">                                                  TYPE</span><span style="color:var(--astro-code-token-string)">           CLUSTER-IP</span><span style="color:var(--astro-code-token-string)">     EXTERNAL-IP</span><span style="color:var(--astro-code-token-string)">      PORT</span><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-function)">S</span><span style="color:var(--astro-code-foreground)">)                      </span><span style="color:var(--astro-code-token-string)">AGE</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">nginx-ingress-controller-1715592941</span><span style="color:var(--astro-code-token-string)">                   LoadBalancer</span><span style="color:var(--astro-code-token-constant)">   10.96.31.137</span><span style="color:var(--astro-code-token-constant)">   192.168.219.40</span><span style="color:var(--astro-code-token-string)">   80:30320/TCP,443:30629/TCP</span><span style="color:var(--astro-code-token-string)">   3h22m</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">nginx-ingress-controller-1715592941-default-backend</span><span style="color:var(--astro-code-token-string)">   ClusterIP</span><span style="color:var(--astro-code-token-constant)">      10.97.7.29</span><span style="color:var(--astro-code-token-keyword)">     &lt;</span><span style="color:var(--astro-code-token-string)">non</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)">           80/TCP</span><span style="color:var(--astro-code-token-string)">                       3h22m</span></span></code></pre>
+<p>정상적으로 IP가 할당되었다.</p>
+<br>
+<h2 id="인그레스로-하나의-서비스-배포">인그레스로 하나의 서비스 배포</h2>
+<ul>
+<li>이제 모든 설정을 마쳤으니 인그레스를 활용해 하나의 서비스를 배포하는 실습을 해보자.</li>
+</ul>
+<br>
+<p>인그레스 실습을 위해 디렉토리를 하나 생성하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-string)"> ~/k8s/ingress-practice</span><span style="color:var(--astro-code-foreground)">; </span><span style="color:var(--astro-code-token-function)">cd</span><span style="color:var(--astro-code-token-string)"> ~/k8s/ingress-practice</span></span></code></pre>
+<br>
+<p>디플로이먼트를 생성하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># ingress-deploy.yaml</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">apiVersion</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> apps/v1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">kind</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Deployment</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">metadata</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ingress-deploy-web</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">spec</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  replicas</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 3</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  selector</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    matchLabels</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> web-deploy</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  template</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    metadata</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      labels</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> web-deploy</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    spec</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      containers</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        - </span><span style="color:var(--astro-code-token-keyword)">name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> nginx</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">          image</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> nginx:latest</span></span></code></pre>
+<br>
+<p>서비스를 생성하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># ingress-svc.yaml</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">apiVersion</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> v1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">kind</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Service</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">metadata</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ingress-svc</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">spec</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  selector</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> web-deploy</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  type</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ClusterIP</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  ports</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">protocol</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> TCP</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      port</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 80</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      targetPort</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 80</span></span></code></pre>
+<br>
+<p>ingress를 생성하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># ingress.yaml</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">apiVersion</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> networking.k8s.io/v1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">kind</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Ingress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">metadata</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ingress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  annotations</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    nginx.ingress.kubernetes.io/rewrite-target</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> /</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">spec</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  ingressClassName</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> nginx</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  rules</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">http</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        paths</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">          - </span><span style="color:var(--astro-code-token-keyword)">path</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> /test01</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            pathType</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Prefix</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            backend</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">              service</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ingress-svc</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                port</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                  number</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 80</span></span></code></pre>
+<ul>
+<li><code>ingressClassName</code>: <code>kubectl get ingressclass</code> 입력 시 나오는 결과인 Nginx와 동일하게 입력</li>
+<li>만약, <code>spec.rules.http.paths.path</code>에서 URL 경로의 하위 경로까지 인식하고 싶다면 아래와 같이 두 코드를 변경해주면 된다.
+<ul>
+<li><code>nginx.ingress.kubernetes.io/rewrite-target: /$2</code></li>
+<li><code>- path: /test01(/|$)(.*)</code></li>
+</ul>
+</li>
+</ul>
+<br>
+<p>모두 배포해주자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> apply</span><span style="color:var(--astro-code-token-string)"> -f</span><span style="color:var(--astro-code-token-string)"> .</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># output</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">deployment.apps/ingress-deploy-web</span><span style="color:var(--astro-code-token-string)"> created</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">service/ingress-svc</span><span style="color:var(--astro-code-token-string)"> created</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ingress.networking.k8s.io/ingress</span><span style="color:var(--astro-code-token-string)"> created</span></span></code></pre>
+<br>
+<p><code>EXTERNAL-IP</code>인 <code>192.168.219.40/test01</code>으로 접근해 예상하고 있는 결과가 그대로 나오는지 확인해보자.<br>
+<img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/76a0c314-ac68-4277-a11d-a90ca6f13554" alt="image"><br>
+정상적으로 요청이 성공하였음을 볼 수 있다.</p>
+<br>
+<h1 id="트러블슈팅">트러블슈팅</h1>
+<h2 id="다중-호스트-설정하기">다중 호스트 설정하기</h2>
+<p><code>ingress.yaml</code>을 다음과 같이 작성하였습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">apiVersion</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> networking.k8s.io/v1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">kind</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Ingress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">metadata</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ingress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  annotations</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    nginx.ingress.kubernetes.io/rewrite-target</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> /</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    nginx.ingress.kubernetes.io/proxy-body-size</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "0m"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">spec</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  ingressClassName</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> nginx</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  rules</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">http</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        paths</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">          - </span><span style="color:var(--astro-code-token-keyword)">path</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> /</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            pathType</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Prefix</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            backend</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">              service</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> web-svc</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                port</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                  number</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 80</span></span></code></pre>
+<p>ingress로 트래픽이 들어오면 <code>nginx</code> 서비스로 전달되도록 설정이 되어있습니다.</p>
+<br>
+<p>그러다 애플리케이션을 1개 더 추가로 구현하게 되어서 라우팅을 또 새롭게 해줘야 했는데요.</p>
+<p>이번에 구축한 애플리케이션의 경우 기존 애플리케이션과는 분리된 환경이라서 서브 도메인을 활용하여 라우팅을 수정해줘야 했습니다.</p>
+<br>
+<p>그래서 다음과 같이 <code>ingress.yaml</code>을 수정해봤습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">apiVersion</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> networking.k8s.io/v1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">kind</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Ingress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">metadata</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> ingress</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  annotations</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    nginx.ingress.kubernetes.io/rewrite-target</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> /</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    nginx.ingress.kubernetes.io/proxy-body-size</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "0m"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">spec</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  ingressClassName</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> nginx</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  rules</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">host</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> web.comworld.store</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      http</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        paths</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">          - </span><span style="color:var(--astro-code-token-keyword)">path</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> /</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            pathType</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Prefix</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            backend</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">              service</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> web-svc</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                port</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                  number</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 80</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">    - </span><span style="color:var(--astro-code-token-keyword)">host</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> portfolio.comworld.store</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">      http</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        paths</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">          - </span><span style="color:var(--astro-code-token-keyword)">path</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> /</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            pathType</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> Prefix</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">            backend</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">              service</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> portfolio-svc</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                port</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">                  number</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> 80</span></span></code></pre>
+<p>이렇게 설정하면, HTTP 요청의 <code>Host</code> 헤더가 정확히 <code>web.comworld.store</code>이면 <code>web-svc</code> 서비스로 트래픽이 전달되고,</p>
+<p><code>portfolio.comworld.store</code>이면 <code>portfolio-svc</code> 서비스로 트래픽이 전달됩니다.</p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-03-20T00:00:00.000Z">2025. 03. 20.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2025-03-20-cluster-upgrade/">[k8s] 쿠버네티스 클러스터 버전 업그레이드 방법 및 주의사항</a></h3><p>k8s 버전 정책 (Skew Policy) 쿠버네티스는 업스트림 마이너 버전을 평균 4개월에 한 번씩 Release 합니다. 그렇기에 새로운 마이너 버전이 Release 되는 시점이 바로 쿠버네티스 버전을 업그레이드하는 적절한 시기가...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-10T00:00:00.000Z">2023. 06. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-06-10-django-project/">[k8s] Django 기반 서비스 배포하기 (Feat: nfs / pv,pvc / configmap)</a></h3><p>실습</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-05-10T00:00:00.000Z">2023. 05. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-05-10-kubernetes-private-registry/">[k8s] containerd 환경에서 이미지 레지스트리에 배포된 프라이빗 이미지 사용하는 방법</a></h3><p>개요 최근 쿠버네티스 클러스터를 구축하면서 CRI(Container Runtime Interface)가 Docker 대신 containerd 기반으로 설정된 경우가 많아졌어요. 이러한 환경에서 Docker hub의 프라이빗 이미지를...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-04-24T00:00:00.000Z">2023. 04. 24.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-04-23-persistent-volume/">[k8s] 데이터 영속적으로 관리하는 방법 - Persistent Volume / Persistent Volume Claim</a></h3><p>개요 웹 서비스와 데이터베이스(DB)를 각각의 Pod로 운영하는 경우, 데이터의 영속성이 매우 중요하다는거 다들 아실텐데요! 만약 DB Pod가 종료되거나 재시작되면, Pod 내부 스토리지에 저장된 데이터가 함께 소실되기 때문에 이를...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[k8s] Ingress 실습 & helm으로 ingress-nginx-controller 설치하기","description":"helm, ingress","datePublished":"2023-06-11T00:00:00.000Z","dateModified":"2023-06-11T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-06-11-ingress/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

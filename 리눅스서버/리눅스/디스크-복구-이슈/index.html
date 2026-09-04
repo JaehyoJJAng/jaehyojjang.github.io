@@ -1,0 +1,330 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Linux] 테스트 서버 디스크 장애 이슈 | Hyo Labs</title><meta name="description" content="개요 OS : Rocky 8.10 디스크 구성 /dev/sda : 메인 디스크 /dev/sdb : 백업 디스크 상황 평소에 서버 로그에 READ sda .... , swap 관련 메시지가 간간히 보였음. 어느 날 I/O 관련 로그가 많이 뜨더니 재부팅 이후 OS가 정상 부팅되지 않고 d..."><link rel="canonical" href="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/%EB%94%94%EC%8A%A4%ED%81%AC-%EB%B3%B5%EA%B5%AC-%EC%9D%B4%EC%8A%88/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Linux] 테스트 서버 디스크 장애 이슈 | Hyo Labs"><meta property="og:description" content="개요 OS : Rocky 8.10 디스크 구성 /dev/sda : 메인 디스크 /dev/sdb : 백업 디스크 상황 평소에 서버 로그에 READ sda .... , swap 관련 메시지가 간간히 보였음. 어느 날 I/O 관련 로그가 많이 뜨더니 재부팅 이후 OS가 정상 부팅되지 않고 d..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/%EB%94%94%EC%8A%A4%ED%81%AC-%EB%B3%B5%EA%B5%AC-%EC%9D%B4%EC%8A%88/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Linux] 테스트 서버 디스크 장애 이슈</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2025-11-10T00:00:00.000Z">2025. 11. 10.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/리눅스/">리눅스</a></div><div><strong>읽는 시간</strong><span>3분</span></div></div></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">1개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#백업-디스크에-grub-심기" data-depth="2">백업 디스크에 GRUB 심기</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<ul>
+<li><strong>OS</strong>: Rocky 8.10</li>
+<li><strong>디스크 구성</strong>
+<ul>
+<li><code>/dev/sda</code>: 메인 디스크</li>
+<li><code>/dev/sdb</code>: 백업 디스크</li>
+</ul>
+</li>
+</ul>
+<br>
+<p><strong>상황</strong></p>
+<ul>
+<li>평소에 서버 로그에 <code>READ sda ....</code>, <code>swap</code> 관련 메시지가 간간히 보였음.</li>
+<li>어느 날 <code>I/O</code> 관련 로그가 많이 뜨더니 재부팅 이후</li>
+<li>OS가 정상 부팅되지 않고 <code>dracut emergency shell</code>로 떨어짐.</li>
+<li><code>blkid</code>에서 <code>root UUID</code>가 사라진 걸 홗인 -&gt; 루트 파티션 증발</li>
+<li>다행히 <strong>4일 전에 <code>/dev/sdb</code>에 전체 rsync 백업</strong> 이 되어 있었고, 그걸 이용하여 백업 디스크로 부팅 복구에 성공하였음.</li>
+</ul>
+<br>
+<p>이번 글은 장애 당시 어떤 식으로 확인하고, 어떻게 백업 디스크로 부팅을 살렸는지,</p>
+<p>그리고 아직까지도 “왜 루트 파티션만 날아갔는지”에 대한 찝찝한 부분을 정리한 기록이다.</p>
+<br>
+<hr>
+<h1 id="장애-증상">장애 증상</h1>
+<p>재부팅 후 다음과 같은 증상이 나타났다.</p>
+<ul>
+<li>커널/시스템 로그에서는 <code>/dev/sda</code>, <code>/dev/sdb</code> 디스크 인식은 정상처럼 보임.</li>
+<li>하지만 부팅이 끝까지 진행되지 않고 <code>dracut emergency shell</code>로 진입함.</li>
+</ul>
+<br>
+<p>dracut 쉘에서 제일 먼저한 행동은 다음 두 가지였음.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 현재 사용중인 커널 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-string)"> /proc/cmdline</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 디스크 UUID 확인: 이 때 사용중인 커널에 lsblk, fdisk가 심어지지 않았기에 확인이 불가능했음.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">blkid</span></span></code></pre>
+<br>
+<p><strong>여기서 중요한 포인트가 있음</strong></p>
+<ul>
+<li><code>/proc/cmdline</code>에는 <code>root=UUID=&lt;루트의_UUID&gt;</code>가 분명히 찍혀 있었지만,</li>
+<li><code>blkid</code> 출력에는 <strong>해당 UUID가 존재하지 않음</strong></li>
+</ul>
+<br>
+<h1 id="루트-파티션-찾기">루트 파티션 찾기</h1>
+<p>다음으로 <code>/dev/sda</code>와 <code>/dev/sdb</code>를 비교해봤음.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">blkid</span></span></code></pre>
+<ul>
+<li><code>/dev/sdb</code>는 파티션 및 UUID가 전부 정상적으로 보이고 있음.</li>
+<li><code>/dev/sda</code>는 파티션 중 하나가 누락된 상태 (아예 보이지 않음)</li>
+</ul>
+<br>
+<p>이 상태에서 모든 <code>sda</code> 파티션에 대해 루트 구조가 나오는지 확인이 필요하였음.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> ro</span><span style="color:var(--astro-code-token-string)"> /dev/sda1</span><span style="color:var(--astro-code-token-string)"> /sysroot</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">umount</span><span style="color:var(--astro-code-token-string)"> /sysroot</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> ro</span><span style="color:var(--astro-code-token-string)"> /dev/sda2</span><span style="color:var(--astro-code-token-string)"> /sysroot</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">umount</span><span style="color:var(--astro-code-token-string)"> /sysroot</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">...</span></span></code></pre>
+<br>
+<p>그러나 어떤 파티션에도 <code>/etc</code>, <code>/var</code>, <code>/usr</code> 등의 루트(<code>/</code>) 구조가 나오지 않음.</p>
+<br>
+<p><strong>왜 루트만 그렇게 날라간 건지는 아직도 100% 확신은 못하지만</strong>,</p>
+<p>운영 중에 남아있던 <code>I/O</code> 관련 에러 등을 참조해보면 <strong><code>sda</code> 특정 영역 (루트가 올라가 있던 구간)에 물리적인 문제가 생겼을 가능성이</strong> 크다고 생각함.</p>
+<br>
+<h1 id="어떻게-살리지">어떻게 살리지?</h1>
+<p>여기서 선택지는 크게 두 가지였음.</p>
+<br>
+<p><strong>1. sda에서 루트 파일시스템 직접 복구 시도</strong></p>
+<ul>
+<li><code>ddrescue</code> 라는 걸로 이미지 뜨고 <code>xfs_repair</code>, <code>fsck</code>, <code>testdisk</code> 등등 ..</li>
+<li>하지만 루트가 완전히 깨진 상태라 성공 보장은 없었음.</li>
+</ul>
+<br>
+<p><strong>2. 이미 복제해둔 백업 디스크(<code>sdb</code>)를 새 메인으로 승격</strong></p>
+<ul>
+<li>어차피 4일 전까지의 전체 rsync 백업이 있음.</li>
+<li>다운타임을 최소화하려면 이게 훨씬 효율적. (어차피 테스트 서버이기도 하고 ..)</li>
+</ul>
+<br>
+<p>가장 먼저 “관련 서비스”를 살려야 했기 때문에,</p>
+<p><code>/dev/sdb</code>를 부팅 가능한 디스크로 만들고, 기존 <code>/dev/sda</code>는 장애 디스크로 두기로 하였음.</p>
+<br>
+<h1 id="백업-디스크로-부팅하려-했지만-">백업 디스크로 부팅하려 했지만 ..</h1>
+<p>내 생각은 단순했다.</p>
+<p><strong>“백업 디스크에 전체 파일시스템 구조를 rsync로 백업해뒀으니 BIOS에서 sdb로 부팅하면 되겠지?</strong></p>
+<br>
+<p>하지만 현실은 …</p>
+<ul>
+<li>부팅 메뉴에서 <code>Legacy BIOS ..</code> 로그만 나오며 실제 OS 부팅이 안됨.</li>
+<li>즉, 파일은 <code>rsync</code>로 복제되었지만, 정작 중요한 <strong>부트로더</strong> 는 복제되지 않았음.</li>
+</ul>
+<br>
+<p><code>rsync</code>는 파일 레벨 복사만 수행하기 때문에</p>
+<ul>
+<li><code>MBR</code>, <code>GPT</code>의 부트 코드</li>
+<li><code>UEFI</code>용 <code>EFI</code> 파티션 내용</li>
+<li><code>GRUB</code> 부트로더 설치 정보</li>
+</ul>
+<p>이런 것들은 복제되지 않는다.</p>
+<br>
+<p><strong>결국 백업 디스크에도 GRUB을 새로 심어줘야 했다.</strong></p>
+<br>
+<h2 id="백업-디스크에-grub-심기">백업 디스크에 GRUB 심기</h2>
+<p>기존 장애난 디스크도 결국 GRUB 진입까지는 되었기 때문에,</p>
+<p>장애 디스크로 부팅하여 GRUB 메뉴에서 <code>rescue</code> 모드로 진입하였다.</p>
+<br>
+<p><strong>1. 루트 &amp; 필수 마운트</strong></p>
+<p>먼저 <code>sdb</code>의 파티션들을 원래 역할에 맞게 마운트한다.<br>
+(아래 <code>X</code>, <code>Y</code>, <code>Z</code>는 실제 환경에 맞게 대체)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 루트</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> /dev/sdbX</span><span style="color:var(--astro-code-token-string)"> /mnt/sysimage</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># /boot 가 분리되어 있다면</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> /dev/sdbY</span><span style="color:var(--astro-code-token-string)"> /mnt/sysimage/boot</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># /boot/efi 가 있다면 (UEFI 부팅일 경우)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> /dev/sdbZ</span><span style="color:var(--astro-code-token-string)"> /mnt/sysimage/boot/efi</span></span></code></pre>
+<br>
+<p>그 다음, <code>chroot</code> 환경을 만들기 위해서 <code>/dev</code>, <code>/sys</code>, <code>/proc</code>을 바인드 마운트</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> --bind</span><span style="color:var(--astro-code-token-string)"> /dev</span><span style="color:var(--astro-code-token-string)">  /mnt/sysimage/dev</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> --bind</span><span style="color:var(--astro-code-token-string)"> /sys</span><span style="color:var(--astro-code-token-string)">  /mnt/sysimage/sys</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> --bind</span><span style="color:var(--astro-code-token-string)"> /proc</span><span style="color:var(--astro-code-token-string)"> /mnt/sysimage/proc</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">chroot</span><span style="color:var(--astro-code-token-string)"> /mnt/sysimage</span></span></code></pre>
+<p>이 때 <code>/dev</code>를 바인드 마운트했기 때문에 <code>chroot</code> 안에서도 <code>/dev/sda</code>, <code>/dev/sdb</code>가 그대로 다 보이게 됨.</p>
+<br>
+<p><strong>2. GRUB 설치 (Legacy BIOS 기준)</strong></p>
+<p>Legacy BIOS 부팅인 경우 GRUB 설치 방법</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">grub2-install</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">grub2-mkconfig</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /boot/grub2/grub.cfg</span></span></code></pre>
+<p>UEFI 환경이라면 <code>--target=x86_64-efi</code>, <code>--efi-directory=/boot/efi</code> 등으로 설치해야 한다.</p>
+<br>
+<p><strong>3. os-prober와 /dev/sda 경고 메시지정체</strong></p>
+<p><code>grub2-mkconfig</code> 를 실행했을 때 이런 에러가 나왔다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>/dev/mapper/control: open failed: no such device</span></span>
+<span class="line"><span>check that device-mapper is available in the kernel.</span></span>
+<span class="line"><span>incompatible libdevmapper 1.02.181-RHEL8 and kernel driver (unknown version)</span></span>
+<span class="line"><span>command failed</span></span>
+<span class="line"><span>/dev/mapper/osprober-linux-sda1: Can't open blockdev</span></span>
+<span class="line"><span>/dev/mapper/osprober-linux-sda2: Can't open blockdev</span></span>
+<span class="line"><span>/dev/mapper/osprober-linux-sda3: Can't open blockdev</span></span></code></pre>
+<p>지금 분명 <code>/dev/sdb</code> 쪽으로 chroot해서 백업 디스크 작업 중인데,</p>
+<p>왜 <code>/dev/sda</code>에 대한 os-prober 에러가 뜨지…?</p>
+<br>
+<p>사실 이유는 단순하다.</p>
+<ul>
+<li>아까 chroot 전에 <code>/dev</code> 를 <code>-bind</code> 마운트했기 때문에
+<ul>
+<li>chroot 안에서도 여전히 <strong>실제 호스트의 /dev/sda, /dev/sdb</strong> 가 그대로 보인다.</li>
+</ul>
+</li>
+<li><code>grub2-mkconfig</code> 는 내부적으로 <strong>os-prober</strong> 를 호출해서
+<ul>
+<li>시스템에 존재하는 <em>모든</em> OS/파티션을 스캔한다.</li>
+</ul>
+</li>
+<li>그 과정에서 이미 맛이 간 <code>/dev/sda1~3</code> 을 건드려 보다가
+<ul>
+<li>“Can’t open blockdev” 같은 에러를 뿜은 것.</li>
+</ul>
+</li>
+</ul>
+<br>
+<p>즉, <code>chroot</code>가 /<code>dev</code>를 통째로 가져왔기 때문에,</p>
+<p><strong>“백업 디스크를 대상으로 작업하는 도중에도 <code>/dev/sda</code>를 보게 된 것”</strong> 이다.</p>
+<p>해결 방법은 심플했다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> 'GRUB_DISABLE_OS_PROBER=true'</span><span style="color:var(--astro-code-token-keyword)"> &gt;&gt;</span><span style="color:var(--astro-code-token-string)"> /etc/default/grub</span></span></code></pre>
+<p>그리고 다시 실행:</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:var(--astro-code-token-function)">grub2-mkconfig</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /boot/grub2/grub.cfg</span></span></code></pre>
+<p>os-prober를 꺼두면 <code>sda</code>를 억지로 스캔하려 하지 않기 때문에,</p>
+<p>이제 불필요한 에러 없이 <code>grub.cfg</code> 생성이 가능하다.</p>
+<br>
+<hr>
+<p><strong>4. fstab / UUID 정리 &amp; 마무리 부팅</strong></p>
+<p>GRUB까지 백업 디스크에 잘 심었다면,</p>
+<p>마지막으로 <strong>fstab과 UUID를 sdb 기준으로 맞춰주는 작업</strong>이 필요하다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:var(--astro-code-token-function)">blkid</span><span style="color:var(--astro-code-token-comment)">      # sdb 파티션들의 UUID 확인</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">vi</span><span style="color:var(--astro-code-token-string)"> /etc/fstab</span></span></code></pre>
+<ul>
+<li><code>/</code> 항목이 <strong>sda의 옛날 UUID</strong> 를 보고 있지 않은지</li>
+<li>swap, /boot, /boot/efi 등이 전부 <strong>sdb 쪽 장치/UUID</strong> 를 보고 있는지</li>
+</ul>
+<p>필요하면 initramfs도 다시 생성해줬다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:var(--astro-code-token-function)">dracut</span><span style="color:var(--astro-code-token-string)"> -f</span></span></code></pre>
+<p>이제 chroot를 빠져나와서 재부팅:</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="bash"><code><span class="line"><span style="color:var(--astro-code-token-function)">exit</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">reboot</span></span></code></pre>
+<p>BIOS/UEFI 설정에서 부팅 순서를 <code>/dev/sdb</code> (혹은 해당 디스크 모델명)으로 올린 뒤,</p>
+<p>정상적으로 Rocky Linux가 부팅되는 것을 확인했다.</p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-12-16T00:00:00.000Z">2025. 12. 16.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ubuntu에서-rocky로-마이그레이션/">[Linux] Ubuntu 24.04 -&gt; Rocky 10 마이그레이션</a></h3><p>개요 기존 홈서버에서 운영 중인 Ubuntu 24.04 서버의 모든 서비스( Docker , Gatsby , 데이터 등등)를 새로운 Rocky 서버로 누락 없이 이관하기 위한 과정을 기록해보려고 합니다. 사전 준비 작업 전에, 양쪽...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-19T00:00:00.000Z">2025. 10. 19.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/linux_gateway/">[Linux] 리눅스 서버를 게이트웨이로 만드는 방법 (iptables)</a></h3><p>개요 &quot;Main 서버는 외부 인터넷 접속이 가능한데, 이 서버에만 연결된 Sub 서버는 왜 인터넷이 안 될까?&quot; apt 업데이트나 curl 명령어가 동작하지 않는 &#39;오프라인 서버&#39;는 개발 및 운영에 큰 불편함을 줍니다. 이 문제를 해...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/iptables/">#iptables</a><a class="tag-link" href="/tags/게이트웨이/">#게이트웨이</a><a class="tag-link" href="/tags/gateway/">#gateway</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-15T00:00:00.000Z">2025. 10. 15.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ssh-keygen/">[Linux] SSH Keygen으로 원격 접속 키 생성하기</a></h3><p>SSH Key 인증? SSH Key 인증은 비대칭 암호화라는 방식을 사용합니다. 한 쌍의 키(Key Pair)를 생성하여 하나는 내가 가지고 있고(개인 키, Private Key), 하나는 서버에 등록(공개 키, Public Key)...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-11T00:00:00.000Z">2025. 10. 11.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/rocky10-biosboot/">[Linux] Rocky 10 설치 시 biosboot 파티션 설정 경고</a></h3><p>개요 Rocky 10 디스크 파티션을 설정하는 도중에 다음과 같은 경고 메세지를 보게 되었습니다. &quot;BIOS 기반 시스템은 GPT 디스크에서 부팅하기 위해 1Mib &#39;biosboot&#39; 유형의 파티션이 필요합니다.&quot; 이 메시지에서 시작...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Linux] 테스트 서버 디스크 장애 이슈","description":"개요 OS : Rocky 8.10 디스크 구성 /dev/sda : 메인 디스크 /dev/sdb : 백업 디스크 상황 평소에 서버 로그에 READ sda .... , swap 관련 메시지가 간간히 보였음. 어느 날 I/O 관련 로그가 많이 뜨더니 재부팅 이후 OS가 정상 부팅되지 않고 d...","datePublished":"2025-11-10T00:00:00.000Z","dateModified":"2025-11-10T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/%EB%94%94%EC%8A%A4%ED%81%AC-%EB%B3%B5%EA%B5%AC-%EC%9D%B4%EC%8A%88/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

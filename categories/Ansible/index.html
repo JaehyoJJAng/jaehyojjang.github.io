@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ansible | Hyo Labs</title><meta name="description" content="Ansible 카테고리 게시글 목록입니다."><link rel="canonical" href="https://jaehyojjang.dev/categories/Ansible/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="Ansible | Hyo Labs"><meta property="og:description" content="Ansible 카테고리 게시글 목록입니다."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/categories/Ansible/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/" aria-current="page">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><section><h1 class="page-title">Ansible</h1><p class="page-description">8개 게시글</p></section><section class="section-block"><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-05-25T00:00:00.000Z">2025. 05. 25.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/variable-detail/">[Ansible] Ansible 변수(Variable) 더 자세하게 알아보기 - 인벤토리부터 매직 변수까지 🧙‍♂️</a></h3><p>개요 오늘은 앤서블을 더욱 강력하고 유연하게 만들어주는 핵심 기능, 바로 변수(Variables) 에 대해 깊이 파고드는 시간을 갖겠습니다. 각기 다른 환경과 수많은 서버를 관리해야 할 때, 변수는 우리를 하드코딩의 늪에서 구해줄 동...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-05-21T00:00:00.000Z">2025. 05. 21.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/kubespray/">[Ansible] 앤서블 기반 Kubespray로 쿠버네티스 정말 간단하게 설치하기!</a></h3><p>개요 이전에 저는 앤서블로 쿠버네티스를 설치하는 방법에 대해서 기록하였습니다. 이번 게시글에서는 Kubespray 라는 앤서블 기반의 프로젝트를 활용하여 정말! 간편하게 쿠버네티스를 설치하는 방법에 대해서 기록해보려고 합니다. Kub...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-05-20T00:00:00.000Z">2025. 05. 20.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/k8s-설치/">[Ansible] Ansible로 쿠버네티스(k8s) 클러스터 완전 자동 구축하기 (A-Z)</a></h3><p>개요 쿠버네티스 클러스터 설치를 Ansible을 사용하여 완전 자동으로 구축하는 방법에 대해서 기록해보려고 합니다. 수동으로 한 단계씩 설치하다보면 실수도 잦고, 여러 노드에 동일한 작업을 반복하는 게 여간 번거로운 일이 아니죠. �...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-05-25T00:00:00.000Z">2024. 05. 25.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/ansible-권한-오류/">[Ansible] Ansible, 왜 엉뚱한 계정으로 접속을 시도할까요?</a></h3><p>앤서블! 왜 로그인된 계정으로 접속을 시도할까요? Ansible을 설치하고, 설레는 마음으로 관리 서버들과의 연결을 확인하기 위해 첫 명령어를 날려봅니다! 그런데 우리를 반겨주는 것은 초록색 SUCCESS 가 아닌, 빨간색 UNREA...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-05-21T00:00:00.000Z">2024. 05. 21.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/ansible-class-2/">[Ansible] 앤서블 초보 탈출! 2단계: 변수, 조건, 반복문으로 레벨업하기!</a></h3><p>개요 안녕하세요! 앤서블 1단계 수업을 무사히 마치고 돌아오신 것을 환영합니다. 🥳 지난 시간에는 nginx를 설치하는 간단한 플레이북을 작성하고 실제로 테스트까지 진행하였습니다. 하지만 실제 업무는 그렇게 단순하지 않겠죠? 서버마...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-05-20T00:00:00.000Z">2024. 05. 20.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/ansible-class-1/">[Ansible] 앤서블 초보 탈출! 1단계: 기본 개념부터 첫 자동화까지 (실습 포함)</a></h3><p>개요 매번 반복되는 서버 설정, 여러 대의 서버에 동일한 작업을 하다가 발생하는 실수 때문에 지쳐본 적 없으신가요? Ansible은 그런 고민을 해결해 줄 아주 강력한 도구입니다! 이번 게시글에서는 앤서블의 핵심 개념을 이해하고 직접...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-04-02T00:00:00.000Z">2023. 04. 02.</time><span>지식 공유</span><span>13분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/2023-04-02-ansible-basic/">[Ansible] 앤서블 기본 구조 이해하기 (인벤토리, 플레이북, 변수, Facts, Role, 제어문)</a></h3><p>Ansible 기본 사용방법</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Ansible/">#Ansible</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-03-21T00:00:00.000Z">2023. 03. 21.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/iac/ansible/2023-03-21-ansible-install/">[Ansible] 앤서블(Ansible) 이란? (+ 설치)</a></h3><p>Ansible</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Ansible/">Ansible</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Ansible/">#Ansible</a></div></div></article></div></section></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>#Virtual Infra | Hyo Labs</title><meta name="description" content="#Virtual Infra 태그 게시글 목록입니다."><link rel="canonical" href="https://jaehyojjang.dev/tags/Virtual-Infra/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="#Virtual Infra | Hyo Labs"><meta property="og:description" content="#Virtual Infra 태그 게시글 목록입니다."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/tags/Virtual-Infra/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/" aria-current="page">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><section><h1 class="page-title">#Virtual Infra</h1><p class="page-description">8개 게시글</p></section><section class="section-block"><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-02-27T00:00:00.000Z">2023. 02. 27.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/프로젝트/vws-infra/2023-02-27-vws-project-7/">스토리지 서버(NFS) 트러블 재발 방지를 위한 처리</a></h3><p>가상 인프라 구축 #8</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Virtual-Infra/">Virtual Infra</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/가상-인프라/">#가상 인프라</a><a class="tag-link" href="/tags/Project/">#Project</a><a class="tag-link" href="/tags/Virtual-Infra/">#Virtual Infra</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-02-26T00:00:00.000Z">2023. 02. 26.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/프로젝트/vws-infra/2023-02-26-vws-project-6/">스토리지 서버(NFS) 트러블슈팅 - Disk full 관련 이슈</a></h3><p>가상 인프라 구축 #7</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Virtual-Infra/">Virtual Infra</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/가상-인프라/">#가상 인프라</a><a class="tag-link" href="/tags/Project/">#Project</a><a class="tag-link" href="/tags/Virtual-Infra/">#Virtual Infra</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-02-25T00:00:00.000Z">2023. 02. 25.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/프로젝트/vws-infra/2023-02-25-vws-project-5/">web,db,nfs 백업 스크립트 작성 - 주기적으로 서버 자원 백업하기</a></h3><p>가상 인프라 구축 #6</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Virtual-Infra/">Virtual Infra</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/가상-인프라/">#가상 인프라</a><a class="tag-link" href="/tags/Project/">#Project</a><a class="tag-link" href="/tags/Virtual-Infra/">#Virtual Infra</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-02-24T00:00:00.000Z">2023. 02. 24.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/프로젝트/vws-infra/2023-02-24-vws-project-4/">웹 서버 트러블슈팅 #3 - 디스크 파티션 사용량 감시</a></h3><p>가상 인프라 구축 #5</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Virtual-Infra/">Virtual Infra</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/가상-인프라/">#가상 인프라</a><a class="tag-link" href="/tags/Project/">#Project</a><a class="tag-link" href="/tags/Virtual-Infra/">#Virtual Infra</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-02-23T00:00:00.000Z">2023. 02. 23.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/프로젝트/vws-infra/2023-02-23-vws-project-3/">웹 서버 트러블슈팅 #2 - 웹 로그 디렉토리 용량 감시</a></h3><p>가상 인프라 구축 #4</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Virtual-Infra/">Virtual Infra</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/가상-인프라/">#가상 인프라</a><a class="tag-link" href="/tags/Project/">#Project</a><a class="tag-link" href="/tags/Virtual-Infra/">#Virtual Infra</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-02-22T00:00:00.000Z">2023. 02. 22.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/프로젝트/vws-infra/2023-02-22-vws-project-2/">웹 서버 트러블슈팅 #1 - 자주 일어나는 장애 유형 파악하기</a></h3><p>가상 인프라 구축 #3</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Virtual-Infra/">Virtual Infra</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/가상-인프라/">#가상 인프라</a><a class="tag-link" href="/tags/Project/">#Project</a><a class="tag-link" href="/tags/Virtual-Infra/">#Virtual Infra</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-02-21T00:00:00.000Z">2023. 02. 21.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/프로젝트/vws-infra/2023-02-21-vws-project-1-2/">네트워크 망 구축 및 서버 구축</a></h3><p>가상 인프라 구축 #2</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Virtual-Infra/">Virtual Infra</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/가상-인프라/">#가상 인프라</a><a class="tag-link" href="/tags/Project/">#Project</a><a class="tag-link" href="/tags/Virtual-Infra/">#Virtual Infra</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-02-20T00:00:00.000Z">2023. 02. 20.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/프로젝트/vws-infra/2023-02-20-vws-project-1-1/">시나리오 작성 및 네트워크 구성도 살펴보기</a></h3><p>가상 인프라 구축 #1</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Virtual-Infra/">Virtual Infra</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/가상-인프라/">#가상 인프라</a><a class="tag-link" href="/tags/Project/">#Project</a><a class="tag-link" href="/tags/Virtual-Infra/">#Virtual Infra</a></div></div></article></div></section></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

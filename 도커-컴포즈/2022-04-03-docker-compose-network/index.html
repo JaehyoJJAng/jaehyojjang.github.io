@@ -1,0 +1,320 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Docker Compose] 네트워크(Network) | Hyo Labs</title><meta name="description" content="도커 컴포즈 네트워크"><link rel="canonical" href="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4-%EC%BB%B4%ED%8F%AC%EC%A6%88/2022-04-03-docker-compose-network/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Docker Compose] 네트워크(Network) | Hyo Labs"><meta property="og:description" content="도커 컴포즈 네트워크"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4-%EC%BB%B4%ED%8F%AC%EC%A6%88/2022-04-03-docker-compose-network/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Docker Compose] 네트워크(Network)</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2022-04-17T00:00:00.000Z">2022. 04. 17.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/도커-컴포즈/">도커 컴포즈</a></div><div><strong>읽는 시간</strong><span>2분</span></div><div><strong>태그</strong><span><a href="/tags/Docker-Compose/">#Docker Compose</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2022년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">1개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#-네트워크-공유" data-depth="2">‣ 네트워크 공유</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="︎-디폴트-네트워크">▶︎ 디폴트 네트워크</h1>
+<p>기본적으로 Docker Compose는 하나의 디폴트 네트워크에 모든 컨테이너를 연결한다.</p>
+<p>디폴트 네트워크의 이름은 <code>docker-compose.yml</code> 가 위치한 디렉토리 이름 뒤에 <code>_default</code>가 붙는다.</p>
+<p>예를 들어보자면, 디렉토리 이름이 <code>my_app</code>라면 디폴트 네트워크 이름은 <code>my_app_default</code> 가 된다.</p>
+<h1 id="컨테이너-간-통신">컨테이너 간 통신</h1>
+<p>디폴트 네트워크 안에서 컨테이너 간의 통신에서는 서비스의 이름이 호스트명으로 사용된다.</p>
+<p>얘를 들어보자면, <code>web</code> 서비스의 컨테이너에서 <code>db</code> 서비스의 컨테이너를 대상으로 <code>ping</code> 명령어를 날릴수 있다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker-compose</span><span style="color:var(--astro-code-token-string)"> exec</span><span style="color:var(--astro-code-token-string)"> web</span><span style="color:var(--astro-code-token-string)"> ping</span><span style="color:var(--astro-code-token-string)"> db</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">64</span><span style="color:var(--astro-code-token-string)"> bytes</span><span style="color:var(--astro-code-token-string)"> from</span><span style="color:var(--astro-code-token-string)"> 172.21.0.3:</span><span style="color:var(--astro-code-token-string)"> seq=</span><span style="color:var(--astro-code-token-constant)">0</span><span style="color:var(--astro-code-token-string)"> ttl=</span><span style="color:var(--astro-code-token-constant)">64</span><span style="color:var(--astro-code-token-string)"> time=</span><span style="color:var(--astro-code-token-constant)">0.221</span><span style="color:var(--astro-code-token-string)"> ms</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">64</span><span style="color:var(--astro-code-token-string)"> bytes</span><span style="color:var(--astro-code-token-string)"> from</span><span style="color:var(--astro-code-token-string)"> 172.21.0.3:</span><span style="color:var(--astro-code-token-string)"> seq=</span><span style="color:var(--astro-code-token-constant)">1</span><span style="color:var(--astro-code-token-string)"> ttl=</span><span style="color:var(--astro-code-token-constant)">64</span><span style="color:var(--astro-code-token-string)"> time=</span><span style="color:var(--astro-code-token-constant)">0.271</span><span style="color:var(--astro-code-token-string)"> ms</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">64</span><span style="color:var(--astro-code-token-string)"> bytes</span><span style="color:var(--astro-code-token-string)"> from</span><span style="color:var(--astro-code-token-string)"> 172.21.0.3:</span><span style="color:var(--astro-code-token-string)"> seq=</span><span style="color:var(--astro-code-token-constant)">2</span><span style="color:var(--astro-code-token-string)"> ttl=</span><span style="color:var(--astro-code-token-constant)">64</span><span style="color:var(--astro-code-token-string)"> time=</span><span style="color:var(--astro-code-token-constant)">0.367</span><span style="color:var(--astro-code-token-string)"> ms</span></span></code></pre>
+<p>컨테이너 간 통신에서 주의할 점은 접속하는 위치가 디폴트 네트워크 내부냐 외부냐에 따라서 포트가 달라질 수 있다는 것이다.</p>
+<p>예를 들자면, <code>docker-compose.yml</code>에 <code>web</code> 서비스의 <code>ports</code> 설정이 아래와 같다면</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">services</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  web</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    build</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> .</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    ports</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">"8001:80"</span></span></code></pre>
+<p>호스트 컴퓨터에서 접속할 때는 <code>8001</code> 포트를 사용해야 하고, 같은 디폴트 네트워크 내의 다른 컨테이너에서 접속할 때는 포트 <code>80</code>을 사용해야 한다</p>
+<br>
+<p><strong>호스트 컴퓨터에서 <code>web</code> 서비스 컨테이너 접속</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> curl</span><span style="color:var(--astro-code-token-string)"> -I</span><span style="color:var(--astro-code-token-string)"> localhost:8001</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">HTTP/1.1</span><span style="color:var(--astro-code-token-constant)"> 200</span><span style="color:var(--astro-code-token-string)"> OK</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">X-Powered-By:</span><span style="color:var(--astro-code-token-string)"> Express</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Content-Type:</span><span style="color:var(--astro-code-token-string)"> text/html</span><span style="color:var(--astro-code-foreground)">; charset</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">utf-8</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Content-Length:</span><span style="color:var(--astro-code-token-constant)"> 480</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ETag:</span><span style="color:var(--astro-code-token-string)"> W/</span><span style="color:var(--astro-code-token-string-expression)">"1e0-h+XZDnSzOoZPcJZ0k/AXKtDL92Y"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Date:</span><span style="color:var(--astro-code-token-string)"> Wed,</span><span style="color:var(--astro-code-token-constant)"> 19</span><span style="color:var(--astro-code-token-string)"> Apr</span><span style="color:var(--astro-code-token-constant)"> 2023</span><span style="color:var(--astro-code-token-string)"> 05:36:19</span><span style="color:var(--astro-code-token-string)"> GMT</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Connection:</span><span style="color:var(--astro-code-token-string)"> keep-alive</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Keep-Alive:</span><span style="color:var(--astro-code-token-string)"> timeout=</span><span style="color:var(--astro-code-token-constant)">5</span></span></code></pre>
+<br>
+<p><strong>같은 네트워크 내의 다른 컨테이너에서 <code>web</code> 서비스 컨테이너 접속</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker-compose</span><span style="color:var(--astro-code-token-string)"> exec</span><span style="color:var(--astro-code-token-string)"> db</span><span style="color:var(--astro-code-token-string)"> curl</span><span style="color:var(--astro-code-token-string)"> -I</span><span style="color:var(--astro-code-token-string)"> web:80</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">HTTP/1.1</span><span style="color:var(--astro-code-token-constant)"> 200</span><span style="color:var(--astro-code-token-string)"> OK</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">X-Powered-By:</span><span style="color:var(--astro-code-token-string)"> Express</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Content-Type:</span><span style="color:var(--astro-code-token-string)"> text/html</span><span style="color:var(--astro-code-foreground)">; charset</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">utf-8</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Content-Length:</span><span style="color:var(--astro-code-token-constant)"> 480</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ETag:</span><span style="color:var(--astro-code-token-string)"> W/</span><span style="color:var(--astro-code-token-string-expression)">"1e0-h+XZDnSzOoZPcJZ0k/AXKtDL92Y"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Date:</span><span style="color:var(--astro-code-token-string)"> Wed,</span><span style="color:var(--astro-code-token-constant)"> 19</span><span style="color:var(--astro-code-token-string)"> Apr</span><span style="color:var(--astro-code-token-constant)"> 2023</span><span style="color:var(--astro-code-token-string)"> 05:59:41</span><span style="color:var(--astro-code-token-string)"> GMT</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Connection:</span><span style="color:var(--astro-code-token-string)"> keep-alive</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Keep-Alive:</span><span style="color:var(--astro-code-token-string)"> timeout=</span><span style="color:var(--astro-code-token-constant)">5</span></span></code></pre>
+<br>
+<h1 id="︎-커스텀-네트워크-추가">▶︎ 커스텀 네트워크 추가</h1>
+<p>디폴트 네트워크 뿐만 아니라 다른 네트워크도 필요에 따라 추가해줄 수 있다</p>
+<p><code>docker-compose.yml</code>의 <code>networks</code> 항목 아래에 <code>my_net</code>이라는 네트워크를 추가하고, <code>web</code> 서비스의 <code>networks</code> 항목 아래에 <code>my_net</code> 네트워크를 추가하자.</p>
+<p>이렇게 설정을 하게되면 <code>db</code> 서비스는 디폴트 네트워크에만 연결되지만, <code>web</code> 서비스는 디폴트 네트워크 뿐만 아니라 <code>my_net</code> 네트워크에도 연결되게 된다!</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">services</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  web</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    image</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> yshrim12/web:1.0</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    ports</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">"8000:80"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    networks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">default</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">my_net</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  db</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    image</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> yshrim12/mysql:1.0</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    env_file</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">".mysql.env"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">networks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  my_net</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    driver</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> bridge</span></span></code></pre>
+<br>
+<p>Docker Compose로 애플리케이션을 올려보면 두 개의 네트워크가 생성되는 것을 알 수 있다!</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker-compose</span><span style="color:var(--astro-code-token-string)"> up</span><span style="color:var(--astro-code-token-string)"> -d</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">[+] Running 4/4</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)"> ⠿</span><span style="color:var(--astro-code-token-string)"> Network</span><span style="color:var(--astro-code-token-string)"> git_default</span><span style="color:var(--astro-code-token-string)">  Created</span><span style="color:var(--astro-code-token-string)">                                                                     0.0s</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)"> ⠿</span><span style="color:var(--astro-code-token-string)"> Network</span><span style="color:var(--astro-code-token-string)"> git_my_net</span><span style="color:var(--astro-code-token-string)">   Created</span><span style="color:var(--astro-code-token-string)">                                                                     0.0s</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)"> ⠿</span><span style="color:var(--astro-code-token-string)"> Container</span><span style="color:var(--astro-code-token-string)"> web</span><span style="color:var(--astro-code-token-string)">        Started</span><span style="color:var(--astro-code-token-string)">                                                                     0.4s</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)"> ⠿</span><span style="color:var(--astro-code-token-string)"> Container</span><span style="color:var(--astro-code-token-string)"> db</span><span style="color:var(--astro-code-token-string)">         Started</span><span style="color:var(--astro-code-token-string)">                                                                     0.3s</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> network</span><span style="color:var(--astro-code-token-string)"> ls</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> "my_net"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">43bf22905641</span><span style="color:var(--astro-code-token-string)">   git_my_net</span><span style="color:var(--astro-code-token-string)">    bridge</span><span style="color:var(--astro-code-token-string)">    local</span></span></code></pre>
+<p><code>my_net</code>은 Docker Compose 내부에서 정의된 네트워크 이므로 애플리케이션을 내릴 때 디폴트 네트워크와 함께 삭제된다</p>
+<br>
+<h1 id="︎-외부-네트워크-사용-1">▶︎ 외부 네트워크 사용 #1</h1>
+<p>Docker Compose가 제공하는 디폴트 네트워크 대신에 외부에서 미리 생성해놓은 다른 네트워크를 사용할 수도 있다</p>
+<p>먼저 <code>my_net</code> 이라는 네트워크를 별도로 생성하자</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> network</span><span style="color:var(--astro-code-token-string)"> create</span><span style="color:var(--astro-code-token-string)"> my_net</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> network</span><span style="color:var(--astro-code-token-string)"> ls</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NETWORK</span><span style="color:var(--astro-code-token-string)"> ID</span><span style="color:var(--astro-code-token-string)">     NAME</span><span style="color:var(--astro-code-token-string)">      DRIVER</span><span style="color:var(--astro-code-token-string)">    SCOPE</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">01148fff8c35</span><span style="color:var(--astro-code-token-string)">   bridge</span><span style="color:var(--astro-code-token-string)">    bridge</span><span style="color:var(--astro-code-token-string)">    local</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">0a5d707b4146</span><span style="color:var(--astro-code-token-string)">   host</span><span style="color:var(--astro-code-token-string)">      host</span><span style="color:var(--astro-code-token-string)">      local</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">13431a24edc8</span><span style="color:var(--astro-code-token-string)">   my_net</span><span style="color:var(--astro-code-token-string)">    bridge</span><span style="color:var(--astro-code-token-string)">    local</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">c3356923ba47</span><span style="color:var(--astro-code-token-string)">   none</span><span style="color:var(--astro-code-token-string)">      null</span><span style="color:var(--astro-code-token-string)">      local</span></span></code></pre>
+<br>
+<p>그 다음, <code>docker-compose.yml</code> 에서 <code>default</code> 네트워크의 <code>name</code> 키에 대한 값으로 위에서 생성했던 <code>my_net</code> 도커 네트워크를 기입하면 된다</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">networks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  default</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> my_net</span></span></code></pre>
+<p>이제 Docker Compose로 애플리케이션을 올리고 <code>my_net</code> 네트워크의 상세 정보를 확인해보면 <code>Container</code> 항목에 두 개의 컨테이너가 연결된 것을 알 수가 있다.</p>
+<br>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker-compose</span><span style="color:var(--astro-code-token-string)"> up</span><span style="color:var(--astro-code-token-string)"> -d</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">[+] Running 2/2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)"> ⠿</span><span style="color:var(--astro-code-token-string)"> Container</span><span style="color:var(--astro-code-token-string)"> db</span><span style="color:var(--astro-code-token-string)">   Started</span><span style="color:var(--astro-code-token-string)">                                                                           0.4s</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)"> ⠿</span><span style="color:var(--astro-code-token-string)"> Container</span><span style="color:var(--astro-code-token-string)"> web</span><span style="color:var(--astro-code-token-string)">  Started</span><span style="color:var(--astro-code-token-string)">                                                                           0.5s</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> network</span><span style="color:var(--astro-code-token-string)"> inspect</span><span style="color:var(--astro-code-token-string)"> my_net</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-function)">..</span><span style="color:var(--astro-code-token-string)">.생략.</span><span style="color:var(--astro-code-token-function)">..</span><span style="color:var(--astro-code-foreground)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">        "Containers"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "434906917dbf5efac9555faab3897671b47790e5aa110995944e0f86134edd61"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">                "Name"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "web"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">                "EndpointID"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "7f9a5f7597f30ec1dd12d732a720ea81cfb6586422db68e1013cacdbe037d953"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">                "MacAddress"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "02:42:ac:1c:00:03"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">                "IPv4Address"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "172.28.0.3/16"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">                "IPv6Address"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> ""</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">            },</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">            "48c84ade3458f86ad2574a84d60e67a59aaa025bb42fd1df00bfe42ab923c6ac"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string)"> {</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">                "Name"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "db"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">                "EndpointID"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "afe11491820864394330a22c4aba175457225f43e2a1fbf888fbe3b9a72721c2"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">                "MacAddress"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "02:42:ac:1c:00:02"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">                "IPv4Address"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> "172.28.0.2/16"</span><span style="color:var(--astro-code-token-string)">,</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">                "IPv6Address"</span><span style="color:var(--astro-code-token-function)">:</span><span style="color:var(--astro-code-token-string-expression)"> ""</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">            }</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">        },</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">(</span><span style="color:var(--astro-code-token-function)">..</span><span style="color:var(--astro-code-token-string)">.생략.</span><span style="color:var(--astro-code-token-function)">..</span><span style="color:var(--astro-code-foreground)">)</span></span></code></pre>
+<br>
+<h1 id="︎-외부-네트워크-사용-2">▶︎ 외부 네트워크 사용 #2</h1>
+<p>이번에는 <code>react-net</code> 이라는 도커 네트워크를 생성하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> network</span><span style="color:var(--astro-code-token-string)"> create</span><span style="color:var(--astro-code-token-string)"> react-net</span></span></code></pre>
+<br>
+<p>위에서 생성한 도커 네트워크를 docker compose 내 특정 컨테이너만 소속하도록 코드를 작성해보자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">version</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "3"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">services</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  mongodb</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    image</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> mongo:latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    networks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">my-react-net</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  backend</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    image</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> yshrim12/backend:latest</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    networks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">my-react-net</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  </span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  frontend</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    image</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> yshrim12/frontend:latest</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">networks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  my-react-net</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> react-net</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    external</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> true</span></span></code></pre>
+<br>
+<p>각 서비스에 대한 설명은 다음과 같다</p>
+<ul>
+<li>
+<p>mongodb: MongoDB 데이터베이스를 실행하는 Docker 이미지를 사용함. <code>mongo:latest</code> 이미지를 기반으로 하며, <code>my-react-net</code> 네트워크에 속하도록 지정되어 있음.</p>
+</li>
+<li>
+<p>backend: 백엔드 서버를 실행하는 Docker 이미지를 사용함. <code>yshrim12/backend:latest</code> 이미지를 기반으로 하며, <code>my-react-net</code> 네트워크에 속하도록 지정되어 있음.</p>
+</li>
+<li>
+<p>frontend: 프론트엔드 서버를 실행하는 Docker 이미지를 사용함. <code>yshrim12/frontend:latest</code> 이미지를 기반으로 하며, 명시적으로 네트워크에 속하지 않았기 때문에 기본적으로 default 네트워크에 속하게 된다.</p>
+</li>
+<li>
+<p>마지막으로, <code>my-react-net</code>이라는 Docker 네트워크를 정의한다. 이 네트워크는 <code>react-net</code>이라는 이름으로 생성되며, 외부 네트워크로 설정되어 있고, 이는 다른 Docker Compose 파일에서 정의된 네트워크를 재사용하기 위함이다.</p>
+</li>
+</ul>
+<br>
+<h2 id="-네트워크-공유">‣ 네트워크 공유</h2>
+<p>기본적으로 docker의 경우 컨테이너를 구동할 때 사설 네트워크를 자동으로 만들어 각 컨테이너간 격리가 되고,<br>
+docker-compose의 경우 실행 디렉토리의 이름으로 네트워크를 만들어 docker-compose 네트워크 간 격리가 이뤄지게 된다.</p>
+<p>여기서 알아볼 것은 docker-compose를 여러 개 사용할 때 하나의 network로 통합해 운영하는 방법에 대해서 다룰거다.</p>
+<p>알고있듯이 위처럼 컨테이너들에 대해서 네트워크를 통합하는 것의 장점은 서비스간 서비스명(container_name)으로 통신이 가능해진다는 점이다.  호스트에서 컨테이너의 포트를 오픈해줄 필요가 없다는 뜻이기도 하다.</p>
+<br>
+<p>먼저 통합될 도커 네트워크를 생성해줘야 한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># docker network create bridge [네트워크 이름]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> network</span><span style="color:var(--astro-code-token-string)"> create</span><span style="color:var(--astro-code-token-string)"> bridge</span><span style="color:var(--astro-code-token-string)"> test-network</span></span></code></pre>
+<br>
+<p>그 후 설정은 간단하다. docker-compose 설정 맨 아래 부분에 네트워크 부분만 추가해주면 된다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># ... [서비스 코드] ...</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">networks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  default</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    external</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> true</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> test-network</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-03-05T00:00:00.000Z">2024. 03. 05.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/도커-컴포즈/2024-03-05-docker-compose-sshfs-nfs/">[Docker-Compose] 도커 컴포즈(Docker Compose)에서 볼륨을 유연하게 활용하는 방법 - SSHFS / NFS</a></h3><p>개요 Docker Compose로 애플리케이션을 구성할 때, 원격 서버의 파일 시스템을 컨테이너에 마운트해야 할 일이 종종 있다. 이를 쉽게 처리할 수 있는 여러 방법 중 SSHFS 와 NFS 을 활용하는 방법에 대해 간단하게 기록해...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-컴포즈/">도커 컴포즈</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker-Compose/">#Docker Compose</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-02-20T00:00:00.000Z">2024. 02. 20.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/도커-컴포즈/2024-02-10-include/">[Docker-Compose] Include</a></h3><p>도커 컴포즈 Include</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-컴포즈/">도커 컴포즈</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker-Compose/">#Docker Compose</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-01-10T00:00:00.000Z">2024. 01. 10.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/도커-컴포즈/2024-01-10-extension/">[Docker-Compose] Extension fields</a></h3><p>Docker Compose Extension 도커 컴포즈 버전 3.4부터 추가된 포맷이다. 선언은 .yaml 파일의 맨 위에 선언하며, 접두어로 x- 를 붙인다. 선언시 &amp; 를 사용하며, 호출 시에는 를 사용한다. 사용 예시 위 처럼...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-컴포즈/">도커 컴포즈</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker-Compose/">#Docker Compose</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2022-04-22T00:00:00.000Z">2022. 04. 22.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/도커-컴포즈/2023-04-11-docker-compose-scale-lb/">[Docker Compose] 도커 컴포즈로 애플리케이션 Scale out 해보기</a></h3><p>도커 컴포즈를 활용한 scale out</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-컴포즈/">도커 컴포즈</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker-Compose/">#Docker Compose</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Docker Compose] 네트워크(Network)","description":"도커 컴포즈 네트워크","datePublished":"2022-04-17T00:00:00.000Z","dateModified":"2022-04-17T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4-%EC%BB%B4%ED%8F%AC%EC%A6%88/2022-04-03-docker-compose-network/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

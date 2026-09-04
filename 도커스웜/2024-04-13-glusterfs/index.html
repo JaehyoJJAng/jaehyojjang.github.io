@@ -1,0 +1,303 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Docker Swarm] 분산 파일 시스템 GlusterFS 도입하기 | Hyo Labs</title><meta name="description" content="GlusterFS 도입"><link rel="canonical" href="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4%EC%8A%A4%EC%9B%9C/2024-04-13-glusterfs/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Docker Swarm] 분산 파일 시스템 GlusterFS 도입하기 | Hyo Labs"><meta property="og:description" content="GlusterFS 도입"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4%EC%8A%A4%EC%9B%9C/2024-04-13-glusterfs/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Docker Swarm] 분산 파일 시스템 GlusterFS 도입하기</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2024-04-10T00:00:00.000Z">2024. 04. 10.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/도커-스웜/">도커 스웜</a></div><div><strong>읽는 시간</strong><span>3분</span></div><div><strong>태그</strong><span><a href="/tags/Docker-Swarm/">#Docker Swarm</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2024년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">9개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#-glusterfs-서비스-시작-및-활성화" data-depth="2">‣ GlusterFS 서비스 시작 및 활성화</a><a href="#-클러스터-구성" data-depth="2">‣ 클러스터 구성</a><a href="#-볼륨-생성" data-depth="2">‣ 볼륨 생성</a><a href="#-볼륨-시작" data-depth="2">‣ 볼륨 시작</a><a href="#-볼륨-상태-확인" data-depth="2">‣ 볼륨 상태 확인</a><a href="#-기존-서비스-삭제" data-depth="2">‣ 기존 서비스 삭제</a><a href="#-glusterfs-볼륨-마운트" data-depth="2">‣ GlusterFS 볼륨 마운트</a><a href="#-swarm-서비스와-연결" data-depth="2">‣ Swarm 서비스와 연결</a><a href="#-데이터-쓰기-및-동기화-테스트" data-depth="2">‣ 데이터 쓰기 및 동기화 테스트</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="︎-개요">▶︎ 개요</h1>
+<p>GlusterFS를 사용하여 Docker Swarm 클러스터에서 공유 볼륨(Shared Volume)을 생성하고 관리한다는 것은 데이터의 영속성을 보장하는 좋은 방법 중 하나이다.</p>
+<p><strong>GlusterFS는 분산 파일 시스템</strong>이라고 하며,</p>
+<p>여러 서버에 걸쳐 파일을 저장하는데, 이 때 서버 중 하나가 실패해도 데이터에 계속 접근할 수 있게 해주는 장점이 있다.</p>
+<br>
+<p>공유 볼륨이란 여러 노드가 네트워크를 통해 동일한 데이터에 접근할 수 있도록 하는 저장 공간이라고 보면 된다.</p>
+<p>이런 볼륨은 다양한 물리적 위치에 있는 여러 서버에서 동일한 파일 시스템을 사용할 수 있게 해준다.</p>
+<br>
+<h1 id="︎-사전-준비">▶︎ 사전 준비</h1>
+<p>작업을 진행하기 전에 각 GlusterFS를 구성하고자 하는 서버의 호스트 파일을 수정해주자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># /etc/hosts</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">...</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">192.168.219.128</span><span style="color:var(--astro-code-token-string)"> swarm-manager</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">192.168.219.198</span><span style="color:var(--astro-code-token-string)"> swarm-worker1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">192.168.219.159</span><span style="color:var(--astro-code-token-string)"> swarm-worker2</span></span></code></pre>
+<br>
+<p>위처럼 호스트 파일을 변경하고 <code>ping</code>이 정상적으로 나오는지 테스트</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">ping</span><span style="color:var(--astro-code-token-string)"> -c</span><span style="color:var(--astro-code-token-constant)"> 1</span><span style="color:var(--astro-code-token-string)"> swarm-manager</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ping</span><span style="color:var(--astro-code-token-string)"> -c</span><span style="color:var(--astro-code-token-constant)"> 1</span><span style="color:var(--astro-code-token-string)"> swarm-worker1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">ping</span><span style="color:var(--astro-code-token-string)"> -c</span><span style="color:var(--astro-code-token-constant)"> 1</span><span style="color:var(--astro-code-token-string)"> swarm-worker2</span></span></code></pre>
+<br>
+<h1 id="︎-glusterfs-설치">▶︎ GlusterFS 설치</h1>
+<p>모든 노드(매니저노드/워커노드)에 GlusterFS를 설치해주자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> update</span><span style="color:var(--astro-code-token-string)"> -y</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> glusterfs-server</span></span></code></pre>
+<br>
+<h2 id="-glusterfs-서비스-시작-및-활성화">‣ GlusterFS 서비스 시작 및 활성화</h2>
+<p>각 노드에서 GlusterFS 서비스를 시작하고, 부팅 시 자동 시작되도록 설정하자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> enable</span><span style="color:var(--astro-code-token-string)"> --now</span><span style="color:var(--astro-code-token-string)"> glusterd</span></span></code></pre>
+<br>
+<h2 id="-클러스터-구성">‣ 클러스터 구성</h2>
+<p>매니저 노드에서 다른 노드들을 클러스터에 추가하자. 이 때에는 각 노드의 IP 주소나 호스트 이름 사용이 가능하다.<br>
+나는 <a href="#%EF%B8%8E-%EC%82%AC%EC%A0%84-%EC%A4%80%EB%B9%84">사전준비</a>에서 각 노드들에 대한 호스트 정보를 정의해줬으니 해당 내용대로 클러스터를 추가해보겠다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> gluster</span><span style="color:var(--astro-code-token-string)"> peer</span><span style="color:var(--astro-code-token-string)"> probe</span><span style="color:var(--astro-code-token-string)"> swarm-worker1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> gluster</span><span style="color:var(--astro-code-token-string)"> peer</span><span style="color:var(--astro-code-token-string)"> probe</span><span style="color:var(--astro-code-token-string)"> swarm-worker2</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 상태 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> gluster</span><span style="color:var(--astro-code-token-string)"> peer</span><span style="color:var(--astro-code-token-string)"> status</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># output</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Number</span><span style="color:var(--astro-code-token-string)"> of</span><span style="color:var(--astro-code-token-string)"> Peers:</span><span style="color:var(--astro-code-token-constant)"> 2</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Hostname:</span><span style="color:var(--astro-code-token-string)"> swarm-worker1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Uuid:</span><span style="color:var(--astro-code-token-string)"> e9cec62a-31b1-493b-acc6-87db93625f68</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">State:</span><span style="color:var(--astro-code-token-string)"> Peer</span><span style="color:var(--astro-code-token-string)"> in</span><span style="color:var(--astro-code-token-string)"> Cluster</span><span style="color:var(--astro-code-foreground)"> (Connected)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Hostname:</span><span style="color:var(--astro-code-token-string)"> swarm-worker2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">Uuid:</span><span style="color:var(--astro-code-token-string)"> 18fd9515-f3e9-490d-8459-b8edf9ba7d88</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">State:</span><span style="color:var(--astro-code-token-string)"> Peer</span><span style="color:var(--astro-code-token-string)"> in</span><span style="color:var(--astro-code-token-string)"> Cluster</span><span style="color:var(--astro-code-foreground)"> (Connected)</span></span></code></pre>
+<br>
+<h2 id="-볼륨-생성">‣ 볼륨 생성</h2>
+<ul>
+<li>클러스터가 구성되면, 분산 볼륨 생성이 가능하다.</li>
+</ul>
+<br>
+<p><strong>1. GlusterFS 디렉토리 생성</strong></p>
+<ul>
+<li>GlusterFS를 사용할 디렉토리를 각 노드에서 생성해주자(매니저 노드 포함). 이 예제에서는 <code>/gfsvolume/gv0</code> 디렉토리로 생성</li>
+<li>GlusterFS에서 <code>Brick Directory</code>는 GlusterFS 볼륨이 실제 데이터를 저장하는 디렉토리이다.</li>
+<li>브릭 디렉토리는 GlusterFS 볼륨을 구성하는 서버의 로컬 디스크 또는 파일 시스템에 위치하며, 해당 볼륨의 데이터가 저장되는 장소로 사용된다.</li>
+</ul>
+<br>
+<p>브릭 디렉토리를 저장할 디렉토리 생성</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> mkdir</span><span style="color:var(--astro-code-token-string)"> -p</span><span style="color:var(--astro-code-token-string)"> /gfsvolume/gv0</span></span></code></pre>
+<br>
+<p><strong>2. GlusterFS Volume 생성</strong></p>
+<ul>
+<li>GlusterFS Volume은 여러 서버 사이의 볼륨을 나타낸다. 각 서버의 디렉토리를 볼륨에 연결하여 GlusterFS를 연결하자.</li>
+</ul>
+<p>예를 들어, <code>swarm-manager</code>, <code>swarm-worker1</code>, <code>swarm-worker2</code> 서버를 이용하여 볼륨을 생성하는 방법은 다음과 같다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> gluster</span><span style="color:var(--astro-code-token-string)"> volume</span><span style="color:var(--astro-code-token-string)"> create</span><span style="color:var(--astro-code-token-string)"> myvolume</span><span style="color:var(--astro-code-token-string)"> replica</span><span style="color:var(--astro-code-token-constant)"> 3</span><span style="color:var(--astro-code-token-string)"> transport</span><span style="color:var(--astro-code-token-string)"> tcp</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">swarm-manager:/gfsvolume/gv0 \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">swarm-worker1:/gfsvolume/gv0 \</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">swarm-worker2:/gfsvolume/gv0</span></span></code></pre>
+<ul>
+<li><code>myvolume</code>: 볼륨 이름</li>
+<li><code>replica 3</code>: 데이터를 3개의 서버에 복제함.</li>
+<li><code>transport tcp</code>: GlusterFS가 TCP를 사용하여 통신하도록 설정</li>
+</ul>
+<br>
+<h2 id="-볼륨-시작">‣ 볼륨 시작</h2>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> gluster</span><span style="color:var(--astro-code-token-string)"> volume</span><span style="color:var(--astro-code-token-string)"> start</span><span style="color:var(--astro-code-token-string)"> myvolume</span></span></code></pre>
+<br>
+<h2 id="-볼륨-상태-확인">‣ 볼륨 상태 확인</h2>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> gluster</span><span style="color:var(--astro-code-token-string)"> volume</span><span style="color:var(--astro-code-token-string)"> status</span></span></code></pre>
+<p><img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/d42cfacc-8419-46c6-90d9-7fab7e4cfef3" alt="image"></p>
+<br>
+<h1 id="︎-glusterfs-스웜-서비스에-연결하기">▶︎ GlusterFS 스웜 서비스에 연결하기</h1>
+<p>GlusterFS 공유 볼륨을 Docker Swarm 서비스의 컨테이너에 마운트해보도록 하자.</p>
+<p>이렇게 하면 서비스를 이루는 모든 컨테이너가 공유 볼륨에 저장된 데이터를 읽고 쓸 수 있게 된다.</p>
+<p>Docker에서는 <code>--mount</code> 옵션을 사용하여 서비스를 생성할 때 볼륨을 마운트 할 수 있다.</p>
+<br>
+<h2 id="-기존-서비스-삭제">‣ 기존 서비스 삭제</h2>
+<ul>
+<li>새로운 서비스를 만들거나 서비스가 없는 상태라면 생략</li>
+</ul>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> stack</span><span style="color:var(--astro-code-token-string)"> rm</span><span style="color:var(--astro-code-token-string)"> my-web-app</span></span></code></pre>
+<br>
+<h2 id="-glusterfs-볼륨-마운트">‣ GlusterFS 볼륨 마운트</h2>
+<p>모든 노드에서 GlusterFS 공유 볼륨(<code>/gfsvolume/gv0</code>)을 마운트해야 한다.</p>
+<p>마운트 포인트가 설정되어 있지 않다면, 먼저 마운트 포인트를 생성해주도록 하자.</p>
+<p>예를 들어, 마운트 포인트를 <code>/mnt/gluster-volume</code>으로 한다면 아래 명령어를 실행해주면 된다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> mkdir</span><span style="color:var(--astro-code-token-string)"> /mnt/gluster-volume</span></span></code></pre>
+<p>각 노드에서 실행한다. 즉 공유볼륨을 마운트할 마운트 포인트를 각 노드에 만들어 주는 것이다.</p>
+<br>
+<p>이제 볼륨을 마운트 한다.</p>
+<p>설정한 볼륨 이름(<code>myvolume</code>)과 클러스터의 노드 IP가 필요하다.</p>
+<p>아래 명령어를 모든 노드에서 실행한다. 각 노드에서 GlusterFS 볼륨을 마운트 한 후에는, 해당 노드에서 실행되는 Docker 컨테이너가 로컬 파일 시스템을 통해 마운트된 볼륨에 접근 가능해진다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># swarm-manager 에서 진행</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> mount</span><span style="color:var(--astro-code-token-string)"> -t</span><span style="color:var(--astro-code-token-string)"> glusterfs</span><span style="color:var(--astro-code-token-string)"> swarm-manager:/myvolume</span><span style="color:var(--astro-code-token-string)"> /mnt/gluster-volume</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># swarm-worer1 에서 진행</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> mount</span><span style="color:var(--astro-code-token-string)"> -t</span><span style="color:var(--astro-code-token-string)"> glusterfs</span><span style="color:var(--astro-code-token-string)"> swarm-worker1:/myvolume</span><span style="color:var(--astro-code-token-string)"> /mnt/gluster-volume</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># swarm-worer2 에서 진행</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> mount</span><span style="color:var(--astro-code-token-string)"> -t</span><span style="color:var(--astro-code-token-string)"> glusterfs</span><span style="color:var(--astro-code-token-string)"> swarm-worker2:/myvolume</span><span style="color:var(--astro-code-token-string)"> /mnt/gluster-volume</span></span></code></pre>
+<br>
+<p>마운트가 성공적으로 되었는지 확인해보자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> 'glusterfs'</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># swarm-manager</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">swarm-manager:/myvolume</span><span style="color:var(--astro-code-token-string)"> on</span><span style="color:var(--astro-code-token-string)"> /mnt/gluster-volume</span><span style="color:var(--astro-code-token-string)"> type</span><span style="color:var(--astro-code-token-string)"> fuse.glusterfs</span><span style="color:var(--astro-code-foreground)"> (rw,relatime,user_id=0,group_id=0,default_permissions,allow_other,max_read=131072)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># swarm-worker1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">swarm-worker1:/myvolume</span><span style="color:var(--astro-code-token-string)"> on</span><span style="color:var(--astro-code-token-string)"> /mnt/gluster-volume</span><span style="color:var(--astro-code-token-string)"> type</span><span style="color:var(--astro-code-token-string)"> fuse.glusterfs</span><span style="color:var(--astro-code-foreground)"> (rw,relatime,user_id=0,group_id=0,default_permissions,allow_other,max_read=131072)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># swarm-worker2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">swarm-worker2:/myvolume</span><span style="color:var(--astro-code-token-string)"> on</span><span style="color:var(--astro-code-token-string)"> /mnt/gluster-volume</span><span style="color:var(--astro-code-token-string)"> type</span><span style="color:var(--astro-code-token-string)"> fuse.glusterfs</span><span style="color:var(--astro-code-foreground)"> (rw,relatime,user_id=0,group_id=0,default_permissions,allow_other,max_read=131072)</span></span></code></pre>
+<br>
+<h2 id="-swarm-서비스와-연결">‣ Swarm 서비스와 연결</h2>
+<p>이제 Docker Swarm 서비스를 생성하면서 GlusterFS 볼륨을 마운트할 수 있다.</p>
+<p><strong>Docker Swarm은 기본적으로 GlusterFS와 같은 외부 파일 시스템을 직접 마운트하지 않으므로, 볼륨 마운트는 컨테이너 시작 시 호스트 경로를 기반으로 수행된다.</strong></p>
+<p>아래 명령어를 통해 각 컨테이너의 <code>/usr/share/nginx/html</code> 디렉토리에 GlusterFS 공유 볼륨(<code>/mnt/gluster-volume</code>)을 마운트 한다. 이는 nginx가 호스팅할 정적 파일들이 GlusterFS를 통해 관리되고 공유 될 수 있도록 한 것이다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> service</span><span style="color:var(--astro-code-token-string)"> create</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">  --name</span><span style="color:var(--astro-code-token-string)"> nginx-service</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">  --replicas</span><span style="color:var(--astro-code-token-constant)"> 3</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">  --mount</span><span style="color:var(--astro-code-token-string)"> type=bind,src=/mnt/gluster-volume,dst=/usr/share/nginx/html</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">  --publish</span><span style="color:var(--astro-code-token-string)"> published=80,target=</span><span style="color:var(--astro-code-token-constant)">80</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">  nginx:latest</span></span></code></pre>
+<br>
+<h2 id="-데이터-쓰기-및-동기화-테스트">‣ 데이터 쓰기 및 동기화 테스트</h2>
+<p>이제 마지막으로 클라이언트에서 데이터가 올바르게 동기화되는지 테스트 하면 된다.</p>
+<p>먼저, 하나의 노드에서 <code>/mnt/gluster-volume</code>에 데이터를 써보고, 다른 노드에서도 이 데이터가 보이는지 확인하여</p>
+<p>동기화가 정상적인지 검증해볼 수 있다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 매니저 노드에서 GlusterFS 볼륨에 테스트 파일을 생성</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> "Test GFS"</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> tee</span><span style="color:var(--astro-code-token-string)"> /mnt/gluster-volume/test-gfs.txt</span></span></code></pre>
+<br> 
+<p>다른 노드(예: <code>swarm-worker1</code>, <code>swarm-worker2</code>)에서 <code>/mnt/gluster-volume/test-gfs.txt</code> 파일이 보이는지 확인하자.<br>
+<img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/5c1f35e1-1105-4f88-8fae-0f351ce9ccf4" alt="image"><br>
+정상적으로 동기화가 되고 있다.</p>
+<br>
+<h1 id="︎-clean-up">▶︎ Clean up</h1>
+<p><strong>1. volume 삭제</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> gluster</span><span style="color:var(--astro-code-token-string)"> volume</span><span style="color:var(--astro-code-token-string)"> stop</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">volume-nam</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)"> force</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> gluster</span><span style="color:var(--astro-code-token-string)"> volume</span><span style="color:var(--astro-code-token-string)"> delete</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">volume-nam</span><span style="color:var(--astro-code-foreground)">e</span><span style="color:var(--astro-code-token-keyword)">&gt;</span></span></code></pre>
+<br>
+<p><strong>2. 잔여 메타데이터 삭제</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> rm</span><span style="color:var(--astro-code-token-string)"> -rf</span><span style="color:var(--astro-code-token-string)"> /var/lib/glusterd/vols/*</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 모든 워커노드에서 위에서 생성한 디렉토리 볼륨 삭제</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> rm</span><span style="color:var(--astro-code-token-string)"> -rf</span><span style="color:var(--astro-code-token-string)"> /myContainers/web</span></span></code></pre>
+<br>
+<p><strong>3. 볼륨 정보 확인</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> gluster</span><span style="color:var(--astro-code-token-string)"> volume</span><span style="color:var(--astro-code-token-string)"> info</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-06-21T00:00:00.000Z">2024. 06. 21.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/도커스웜/2024-06-21-swarm-nfs-traefik-app/">[Docker Swarm] 실전 연습: 블로그 앱 배포하기 - Feat. Traefik, NFS</a></h3><p>개요 도커 스웜(Docker Swarm)을 사용하여 포토 형식의 커뮤니티 서비스 배포 이번 게시글을 통해 기존에 도커 컴포즈로 배포했을 때와 어떤 차이점이 있는지, 컨테이너간 파일 시스템(FS)을 공유를 어떻게 할건지에 대해 기록해보...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-스웜/">도커 스웜</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker-Swarm/">#Docker Swarm</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-06-20T00:00:00.000Z">2024. 06. 20.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/도커스웜/2024-06-20-swarm-traefik/">[Docker Swarm] 스웜(Swarm) 클러스터 Traefik 도입기</a></h3><p>Traefik</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-스웜/">도커 스웜</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker-Swarm/">#Docker Swarm</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-04-06T00:00:00.000Z">2024. 04. 06.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/도커스웜/2024-04-06-docker-stack/">[Docker Swarm] Docker Stack (도커 스택)</a></h3><p>docker stack</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-스웜/">도커 스웜</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker-Swarm/">#Docker Swarm</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-04-03T00:00:00.000Z">2024. 04. 03.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/도커스웜/2024-04-03-swarm-deploy/">[Docker Swarm] 도커스웜으로 배포해보기</a></h3><p>스웜으로 애플리케이션 배포</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-스웜/">도커 스웜</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Docker-Swarm/">#Docker Swarm</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Docker Swarm] 분산 파일 시스템 GlusterFS 도입하기","description":"GlusterFS 도입","datePublished":"2024-04-10T00:00:00.000Z","dateModified":"2024-04-10T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4%EC%8A%A4%EC%9B%9C/2024-04-13-glusterfs/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

@@ -1,0 +1,543 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[k8s] Ubuntu 22.04 쿠버네티스 클러스터 구축하기 | Hyo Labs</title><meta name="description" content="개요 쿠버네티스를 주제로한 온라인 강의들의 대부분은 쿠버네티스를 설치할 때 Vagrant 를 사용하여 설치한다. 수업 환경이 수강생들마다 다르기 때문에 이를 통일해야 원활한 강의 진행이 되기 때문에 이해가 안되는 것은 아니다. 하지만 초심자라면 자동화 스크립트를 작성하여 한 번에 설치하..."><link rel="canonical" href="https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-01-10-install-k8s-on-ubuntu/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[k8s] Ubuntu 22.04 쿠버네티스 클러스터 구축하기 | Hyo Labs"><meta property="og:description" content="개요 쿠버네티스를 주제로한 온라인 강의들의 대부분은 쿠버네티스를 설치할 때 Vagrant 를 사용하여 설치한다. 수업 환경이 수강생들마다 다르기 때문에 이를 통일해야 원활한 강의 진행이 되기 때문에 이해가 안되는 것은 아니다. 하지만 초심자라면 자동화 스크립트를 작성하여 한 번에 설치하..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-01-10-install-k8s-on-ubuntu/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[k8s] Ubuntu 22.04 쿠버네티스 클러스터 구축하기</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-01-10T00:00:00.000Z">2023. 01. 10.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/쿠버네티스/">쿠버네티스</a></div><div><strong>읽는 시간</strong><span>6분</span></div><div><strong>태그</strong><span><a href="/tags/쿠버네티스-설치/">#쿠버네티스 설치</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">12개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#1-swap-비활성화" data-depth="2">1. Swap 비활성화</a><a href="#swap-해제-꼭-해야해-" data-depth="3">swap 해제, 꼭 해야해? 🤔</a><a href="#2-ipv4-forwarding-기능-활성화" data-depth="2">2. IPv4 Forwarding 기능 활성화</a><a href="#3-커널-파라미터-설정" data-depth="2">3. 커널 파라미터 설정</a><a href="#4-cri-container-runtime-interface-설치" data-depth="2">4. CRI (Container Runtime Interface) 설치</a><a href="#5-쿠버네티스-구성-요소-설치-kubeadm-kubelet-kubectl" data-depth="2">5. 쿠버네티스 구성 요소 설치 (kubeadm, kubelet, kubectl)</a><a href="#6-컨트롤-플레인-초기화" data-depth="2">6. 컨트롤 플레인 초기화</a><a href="#7-kubectl-사용을-위한-환경-설정" data-depth="2">7. kubectl 사용을 위한 환경 설정</a><a href="#8-컨테이너-네트워크-인터페이스cni-설치" data-depth="2">8. 컨테이너 네트워크 인터페이스(CNI) 설치</a><a href="#9-마스터-노드-격리-해제-선택-사항" data-depth="2">9. 마스터 노드 격리 해제 (선택 사항)</a><a href="#10-클러스터에-워커-노드-등록" data-depth="2">10. 클러스터에 워커 노드 등록</a><a href="#11-클러스터-노드-상태-확인" data-depth="2">11. 클러스터 노드 상태 확인</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<p>쿠버네티스를 주제로한 온라인 강의들의 대부분은 쿠버네티스를 설치할 때 <code>Vagrant</code>를 사용하여 설치한다.</p>
+<p>수업 환경이 수강생들마다 다르기 때문에 이를 통일해야 원활한 강의 진행이 되기 때문에 이해가 안되는 것은 아니다.</p>
+<br>
+<p>하지만 초심자라면 자동화 스크립트를 작성하여 한 번에 설치하는 것보다,</p>
+<p>하나하나 수동으로 직접 설치해 보는 것이 좋지 않을까라는 생각이 든다.</p>
+<br>
+<h1 id="구축-환경">구축 환경</h1>
+<table>
+<thead>
+<tr>
+<th>호스트 이름</th>
+<th>IP 주소</th>
+<th>OS</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>kube-cp</code></td>
+<td>192.168.219.151</td>
+<td>Ubuntu 22.04</td>
+<td>Control Plane</td>
+</tr>
+<tr>
+<td><code>kube-wk01</code></td>
+<td>192.168.219.152</td>
+<td>Ubuntu 22.04</td>
+<td>Worker Node</td>
+</tr>
+<tr>
+<td><code>kube-wk02</code></td>
+<td>192.168.219.153</td>
+<td>Ubuntu 22.04</td>
+<td>Worker Node</td>
+</tr>
+</tbody>
+</table>
+<div style="border: 2px solid black; padding: 10px; border-radius: 5px;">
+<b>최소 사양</b>
+<ul>
+<li>1. 메모리: 2GB 이상</li>
+<li>2. CPU 2GHZ 이상</li>
+</ul>
+</div>
+<br>
+<h1 id="구성도">구성도</h1>
+<p>구성도의 경우 3대의 Ubuntu 22.04 서버를 기반으로 Master 1대, Node 2대로 구성<br>
+<img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/981511c0-e0eb-4aed-a67c-a79833082dbb" alt="image"></p>
+<br>
+<h1 id="공통-설정-master--node">공통 설정 (master &amp; node)</h1>
+<p>이제부터 쿠버네티스 클러스터를 본격적으로 설치해보겠습니다.</p>
+<br>
+<h2 id="1-swap-비활성화">1. Swap 비활성화</h2>
+<p><code>Pod</code>가 스왑 영역으로 빠지게 되면 성능저하가 발생하기 때문에 쿠버네티스에서는 SWAP을 사용하지 않습니다.</p>
+<br>
+<p>아래 명령을 실행하여 스왑 메모리를 비활성화 해줍시다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 스왑 비활성화</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> swapoff</span><span style="color:var(--astro-code-token-string)"> -a</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> sed</span><span style="color:var(--astro-code-token-string)"> -i</span><span style="color:var(--astro-code-token-string-expression)"> '/\/swap.img\|\/swap/s/^/#/'</span><span style="color:var(--astro-code-token-string)"> /etc/fstab</span></span></code></pre>
+<br>
+<h3 id="swap-해제-꼭-해야해-">swap 해제, 꼭 해야해? 🤔</h3>
+<ul>
+<li><a href="https://serverfault.com/questions/881517/why-disable-swap-on-kubernetes">https://serverfault.com/questions/881517/why-disable-swap-on-kubernetes</a></li>
+</ul>
+<p>쿠버네티스를 설치하는 글들을 보다보면 <code>swap memory 비활성화</code> 이 대목은 꼭 들어가있죠?</p>
+<p><code>swap memory</code>는 <strong>물리 메모리(RAM)의 용량이 부족할 때, 하드 디스크의 일부 공간을 메모리처럼 사용하는 것</strong> 의 기능을 합니다.</p>
+<br>
+<p>swap을 굳이 꺼놓지 않아도 될 것 같은데, 왜 쿠버네티스 클러스터를 구축할 때에는 왜 끄도록 하는걸까요?</p>
+<br>
+<p>쿠버네티스의 컴포넌트인 <code>kubelet</code>은 이러한 상황을 처리하도록 구현되지 않았기 때문입니다.</p>
+<br>
+<p>쿠버네티스는 Pod를 생성할 때, 필요한 만큼의 리소스를 할당 받아서 사용하는 구조인데</p>
+<p>이때 메모리 swap을 전혀 고려하지 않고 설계되었기 때문에 <strong>클러스터 노드들은 모두 swap 메모리를 비활성화 해줘야 합니다.</strong></p>
+<br>
+<p>스왑 기능은 본래 가용된 메모리보다 더 큰 메모리 할당을 가능하도록 하기 위함이고,</p>
+<p>쿠버네티스는 주어진 노드의 자원을 100%에 가깝게 사용하는 것이 목적입니다.</p>
+<br>
+<p>그렇기에 스왑 메모리를 사용하게 되면 노드 자원이 일관되지 않기 때문에, 쿠버네티스에서 <code>swap off</code>를 권장하고 있는 것이라 볼 수 있죠.</p>
+<br>
+<p>애초에 <code>swap off</code>를 하지 않으면 <code>kubelet</code>이 정상 실행되지 않기 때문에 쿠버네티스를 사용할 수 없습니다.</p>
+<br>
+<p><code>kubelet</code>의 기본 동작에서 노드에서 스왑 메모리가 감지되면 시작에 실패하기 때문입니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 스왑 메모리를 활성화 했을 때 kubelet 로그</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">journalctl</span><span style="color:var(--astro-code-token-string)"> -u</span><span style="color:var(--astro-code-token-string)"> kubelet.service</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> 'swap'</span></span></code></pre>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">May</span><span style="color:var(--astro-code-token-constant)"> 07</span><span style="color:var(--astro-code-token-string)"> 04:45:30</span><span style="color:var(--astro-code-token-string)"> k8s-master</span><span style="color:var(--astro-code-token-string)"> kubelet[1371]:</span><span style="color:var(--astro-code-token-string)"> E0507</span><span style="color:var(--astro-code-token-string)"> 04:45:30.439443</span><span style="color:var(--astro-code-token-constant)">    1371</span><span style="color:var(--astro-code-token-string)"> run.go:74]</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string-expression)">"command failed"</span><span style="color:var(--astro-code-token-string)"> err=</span><span style="color:var(--astro-code-token-string-expression)">"failed to run Kubelet: running with swap on is not supported, \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string-expression)">please disable swap! or set --fail-swap-on flag to false. /proc/swaps contained: [Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority /swap.img\t\t4194300\t\t0\t\t-2]"</span></span></code></pre>
+<br>
+<p>그러나 쿠버네티스 <code>v1.22</code> 이상 버전부터 리눅스용 스왑 기능을 알파 단계로 도입하였습니다.</p>
+<p>리눅스 사용자는 스왑 메모리 지원을 노드 단위로 활성화 할 수 있으나,</p>
+<p><code>cgroup v2</code>에 대한 부적절한 지원, 불충분한 메트릭 요약 및 API 통계, 부적절한 테스트 등을 포함한 많은 문제 등이 발생하였죠.<br>
+<a href="https://kubernetes.io/blog/2021/08/09/run-nodes-with-swap-alpha/">https://kubernetes.io/blog/2021/08/09/run-nodes-with-swap-alpha/</a></p>
+<br>
+<p><code>v1.28</code> 이상 버전부터 swap을 사용하기 위한 베타 버전을 지원하고 있고</p>
+<p>알파 단계와 비교했을 때 스왑이 활성화된 실행에 대해 <code>kubelet</code>은 알려진 단점들을 많이 보완했다고 합니다.</p>
+<p>적용 방법은 아래 문서를 참고해보도록 합시다.<br>
+<a href="https://kubernetes.io/blog/2023/08/24/swap-linux-beta/">https://kubernetes.io/blog/2023/08/24/swap-linux-beta/</a></p>
+<br>
+<h2 id="2-ipv4-forwarding-기능-활성화">2. IPv4 Forwarding 기능 활성화</h2>
+<p>리눅스는 본래 보안상 이슈로 다른 인터페이스로 패킷을 포워딩하지 않습니다.</p>
+<p>네트워크간 패킷 통신이 가능하도록 forward를 설정해주겠습니다.</p>
+<br>
+<p>먼저 포워딩이 되어있는지 확인해보겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-string)"> /proc/sys/net/ipv4/ip_forward</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">0</span></span></code></pre>
+<p>현재 포워딩이 되어있지 않네요.</p>
+<br>
+<p>아래 명령을 실행해 주석 처리된 부분을 해제하여 포워딩을 활성화하겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sed</span><span style="color:var(--astro-code-token-string)"> -i</span><span style="color:var(--astro-code-token-string-expression)"> 's/^#net.ipv4.ip_forward=1/net.ipv4.ip_forward=1/'</span><span style="color:var(--astro-code-token-string)"> /etc/sysctl.conf</span></span></code></pre>
+<br>
+<p>관련 설정 적용 후 다시 확인해보세요.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shlel"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> sysctl</span><span style="color:var(--astro-code-token-string)"> --quiet</span><span style="color:var(--astro-code-token-string)"> --system</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> cat</span><span style="color:var(--astro-code-token-string)"> /proc/sys/net/ipv4/ip_forward</span></span></code></pre>
+<br>
+<h2 id="3-커널-파라미터-설정">3. 커널 파라미터 설정</h2>
+<ul>
+<li>bridge 네트워크를 통해 송수신되는 패킷(컨테이너 패킷)이 iptables 설정에 따라 제어되도록 설정 해야함.</li>
+<li><a href="https://kubernetes.io/ko/docs/setup/production-environment/container-runtimes/#ipv4%EB%A5%BC-%ED%8F%AC%EC%9B%8C%EB%94%A9%ED%95%98%EC%97%AC-iptables%EA%B0%80-%EB%B8%8C%EB%A6%AC%EC%A7%80%EB%90%9C-%ED%8A%B8%EB%9E%98%ED%94%BD%EC%9D%84-%EB%B3%B4%EA%B2%8C-%ED%95%98%EA%B8%B0">관련 링크</a></li>
+</ul>
+<br>
+<p>컨테이너 환경에서는 브리지 네트워크를 통해 패킷이 원활하게 포워딩되고,</p>
+<p><code>iptables</code>가 이 트래픽을 올바르게 처리할 수 있도록 컨테이너 관련 커널 설정을 추가해줘야 합니다.</p>
+<br>
+<p>먼저 커널 모듈을 로드해주겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 부팅 시에 overlay와 br_netfilter 라는 두 가지 모듈을 로드하도록 설정한다.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-keyword)"> &lt;&lt;</span><span style="color:var(--astro-code-foreground)"> EOF</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> tee</span><span style="color:var(--astro-code-token-string)"> /etc/modules-load.d/containerd.conf</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">overlay</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">br_netfilter</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">EOF</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># overlay 커널 모듈을 즉시 로드. 컨테이너 오버레이 파일 시스템에 사용됨.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> modprobe</span><span style="color:var(--astro-code-token-string)"> overlay</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># br_netfilter 커널 모듈을 즉시 로드. Linux 브리지 네트워크와 관련된 네트워크 필터링에 사용됨.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> modprobe</span><span style="color:var(--astro-code-token-string)"> br_netfilter</span></span></code></pre>
+<br>
+<p>이후에는 시스템 설정(<code>sysctl</code>)을 업데이트해주겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 여기서는 몇 가지 중요한 파라미터를 설정. 예를 들어, </span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># net.bridge.bridge-nf-call-iptables는 iptables가 브리지 트래픽을 처리할 수 있도록 하는 설정임.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">cat</span><span style="color:var(--astro-code-token-keyword)"> &lt;&lt;</span><span style="color:var(--astro-code-foreground)">EOF</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> tee</span><span style="color:var(--astro-code-token-string)"> /etc/sysctl.d/kubernetes.conf</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">net.bridge.bridge-nf-call-iptables  = 1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">net.bridge.bridge-nf-call-ip6tables = 1</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">EOF</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 설정했던 값을 적용.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> sysctl</span><span style="color:var(--astro-code-token-string)"> --system</span></span></code></pre>
+<br>
+<p><strong>정상적으로 설정되었는지 확인</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> lsmod</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string-expression)"> "^br_netfilter"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># Module               Size  Used by</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">br_netfilter</span><span style="color:var(--astro-code-token-constant)">           28672</span><span style="color:var(--astro-code-token-constant)">  0</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> lsmod</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> grep</span><span style="color:var(--astro-code-token-string)"> overlay</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># Module              Size  Used by</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">overlay</span><span style="color:var(--astro-code-token-constant)">               151552</span><span style="color:var(--astro-code-token-constant)">  54</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 다음의 세가지가 모두 1 로 되어 있는 지 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> sysctl</span><span style="color:var(--astro-code-token-string)"> net.bridge.bridge-nf-call-iptables</span><span style="color:var(--astro-code-token-string)"> net.bridge.bridge-nf-call-ip6tables</span><span style="color:var(--astro-code-token-string)"> net.ipv4.ip_forward</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">net.bridge.bridge-nf-call-iptables</span><span style="color:var(--astro-code-token-string)"> =</span><span style="color:var(--astro-code-token-constant)"> 1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">net.bridge.bridge-nf-call-ip6tables</span><span style="color:var(--astro-code-token-string)"> =</span><span style="color:var(--astro-code-token-constant)"> 1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">net.ipv4.ip_forward</span><span style="color:var(--astro-code-token-string)"> =</span><span style="color:var(--astro-code-token-constant)"> 1</span></span></code></pre>
+<br>
+<table>
+<thead>
+<tr>
+<th>모듈  / 시스템 설정</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>overlay</code></td>
+<td>- 오버레이 파일시스템을 지원하는 모듈<br>- 컨테이너 런타임(예: Docker, containerd)에서 사용하는 스토리지 드라이버로, 컨테이너의 계층화된 파일시스템을 생성하는 데 필요</td>
+</tr>
+<tr>
+<td><code>br_netfilter</code></td>
+<td>- 리눅스 브리지 네트워크 스택에서 iptables를 사용한 네트워크 필터링을 지원<br>- Kubernetes의 네트워킹 플러그인(예: Calico, Flannel)이 정상적으로 작동하기 위해 필요</td>
+</tr>
+<tr>
+<td><code>net.bridge.bridge-nf-call-iptables</code> /    <code>net.bridge.bridge-nf-call-ip6tables</code></td>
+<td>- 이 두 설정은 브리지를 통과하는 패킷이 iptables 규칙을 통과하도록 함<br>- 쿠버네티스의 서비스 네트워크와 파드 간 통신을 위해 필요함<br>대부분의 쿠버네티스 CNI 플러그인이 iptables를 사용하므로 이 설정이 필요함.</td>
+</tr>
+</tbody>
+</table>
+<br>
+<h2 id="4-cri-container-runtime-interface-설치">4. CRI (Container Runtime Interface) 설치</h2>
+<p>쿠버네티스는 3가지의 <strong>도커 컨테이너 인터페이스(CRI)</strong> 를 지원합니다.</p>
+<ul>
+<li>Docker / Docker-Shim (kubernetes 1.27 버전 이상부터 지원)</li>
+<li>CRI-O</li>
+<li>Containerd</li>
+</ul>
+<p>과거에는 도커 CRI가 많이 사용되었지만, 최신 쿠버네티스는 <code>containerd</code>를 직접 사용하는 것을 권장합니다.</p>
+<p>더 가볍고 효율적이기 때문이죠!</p>
+<br>
+<br>
+<p>이전 버전의 도커가 설치되어 있다면 제거하겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> remove</span><span style="color:var(--astro-code-token-string)"> docker</span><span style="color:var(--astro-code-token-string)"> docker-engine</span><span style="color:var(--astro-code-token-string)"> docker.io</span><span style="color:var(--astro-code-token-string)"> containerd</span><span style="color:var(--astro-code-token-string)"> runc</span></span></code></pre>
+<br>
+<p>의존성 패키지를 설치해줄게요.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">apt</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> curl</span><span style="color:var(--astro-code-token-string)"> gnupg2</span><span style="color:var(--astro-code-token-string)"> software-properties-common</span><span style="color:var(--astro-code-token-string)"> apt-transport-https</span><span style="color:var(--astro-code-token-string)"> ca-certificates</span></span></code></pre>
+<br>
+<p>도커 GPG 키 추가 및 도커 레포지토리를 활성화 하겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">curl</span><span style="color:var(--astro-code-token-string)"> -fsSL</span><span style="color:var(--astro-code-token-string)"> https://download.docker.com/linux/ubuntu/gpg</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> gpg</span><span style="color:var(--astro-code-token-string)"> --dearmour</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /etc/apt/trusted.gpg.d/docker.gpg</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">add-apt-repository</span><span style="color:var(--astro-code-token-string-expression)"> "deb [arch=amd64] https://download.docker.com/linux/ubuntu $(</span><span style="color:var(--astro-code-token-function)">lsb_release</span><span style="color:var(--astro-code-token-string)"> -cs</span><span style="color:var(--astro-code-token-string-expression)">) stable"</span></span></code></pre>
+<br>
+<p>이제 <code>containerd</code>를 설치하겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">apt</span><span style="color:var(--astro-code-token-string)"> update</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">apt</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> containerd.io</span></span></code></pre>
+<br>
+<p>설치가 완료되면 <code>containerd</code>가 systemd를 cgroup으로 사용하여 시작할 수 있도록 설정해줘야 합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># containerd 설정 디렉토리 생성</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> mkdir</span><span style="color:var(--astro-code-token-string)"> -p</span><span style="color:var(--astro-code-token-string)"> /etc/containerd</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># containerd 기본 설정 파일 생성</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> containerd</span><span style="color:var(--astro-code-token-string)"> config</span><span style="color:var(--astro-code-token-string)"> default</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> tee</span><span style="color:var(--astro-code-token-string)"> /etc/containerd/config.toml</span><span style="color:var(--astro-code-token-keyword)"> &gt;&amp;</span><span style="color:var(--astro-code-token-string)">/dev/null</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># cgroup 드라이버를 systemd로 변경 (kubelet과 일치시키기 위함)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> sed</span><span style="color:var(--astro-code-token-string)"> -i</span><span style="color:var(--astro-code-token-string-expression)"> 's/SystemdCgroup = false/SystemdCgroup = true/'</span><span style="color:var(--astro-code-token-string)"> /etc/containerd/config.toml</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 변경된 설정 적용을 위해 containerd 재시작</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> systemctl</span><span style="color:var(--astro-code-token-string)"> restart</span><span style="color:var(--astro-code-token-string)"> containerd</span></span></code></pre>
+<br>
+<p><strong>🤔 SystemdCgroup = true 설정은 왜 필요한가요?</strong></p>
+<p>리눅스에서 프로세스의 자원(CPU, 메모리 등)을 그룹화하고 제어하는 메커니즘을 cgroup(Control Group)이라고 합니다.</p>
+<br>
+<p>kubelet과 containerd는 모두 이 <code>cgroup</code>을 사용하여 컨테이너의 자원을 관리하는데,</p>
+<p>두 프로그램이 동일한 cgroup 드라이버를 사용해야만 자원 관리에 충돌이 발생하지 않습니다.</p>
+<p>쿠버네티스는 systemd cgroup 드라이버 사용을 강력히 권장하므로, containerd의 설정도 이에 맞춰주는 것입니다.</p>
+<br>
+<p>마지막으로 <code>containerd</code> 서비스를 활성화!</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">systemctl</span><span style="color:var(--astro-code-token-string)"> enable</span><span style="color:var(--astro-code-token-string)"> --now</span><span style="color:var(--astro-code-token-string)"> containerd</span></span></code></pre>
+<br>
+<h2 id="5-쿠버네티스-구성-요소-설치-kubeadm-kubelet-kubectl">5. 쿠버네티스 구성 요소 설치 (<code>kubeadm</code>, <code>kubelet</code>, <code>kubectl</code>)</h2>
+<ul>
+<li><a href="https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/#installing-kubeadm-kubelet-and-kubectl">https://kubernetes.io/docs/setup/production-environment/tools/kubeadm/install-kubeadm/#installing-kubeadm-kubelet-and-kubectl</a></li>
+</ul>
+<br>
+<p>이제 쿠버네티스 클러스터를 만들고 관리하는 데 필요한 핵심 도구들을 설치해봅시다!</p>
+<br>
+<ul>
+<li><code>kubeadm</code>: 클러스터를 쉽고 빠르게 생성하고 관리(업그레이드, 노드 추가 등)하는 부트스트랩 도구입니다.</li>
+<li><code>kubelet</code>: 모든 노드에서 실행되는 에이전트입니다. 컨테이너의 생성, 실행, 상태 모니터링 등 실질적인 작업을 담당합니다.</li>
+<li><code>kubectl</code>: 사용자가 클러스터와 상호작용(명령 내리기)할 때 사용하는 커맨드 라인 인터페이스(CLI)입니다.</li>
+</ul>
+<br>
+<p><strong>구글 클라우드 공개 서명 키 추가</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">curl</span><span style="color:var(--astro-code-token-string)"> -fsSL</span><span style="color:var(--astro-code-token-string)"> https://pkgs.k8s.io/core:/stable:/v1.30/deb/Release.key</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> gpg</span><span style="color:var(--astro-code-token-string)"> --dearmor</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /etc/apt/keyrings/kubernetes-apt-keyring.gpg</span></span></code></pre>
+<p>참고: <code>v1.30</code> 부분은 설치하려는 쿠버네티스 버전에 맞게 변경할 수 있습니다.</p>
+<br>
+<p><strong>쿠버네티스 <code>apt</code> 저장소 추가</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> 'deb [signed-by=/etc/apt/keyrings/kubernetes-apt-keyring.gpg] https://pkgs.k8s.io/core:/stable:/v1.30/deb/ /'</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> tee</span><span style="color:var(--astro-code-token-string)"> /etc/apt/sources.list.d/kubernetes.list</span></span></code></pre>
+<br>
+<p><strong><code>kubeadm</code>, <code>kubectl</code>, <code>kubelet</code> 설치</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> update</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> kubelet</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-string)"> kubectl</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 특정 버전의 패키지가 자동으로 업데이트되는 것을 방지</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-mark</span><span style="color:var(--astro-code-token-string)"> hold</span><span style="color:var(--astro-code-token-string)"> kubelet</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-string)"> kubectl</span></span></code></pre>
+<br>
+<div style="border: 2px solid black; padding: 10px; border-radius: 5px;">
+<b>📌 버전을 고정(apt-mark hold)하는 이유?</b>
+<p><code>kubeadm</code>은 <code>kubelet</code> 또는 <code>kubectl</code>을 설치 및 관리하지 않으므로</p>
+<p><code>kubeadm</code>이 설치하려는 쿠버네티스의 Control Plane의 버전과 일치하는지 확인해야 한다.</p>
+<p>버전이 맞지 않는 경우 예상치 못한 오류로 이어질 수 있는 버전 차이(skew)가 발생할 위험이 크다.</p>
+</div>
+<br>
+<p><strong>마지막으로! 설치 확인하기 ~</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> version</span><span style="color:var(--astro-code-token-string)"> --client</span><span style="color:var(--astro-code-token-punctuation)"> &amp;&amp;</span><span style="color:var(--astro-code-token-function)"> kubeadm</span><span style="color:var(--astro-code-token-string)"> version</span></span></code></pre>
+<br>
+<br>
+<h1 id="마스터-노드-설정">마스터 노드 설정</h1>
+<ul>
+<li><b style="color:red;">마스터 노드에서만 아래 작업 진행</b></li>
+</ul>
+<br>
+<h2 id="6-컨트롤-플레인-초기화">6. 컨트롤 플레인 초기화</h2>
+<p><code>kubeadm</code>을 사용하여 컨트롤 플레인(마스터)를 초기화합시다.</p>
+<p>이 명령은 클러스터의 핵심 컴포넌트(API 서버, etcd, 스케줄러 등)를 컨테이너 형태로 실행시킵니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># --pod-network-cidr 값은 이후에 설치할 CNI 플러그인의 요구사항에 맞춰야 합니다.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 여기서는 Calico의 기본값인 192.168.0.0/16 을 사용합니다.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-string)"> init</span><span style="color:var(--astro-code-token-string)"> --pod-network-cidr=192.168.0.0/16</span><span style="color:var(--astro-code-token-string)"> --apiserver-advertise-address=</span><span style="color:var(--astro-code-token-keyword)">&lt;</span><span style="color:var(--astro-code-token-string)">마스터</span><span style="color:var(--astro-code-token-string)"> 노드</span><span style="color:var(--astro-code-token-string)"> I</span><span style="color:var(--astro-code-foreground)">P</span><span style="color:var(--astro-code-token-keyword)">&gt;</span></span></code></pre>
+<br>
+<ul>
+<li>CNI 플러그인을 Calico로 사용할 것이기에 Calico의 기본 CIDR인 <code>192.168.0.0/16</code>으로 설정하였습니다.</li>
+<li>네트워크 플러그인에 맞는 CIDR을 설정하지 아느면 <strong>클러스터 내 Pod 간 통신이 정상적이지 않을 수 있어요.</strong></li>
+</ul>
+<br>
+<table>
+<thead>
+<tr>
+<th>옵션</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--pod-network-cidr=192.168.0.0/16</code></td>
+<td>이 플래그는 Kubernetes에서 Pod 네트워크의 CIDR (Classless Inter-Domain Routing)를 설정합니다. 이것은 클러스터 내에서 파드 간 통신을 관리하는 IP 주소 범위를 정의합니다. 여기서는 <code>192.168.0.0/16</code>로 설정되었습니다.</td>
+</tr>
+<tr>
+<td><code>--apiserver-advertise-address &lt;마스터 노드 IP&gt;</code></td>
+<td>이 플래그는 API 서버가 사용할 IP 주소를 설정합니다. Kubernetes API 서버는 클러스터의 상태를 관리하고 클라이언트와 통신하는데 사용됩니다. 쿠버네티스 마스터 노드의 IP 주소를 입력해주시면 됩니다.</td>
+</tr>
+</tbody>
+</table>
+<br>
+<p>위 명령이 성공적으로 실행되면, 화면에 <strong>워커 노드를 클러스터에 조인시키는 데 필요한 <code>kubeadm join</code> 명령어가 출력됩니다!</strong></p>
+<p>이 결과 값은 절대로 잃어버리시면 안 됩니다! 안전한 곳에 복사해두세요.</p>
+<br>
+<p>하지만 토큰을 잃어버렸다 해도 걱정하실 필요는 없습니다!</p>
+<p>마스터 노드에서 아래 명령을 실행해 다시 생성할 수 있어요.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubeadm</span><span style="color:var(--astro-code-token-string)"> token</span><span style="color:var(--astro-code-token-string)"> create</span><span style="color:var(--astro-code-token-string)"> --print-join-command</span></span></code></pre>
+<br>
+<h2 id="7-kubectl-사용을-위한-환경-설정">7. <code>kubectl</code> 사용을 위한 환경 설정</h2>
+<p><code>kubeadm init</code>이 완료되면, 루트 사용자만 클러스터를 관리할 수 있는 상태가 됩니다.</p>
+<p>일반 사용자 계정에서도 <code>kubectl</code>을 사용하여 클러스터와 상호작용할 수 있도록 관리자 설정 파일을 복사하고 권한을 설정해야 합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 홈 디렉토리에 .kube 디렉토리 생성</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-string)"> -p</span><span style="color:var(--astro-code-foreground)"> $HOME</span><span style="color:var(--astro-code-token-string)">/.kube</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 관리자 설정 파일을 홈 디렉토리로 복사</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> cp</span><span style="color:var(--astro-code-token-string)"> -i</span><span style="color:var(--astro-code-token-string)"> /etc/kubernetes/admin.conf</span><span style="color:var(--astro-code-foreground)"> $HOME</span><span style="color:var(--astro-code-token-string)">/.kube/config</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 파일의 소유권을 현재 사용자로 변경</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> chown</span><span style="color:var(--astro-code-foreground)"> $(</span><span style="color:var(--astro-code-token-function)">id</span><span style="color:var(--astro-code-token-string)"> -u</span><span style="color:var(--astro-code-foreground)">)</span><span style="color:var(--astro-code-token-string)">:</span><span style="color:var(--astro-code-foreground)">$(</span><span style="color:var(--astro-code-token-function)">id</span><span style="color:var(--astro-code-token-string)"> -g</span><span style="color:var(--astro-code-foreground)">) $HOME</span><span style="color:var(--astro-code-token-string)">/.kube/config</span></span></code></pre>
+<p>이제 <code>kubectl get nodes</code> 명령어를 실행했을 때, k8s-master 노드가 <code>NotReady</code> 상태로 보이면 정상입니다. (아직 네트워크 설정이 안 되었기 때문입니다.)</p>
+<br>
+<h2 id="8-컨테이너-네트워크-인터페이스cni-설치">8. 컨테이너 네트워크 인터페이스(CNI) 설치</h2>
+<p><img src="https://github.com/user-attachments/assets/8defe6c6-27a3-4209-8f38-f503e59eebf0" alt="image"></p>
+<br>
+<p>현재 노드들은 서로 통신할 수 있지만, 각 노드 안에서 실행되는 파드(컨테이너 그룹)들은 서로 통신할 방법이 없습니다.</p>
+<br>
+<p>이 파드 간의 통신을 가능하게 해주는 것이 바로 CNI(Container Network Interface) 플러그인이죠.</p>
+<br>
+<p>다양한 CNI 플러그인 (Calico, Flannel 등)이 있지만,</p>
+<p>여기서는 성능과 강력한 네트워크 정책 기능으로 널리 사용되는 <code>Calico</code>를 설치하겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> apply</span><span style="color:var(--astro-code-token-string)"> -f</span><span style="color:var(--astro-code-token-string)"> https://raw.githubusercontent.com/projectcalico/calico/v3.28.0/manifests/calico.yaml</span></span></code></pre>
+<p>참고: Calico의 버전은 계속 업데이트되므로, <a href="https://docs.tigera.io/calico/latest/getting-started/kubernetes/quickstart">Calico 공식 문서</a>에서 최신 버전의 YAML 파일 주소를 확인하는 것이 좋습니다.</p>
+<br>
+<p>Calico 설치 후 잠시 기다렸다가 다시 <code>kubectl get nodes</code>를 실행하면,</p>
+<p>k8s-master 노드의 상태가 Ready로 바뀐 것을 확인할 수 있습니다!</p>
+<br>
+<h2 id="9-마스터-노드-격리-해제-선택-사항">9. 마스터 노드 격리 해제 (선택 사항)</h2>
+<p>기본적으로 컨트롤 플레인 노드에는 일반 애플리케이션 파드가 스케줄링되지 않도록 <code>Taint</code>라는 꼬리표가 붙어 있습니다.</p>
+<p>이는 중요한 컨트롤 플레인 역할에만 집중하기 위함이죠.</p>
+<br>
+<p>하지만 테스트 환경이나 자원이 부족한 소규모 클러스터에서는 마스터 노드에도 워커처럼 파드를 실행하고 싶을 수 있겠죠?</p>
+<p>이 때 아래 명령어로 <code>Taint</code> 제거가 가능합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> taint</span><span style="color:var(--astro-code-token-string)"> nodes</span><span style="color:var(--astro-code-token-string)"> --all</span><span style="color:var(--astro-code-token-string)"> node-role.kubernetes.io/control-plane-</span></span></code></pre>
+<br>
+<h1 id="워커-노드-설정">워커 노드 설정</h1>
+<p>이제 마지막 단계입니다!</p>
+<p>워커 노드에 각각 접속하여 클러스터에 참여시킵시다.</p>
+<h2 id="10-클러스터에-워커-노드-등록">10. 클러스터에 워커 노드 등록</h2>
+<p>컨트롤 플레인 초기화 단게에서 복사해 두었던 <code>kubeadm join</code> 명령어를 각 워커 노드의 터미널에 붙여넣고 실행하면 됩니다.<br>
+(반드시 <code>sudo</code> 를 붙여 루트 권한으로 실행하세요.)</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-string)"> join</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">마스터</span><span style="color:var(--astro-code-token-string)"> 노드</span><span style="color:var(--astro-code-token-string)"> I</span><span style="color:var(--astro-code-foreground)">P</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-token-string)">:6443</span><span style="color:var(--astro-code-token-string)"> --token</span><span style="color:var(--astro-code-token-keyword)"> &lt;</span><span style="color:var(--astro-code-token-string)">토큰</span><span style="color:var(--astro-code-foreground)">값</span><span style="color:var(--astro-code-token-keyword)">&gt;</span><span style="color:var(--astro-code-foreground)"> \</span></span>
+<span class="line"><span style="color:var(--astro-code-token-string)">    --discovery-token-ca-cert-hash</span><span style="color:var(--astro-code-token-string)"> sha256:</span><span style="color:var(--astro-code-token-keyword)">&lt;</span><span style="color:var(--astro-code-token-string)">해시</span><span style="color:var(--astro-code-foreground)">값</span><span style="color:var(--astro-code-token-keyword)">&gt;</span></span></code></pre>
+<p>“This node has joined the cluster” 라는 메시지가 보이면 성공입니다!</p>
+<br>
+<h1 id="노드-상태-확인">노드 상태 확인</h1>
+<h2 id="11-클러스터-노드-상태-확인">11. 클러스터 노드 상태 확인</h2>
+<p>다시 마스터 노드로 돌아와서 <code>kubectl</code> 명령어로 클러스터의 전체 노드 상태를 확인해봅시다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">kubectl</span><span style="color:var(--astro-code-token-string)"> get</span><span style="color:var(--astro-code-token-string)"> nodes</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> wide</span></span></code></pre>
+<p>모든 노드가 전부 <code>Ready</code> 상태로 보이면 성공!</p>
+<br>
+<p><a href="https://landscape.cncf.io/?view-mode=card&amp;classify=category&amp;sort-by=name&amp;sort-direction=asc#runtime--cloud-native-network">CNCF landscape</a>에서 확인해보면 CNI가 꽤 많이 존재하는 것을 볼 수 있다.</p>
+<br>
+<p>그 중에 이번 설치에서 사용할 CNI는 <code>Cilium</code>이다. CNCF에서 밀어주는 프로젝트이고 BGP 기반 LB를 사용해 볼 수 있다.<br>
+(<code>Calico</code> 또한 BGP 기반의 LB 사용이 가능하다.)</p>
+<br>
+<h1 id="번외-helm-설치">[번외] Helm 설치</h1>
+<ul>
+<li><a href="https://helm.sh/">https://helm.sh/</a></li>
+</ul>
+<p>Kubernetes에는 여러가지 Add-on들이 존재합니다.</p>
+<p>이를 쉽게 설치하고 사용하기 위한 툴인 <code>Helm</code>이라는 것이 존재하는데 이번 챕터에서는 <code>Helm</code>을 설치하는 방법에 대해 알아보겠습니다.</p>
+<br>
+<p>헬름 인증 키와 레포지토리를 활성화 해준 후에 설치를 진행하겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">curl</span><span style="color:var(--astro-code-token-string)"> https://baltocdn.com/helm/signing.asc</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> gpg</span><span style="color:var(--astro-code-token-string)"> --dearmor</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> tee</span><span style="color:var(--astro-code-token-string)"> /usr/share/keyrings/helm.gpg</span><span style="color:var(--astro-code-token-keyword)"> &gt;</span><span style="color:var(--astro-code-token-string)"> /dev/null</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> apt-transport-https</span><span style="color:var(--astro-code-token-string)"> --yes</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> "deb [arch=$(</span><span style="color:var(--astro-code-token-function)">dpkg</span><span style="color:var(--astro-code-token-string)"> --print-architecture</span><span style="color:var(--astro-code-token-string-expression)">) signed-by=/usr/share/keyrings/helm.gpg] https://baltocdn.com/helm/stable/debian/ all main"</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sudo</span><span style="color:var(--astro-code-token-string)"> tee</span><span style="color:var(--astro-code-token-string)"> /etc/apt/sources.list.d/helm-stable-debian.list</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> update</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> helm</span></span></code></pre>
+<br>
+<h1 id="clean-up">Clean UP</h1>
+<ul>
+<li>쿠버네티스 삭제</li>
+<li>워커노드, 마스터노드 전부 진행</li>
+</ul>
+<br>
+<p><strong>쿠버네티스 삭제</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-string)"> reset</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> purge</span><span style="color:var(--astro-code-token-string)"> kubeadm</span><span style="color:var(--astro-code-token-string)"> kubectl</span><span style="color:var(--astro-code-token-string)"> kubelet</span><span style="color:var(--astro-code-token-string)"> kubernetes-cni</span><span style="color:var(--astro-code-token-string)"> kube*</span><span style="color:var(--astro-code-foreground)">   </span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt-get</span><span style="color:var(--astro-code-token-string)"> -y</span><span style="color:var(--astro-code-token-string)"> autoremove</span><span style="color:var(--astro-code-foreground)">  </span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> rm</span><span style="color:var(--astro-code-token-string)"> -rf</span><span style="color:var(--astro-code-token-string)"> ~/.kube</span></span></code></pre>
+<br>
+<p><strong>잔여 CNI 캐시 삭제</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> rm</span><span style="color:var(--astro-code-token-string)"> /etc/cni/net.d</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># clean up iptables rules or IPVS tables.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> apt</span><span style="color:var(--astro-code-token-string)"> install</span><span style="color:var(--astro-code-token-string)"> ipvsadm</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sudo</span><span style="color:var(--astro-code-token-string)"> ipvsadm</span><span style="color:var(--astro-code-token-string)"> --clear</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-01-11T00:00:00.000Z">2023. 01. 11.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-01-11-k8s-install-check/">[k8s] 쿠버네티스 설치 후 구간별 상태 점검하기</a></h3><p>쿠버네티스 설치 점검</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스-설치/">#쿠버네티스 설치</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-03-20T00:00:00.000Z">2025. 03. 20.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2025-03-20-cluster-upgrade/">[k8s] 쿠버네티스 클러스터 버전 업그레이드 방법 및 주의사항</a></h3><p>k8s 버전 정책 (Skew Policy) 쿠버네티스는 업스트림 마이너 버전을 평균 4개월에 한 번씩 Release 합니다. 그렇기에 새로운 마이너 버전이 Release 되는 시점이 바로 쿠버네티스 버전을 업그레이드하는 적절한 시기가...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-11T00:00:00.000Z">2023. 06. 11.</time><span>지식 공유</span><span>4분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-06-11-ingress/">[k8s] Ingress 실습 &amp; helm으로 ingress-nginx-controller 설치하기</a></h3><p>helm, ingress</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-06-10T00:00:00.000Z">2023. 06. 10.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/쿠버네티스/쿠버네티스-기본/2023-06-10-django-project/">[k8s] Django 기반 서비스 배포하기 (Feat: nfs / pv,pvc / configmap)</a></h3><p>실습</p></div><div class="post-card-side"><a class="category-pill" href="/categories/쿠버네티스/">쿠버네티스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/쿠버네티스/">#쿠버네티스</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[k8s] Ubuntu 22.04 쿠버네티스 클러스터 구축하기","description":"개요 쿠버네티스를 주제로한 온라인 강의들의 대부분은 쿠버네티스를 설치할 때 Vagrant 를 사용하여 설치한다. 수업 환경이 수강생들마다 다르기 때문에 이를 통일해야 원활한 강의 진행이 되기 때문에 이해가 안되는 것은 아니다. 하지만 초심자라면 자동화 스크립트를 작성하여 한 번에 설치하...","datePublished":"2023-01-10T00:00:00.000Z","dateModified":"2023-01-10T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4/%EC%BF%A0%EB%B2%84%EB%84%A4%ED%8B%B0%EC%8A%A4-%EA%B8%B0%EB%B3%B8/2023-01-10-install-k8s-on-ubuntu/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

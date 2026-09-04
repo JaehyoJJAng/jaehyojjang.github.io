@@ -1,0 +1,156 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[가상화] VMware Workstation 17 가상화 오류 - &quot;vmware virtualized intel vt-x/ept is not supported on this platform&quot; | Hyo Labs</title><meta name="description" content="트러블슈팅"><link rel="canonical" href="https://jaehyojjang.dev/%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85/2023-06-14-vmware-vt-x-amd-v-error/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[가상화] VMware Workstation 17 가상화 오류 - &quot;vmware virtualized intel vt-x/ept is not supported on this platform&quot; | Hyo Labs"><meta property="og:description" content="트러블슈팅"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85/2023-06-14-vmware-vt-x-amd-v-error/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[가상화] VMware Workstation 17 가상화 오류 - &quot;vmware virtualized intel vt-x/ept is not supported on this platform&quot;</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2023-06-14T00:00:00.000Z">2023. 06. 14.</time></div><div><strong>분류</strong><a href="/sections/트러블슈팅/">트러블슈팅</a><span> / </span><a href="/categories/트러블슈팅/">트러블슈팅</a></div><div><strong>읽는 시간</strong><span>1분</span></div><div><strong>태그</strong><span><a href="/tags/트러블슈팅/">#트러블슈팅</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2023년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">1개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#해결-방법" data-depth="2">해결 방법</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<p><img src="https://github.com/JaehyoJJAng/githubio.comment/assets/91415701/ca6588ca-96f7-42bc-84d7-fe2a737d7c95" alt="image"><br>
+ESXi 서버 올리려던 중 아래의 에러 발생.<br>
+“vmware virtualized intel vt-x/ept is not supported on this platform”</p>
+<blockquote>
+<p>Virtualize Intel VT-X/EPT or AMD-V/RVI</p>
+<p>가상화 엔진에서 CPU가 하이퍼바이저를 지원한다고 가정할 때 실행 모드를 Intel VT-x/EPT 또는 AMD-V/RVI로 강제 실행하도록 VMware에서 지시하는 옵션, 간단히 말하면 CPU에서 지원하는 가상화 성능 향상 기술.</p>
+</blockquote>
+<br>
+<h2 id="해결-방법">해결 방법</h2>
+<p><strong>Hyper-v 기능을 off</strong> 시키면 된다.<br>
+Powershell에서 아래 명령어를 치자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">bcdedit</span><span style="color:var(--astro-code-token-string)"> /set</span><span style="color:var(--astro-code-token-string)"> hypervisorlaunchtype</span><span style="color:var(--astro-code-token-string)"> off</span></span></code></pre>
+<p>하지만 위처럼 hyper-v를 off 시키면 도커를 사용할 수가 없게된다.</p>
+<br>
+<p>ESXi VM을 사용하는 동안은 hyper-v를 off 시켜놓고 VM을 사용하지 않는 경우에는 hyper-v를 바로 auto로 바꿔줘야 한다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">bcdedit</span><span style="color:var(--astro-code-token-string)"> /set</span><span style="color:var(--astro-code-token-string)"> hypervisorlaunchtype</span><span style="color:var(--astro-code-token-string)"> auto</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-12-10T00:00:00.000Z">2024. 12. 10.</time><span>트러블슈팅</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/트러블슈팅/apt-key-is-deprecated/">[Linux] apt-key is deprecated. Manage keyring files in trusted.gpg.d instead</a></h3><p>트러블슈팅</p></div><div class="post-card-side"><a class="category-pill" href="/categories/트러블슈팅/">트러블슈팅</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/트러블슈팅/">#트러블슈팅</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-02-10T00:00:00.000Z">2024. 02. 10.</time><span>트러블슈팅</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/트러블슈팅/2024-02-10-jekyll-deploy-error/">[Github Pages] Jekyll 빌드 오류</a></h3><p>트러블슈팅</p></div><div class="post-card-side"><a class="category-pill" href="/categories/트러블슈팅/">트러블슈팅</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/트러블슈팅/">#트러블슈팅</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-01-26T00:00:00.000Z">2024. 01. 26.</time><span>트러블슈팅</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/트러블슈팅/2024-01-26-mac-m1-zip-error/">[Mac] Mac M1(맥북 m1) unzip error (error: Illegal byte sequence)</a></h3><p>트러블슈팅</p></div><div class="post-card-side"><a class="category-pill" href="/categories/트러블슈팅/">트러블슈팅</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/트러블슈팅/">#트러블슈팅</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-01-25T00:00:00.000Z">2024. 01. 25.</time><span>트러블슈팅</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/트러블슈팅/2024-01-25-docker-tty-error/">[Docker] the input device is not a TTY</a></h3><p>트러블슈팅</p></div><div class="post-card-side"><a class="category-pill" href="/categories/트러블슈팅/">트러블슈팅</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/트러블슈팅/">#트러블슈팅</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[가상화] VMware Workstation 17 가상화 오류 - \"vmware virtualized intel vt-x/ept is not supported on this platform\"","description":"트러블슈팅","datePublished":"2023-06-14T00:00:00.000Z","dateModified":"2023-06-14T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85/2023-06-14-vmware-vt-x-amd-v-error/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

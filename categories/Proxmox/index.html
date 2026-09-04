@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Proxmox | Hyo Labs</title><meta name="description" content="Proxmox 카테고리 게시글 목록입니다."><link rel="canonical" href="https://jaehyojjang.dev/categories/Proxmox/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="Proxmox | Hyo Labs"><meta property="og:description" content="Proxmox 카테고리 게시글 목록입니다."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/categories/Proxmox/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/" aria-current="page">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><section><h1 class="page-title">Proxmox</h1><p class="page-description">6개 게시글</p></section><section class="section-block"><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-02-05T00:00:00.000Z">2024. 02. 05.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/proxmox/2024-02-05-proxmox-backup-server/">[Proxmox] PBS(Proxmox Backup Server)를 설치하고 시놀로지 NFS와 연동하기</a></h3><p>개요 홈서버에서 Proxmox를 운영하게 되면서, VM들에 대한 백업을 어떻게 할 것인가에 대해서 고민해봤다. 찾아보니 Proxmox의 VM들을 백업하는 여러 가지 방법들이 존재했다. 1. Proxmox 내장 백업 기능 ( Vzdum...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Proxmox/">Proxmox</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Proxmox/">#Proxmox</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-02-03T00:00:00.000Z">2024. 02. 03.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/proxmox/2024-02-03-proxmox-nfs/">[Proxmox] Proxmox의 백업 저장소로 시놀로지의 NFS 사용하기</a></h3><p>개요 시놀로지의 NFS를 Proxmox 서버의 백업 저장소로 구축해보자. 시놀로지 NFS 활성화 먼저 시놀로지에서 NFS를 활성해주자. 제어판 -&gt; 파일 서비스 -&gt; NFS -&gt; 서비스 활성화 그리고 Proxmox 서버에서 마운트 할...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Proxmox/">Proxmox</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Proxmox/">#Proxmox</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-01-24T00:00:00.000Z">2024. 01. 24.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/proxmox/2024-01-24-proxmox-스토리지-이동/">[Proxmox] 생성한 VM 디스크의 스토리지를 다른 스토리지로 이전하는 방법</a></h3><p>개요 Proxmox에서 생성한 VM 디스크의 스토리지를 다른 스토리지로 이전하는 방법에 대해서 기록해보려고 한다. VM을 사용하다보면 스토리지간 이동이 필요한 경우가 아주 가끔 생긴다(예시. HDD -&gt; SDD, SDD -&gt; HDD)...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Proxmox/">Proxmox</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Proxmox/">#Proxmox</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-01-23T00:00:00.000Z">2024. 01. 23.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/proxmox/2024-01-23-proxmox-disk-expansion/">[Proxmox] Proxmox HDD(하드) 증설/삭제</a></h3><p>개요 운영 중인 Proxmox에 신규 디스크(HDD)를 증설 또는 삭제하는 방법에 대해 기록해보려고 한다. 1. 디스크 증설 1-1. 신규 디스크 포맷 작업 진행 전에 먼저 신규 디스크를 포맷 해주고 시작하자. 만약 하위에 sda1...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Proxmox/">Proxmox</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Proxmox/">#Proxmox</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-01-20T00:00:00.000Z">2024. 01. 20.</time><span>지식 공유</span><span>2분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/proxmox/2024-01-20-proxmox-disk-integrated/">[Proxmox] local-lvm 디스크 통합하기</a></h3><p>local-lvm 디스크 통합</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Proxmox/">Proxmox</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Proxmox/">#Proxmox</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-01-10T00:00:00.000Z">2024. 01. 10.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/proxmox/2024-01-20-apt-error/">[Proxmox] Proxmox 무료 사용자 apt update 에러 해결하기</a></h3><p>proxmox apt update 에러</p></div><div class="post-card-side"><a class="category-pill" href="/categories/Proxmox/">Proxmox</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/Proxmox/">#Proxmox</a></div></div></article></div></section></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

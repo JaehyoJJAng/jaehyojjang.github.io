@@ -1,0 +1,433 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Linux] 부팅 가능한 백업 디스크 만들기 | Hyo Labs</title><meta name="description" content="개요 이번 게시글에서는 리눅스 시스템의 디스크를 완벽하게 복제하여, 어떤 서버에 꽂아도 바로 부팅이 가능한 백업 디스크를 만드는 방법을 상세하게 다뤄보겠습니다. 예를 들어, 특정 서비스를 위한 리눅스 시스템 데이터를 새로운 서버에 그대로 옮겨야 하는 상황을 가정해 보겠습니다. 단순 파일..."><link rel="canonical" href="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/%EB%B6%80%ED%8C%85-%EA%B0%80%EB%8A%A5%ED%95%9C-%EB%B0%B1%EC%97%85-%EB%94%94%EC%8A%A4%ED%81%AC-%EB%A7%8C%EB%93%A4%EA%B8%B0/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Linux] 부팅 가능한 백업 디스크 만들기 | Hyo Labs"><meta property="og:description" content="개요 이번 게시글에서는 리눅스 시스템의 디스크를 완벽하게 복제하여, 어떤 서버에 꽂아도 바로 부팅이 가능한 백업 디스크를 만드는 방법을 상세하게 다뤄보겠습니다. 예를 들어, 특정 서비스를 위한 리눅스 시스템 데이터를 새로운 서버에 그대로 옮겨야 하는 상황을 가정해 보겠습니다. 단순 파일..."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/%EB%B6%80%ED%8C%85-%EA%B0%80%EB%8A%A5%ED%95%9C-%EB%B0%B1%EC%97%85-%EB%94%94%EC%8A%A4%ED%81%AC-%EB%A7%8C%EB%93%A4%EA%B8%B0/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Linux] 부팅 가능한 백업 디스크 만들기</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2025-08-20T00:00:00.000Z">2025. 08. 20.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/리눅스/">리눅스</a></div><div><strong>읽는 시간</strong><span>3분</span></div></div></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">13개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#1-1-디스크-구조-확인" data-depth="2">1-1. 디스크 구조 확인</a><a href="#1-2-부트-모드-확인" data-depth="2">1-2. 부트 모드 확인</a><a href="#2-1-백업-디스크-초기화" data-depth="2">2-1. 백업 디스크 초기화</a><a href="#2-2-파티션-테이블-복제" data-depth="2">2-2. 파티션 테이블 복제</a><a href="#2-2-1-gpt-디스크의-경우" data-depth="3">2-2-1. GPT 디스크의 경우</a><a href="#2-2-2-mbr-디스크의-경우" data-depth="3">2-2-2. MBR 디스크의 경우</a><a href="#2-2-3-결과-확인" data-depth="3">2-2-3. 결과 확인</a><a href="#3-1-파일시스템-생성" data-depth="2">3-1. 파일시스템 생성</a><a href="#3-2-마운트-포인트-준비" data-depth="2">3-2. 마운트 포인트 준비</a><a href="#3-3-데이터-복사-rsync" data-depth="2">3-3. 데이터 복사 (rsync)</a><a href="#4-1-uuid-기반-설정" data-depth="2">4-1. UUID 기반 설정</a><a href="#4-2-fstab-직접-수정하기" data-depth="2">4-2. fstab 직접 수정하기</a><a href="#하드웨어-raid-컨트롤러-환경-대응" data-depth="2">하드웨어 RAID 컨트롤러 환경 대응</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="개요">개요</h1>
+<p>이번 게시글에서는 리눅스 시스템의 디스크를 완벽하게 복제하여,</p>
+<p>어떤 서버에 꽂아도 바로 부팅이 가능한 백업 디스크를 만드는 방법을 상세하게 다뤄보겠습니다.</p>
+<br>
+<p>예를 들어, 특정 서비스를 위한 리눅스 시스템 데이터를 새로운 서버에 그대로 옮겨야 하는 상황을 가정해 보겠습니다.</p>
+<br>
+<p>단순 파일 복사만으로는 부팅이 불가능하죠?</p>
+<p>파티션 구조부터 부트로더까지 완벽하게 복제하는 전 과정을 차근차근 알아보겠습니다.</p>
+<br>
+<p>또한, 이번 실습을 진행하며 발생했던 문제 중 하나인 <code>PERC H755</code>와 같은 하드웨어 RAID 컨트롤러가 장착된 서버에서 발생할 수 있는 부팅 문제(dracut shell 진입)와 그 해결 방법까지 확실하게 알아보겠습니다.</p>
+<br>
+<h1 id="작업-환경-및-목표">작업 환경 및 목표</h1>
+<ul>
+<li><strong>원본 서버 OS: Rocky Linux 8.5</strong></li>
+<li><strong>원본 디스크</strong>: <code>/dev/sda</code></li>
+<li><strong>백업(대상) 디스크</strong>: <code>/dev/sdb</code></li>
+<li><strong>파일 시스템</strong>: <code>ext4</code></li>
+</ul>
+<br>
+<p><strong>최종 목표</strong></p>
+<ol>
+<li>백업 디스크(/dev/sdb)를 서버의 첫 번째 베이에 장착했을 때 즉시 부팅되도록 만들기</li>
+<li>데이터, 파티션, 부트로더 등 원본 시스템과 100% 동일한 환경 구성</li>
+<li>UUID와 GRUB 부트로더를 새로운 디스크 환경에 맞게 완벽하게 재설정</li>
+<li>하드웨어 RAID 환경에서도 부팅이 가능하도록 initramfs(램디스크)에 드라이버 추가</li>
+</ol>
+<br>
+<h1 id="1-시스템-분석하기">1. 시스템 분석하기</h1>
+<p>복제를 시작하기 전에, 현재 시스템 구조를 정확히 파악해야 합니다.</p>
+<br>
+<h2 id="1-1-디스크-구조-확인">1-1. 디스크 구조 확인</h2>
+<p><code>lsblk -f</code> 명령어로 원본 디스크의 파티션 구조, 파일 시스템, UUID 등을 확인합니다. 이 구조를 그대로 백업 디스크에 복제할 것입니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> lsblk</span><span style="color:var(--astro-code-token-string)"> -f</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">   FSTYPE</span><span style="color:var(--astro-code-token-string)">  LABEL</span><span style="color:var(--astro-code-token-string)">                 UUID</span><span style="color:var(--astro-code-token-string)">                                 MOUNTPOINT</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sda</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├─sda1</span><span style="color:var(--astro-code-token-string)"> ext4</span><span style="color:var(--astro-code-token-string)">                          b872670d-c246-42b6-b6ca-726cbb5f84f1</span><span style="color:var(--astro-code-token-string)"> /boot</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├─sda2</span><span style="color:var(--astro-code-token-string)"> ext4</span><span style="color:var(--astro-code-token-string)">                          1db98286-8f85-4eb5-8401-3687d32e374b</span><span style="color:var(--astro-code-token-string)"> /</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├─sda3</span><span style="color:var(--astro-code-token-string)"> ext4</span><span style="color:var(--astro-code-token-string)">                          09bce61c-ebf9-46a4-941a-914765dfd295</span><span style="color:var(--astro-code-token-string)"> /home</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├─sda4</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├─sda5</span><span style="color:var(--astro-code-token-string)"> ext4</span><span style="color:var(--astro-code-token-string)">                          e2908828-a2c7-466c-8c20-3470f4e4f0aa</span><span style="color:var(--astro-code-token-string)"> /var</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├─sda6</span><span style="color:var(--astro-code-token-string)"> ext4</span><span style="color:var(--astro-code-token-string)">                          0204874b-5ce9-41cf-8ce1-1514e8e842cf</span><span style="color:var(--astro-code-token-string)"> /usr</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">└─sda7</span><span style="color:var(--astro-code-token-string)"> swap</span><span style="color:var(--astro-code-token-string)">                          b8d18a55-97f4-4eaa-be4a-27dc123f8c9e</span><span style="color:var(--astro-code-foreground)"> [SWAP]</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sdb</span></span></code></pre>
+<br>
+<h2 id="1-2-부트-모드-확인">1-2. 부트 모드 확인</h2>
+<p>부트 모드에 따라 GRUB 설치 방법이 달라지므로, 현재 시스템이 <code>UEFI</code>인지 <code>Legacy BIOS</code>인지 확인해야 합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 아래 명령어를 실행하여 결과를 확인합니다.</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">[ </span><span style="color:var(--astro-code-token-keyword)">-d</span><span style="color:var(--astro-code-foreground)"> /sys/firmware/efi ] </span><span style="color:var(--astro-code-token-punctuation)">&amp;&amp;</span><span style="color:var(--astro-code-token-function)"> echo</span><span style="color:var(--astro-code-token-string-expression)"> "UEFI"</span><span style="color:var(--astro-code-token-keyword)"> ||</span><span style="color:var(--astro-code-token-function)"> echo</span><span style="color:var(--astro-code-token-string-expression)"> "Legacy BIOS"</span></span></code></pre>
+<br>
+<h1 id="2-디스크-준비하기">2. 디스크 준비하기</h1>
+<p>이제 백업 디스크(<code>/dev/sdb</code>)를 깨끗한 상태로 만들어 원본 디스크의 ’틀’을 복제할 준비를 합니다.</p>
+<br>
+<h2 id="2-1-백업-디스크-초기화">2-1. 백업 디스크 초기화</h2>
+<p><strong>아래 명령어는 /<code>dev/sdb</code>의 모든 데이터를 영구적으로 삭제합니다. 디스크 경로를 반드시 두 번, 세 번 확인하세요!</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 1. 혹시 마운트되어 있다면 모든 파티션 마운트 해제</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">umount</span><span style="color:var(--astro-code-token-string)"> /dev/sdb*</span><span style="color:var(--astro-code-token-keyword)"> 2&gt;</span><span style="color:var(--astro-code-token-string)">/dev/null</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 2. 파티션 테이블 정보 완전 삭제</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">dd</span><span style="color:var(--astro-code-token-string)"> if=/dev/zero</span><span style="color:var(--astro-code-token-string)"> of=/dev/sdb</span><span style="color:var(--astro-code-token-string)"> bs=</span><span style="color:var(--astro-code-token-constant)">512</span><span style="color:var(--astro-code-token-string)"> count=</span><span style="color:var(--astro-code-token-constant)">1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">wipefs</span><span style="color:var(--astro-code-token-string)"> -a</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 3. 깨끗해졌는지 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">lsblk</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># NAME MAJ:MIN RM SIZE RO TYPE MOUNTPOINT</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># sdb    8:16   0  50G  0 disk</span></span></code></pre>
+<br>
+<h2 id="2-2-파티션-테이블-복제">2-2. 파티션 테이블 복제</h2>
+<p>원본 디스크(<code>/dev/sda</code>)의 파티션 레이아웃을 백업 디스크(<code>/dev/sdb</code>)로 그대로 복사합니다.</p>
+<br>
+<h3 id="2-2-1-gpt-디스크의-경우">2-2-1. GPT 디스크의 경우</h3>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 파티션 테이블 복제</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> sgdisk</span><span style="color:var(--astro-code-token-string)"> -R</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span><span style="color:var(--astro-code-token-string)"> /dev/sda</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># GUID 재생성 (원본 디스크와 동일한 GUID를 사용하면 충돌이 발생함!)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> sgdisk</span><span style="color:var(--astro-code-token-string)"> -G</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 커널에 알리기</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> partprobe</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span></code></pre>
+<br>
+<h3 id="2-2-2-mbr-디스크의-경우">2-2-2. MBR 디스크의 경우</h3>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 파티션 테이블 복제</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> sfdisk</span><span style="color:var(--astro-code-token-string)"> -R</span><span style="color:var(--astro-code-token-string)"> /dev/sda</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> sfdisk</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 커널에 알리기</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> partprobe</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span></code></pre>
+<br>
+<h3 id="2-2-3-결과-확인">2-2-3. 결과 확인</h3>
+<p><code>lsblk /dev/sdb</code> 명령어로 파티션이 원본과 동일하게 생성되었는지 꼼꼼히 확인합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> lsblk</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">NAME</span><span style="color:var(--astro-code-token-string)">   MAJ:MIN</span><span style="color:var(--astro-code-token-string)"> RM</span><span style="color:var(--astro-code-token-string)">  SIZE</span><span style="color:var(--astro-code-token-string)"> RO</span><span style="color:var(--astro-code-token-string)"> TYPE</span><span style="color:var(--astro-code-token-string)"> MOUNTPOINT</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sdb</span><span style="color:var(--astro-code-token-string)">      8:16</span><span style="color:var(--astro-code-token-constant)">   0</span><span style="color:var(--astro-code-token-string)">   50G</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-string)"> disk</span><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├─sdb1</span><span style="color:var(--astro-code-token-string)">   8:17</span><span style="color:var(--astro-code-token-constant)">   0</span><span style="color:var(--astro-code-token-string)">  572M</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-string)"> part</span><span style="color:var(--astro-code-token-comment)"> # /boot</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├─sdb2</span><span style="color:var(--astro-code-token-string)">   8:18</span><span style="color:var(--astro-code-token-constant)">   0</span><span style="color:var(--astro-code-token-string)">   20G</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-string)"> part</span><span style="color:var(--astro-code-token-comment)"> # /</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├─sdb3</span><span style="color:var(--astro-code-token-string)">   8:19</span><span style="color:var(--astro-code-token-constant)">   0</span><span style="color:var(--astro-code-token-string)"> 12.4G</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-string)"> part</span><span style="color:var(--astro-code-token-comment)"> # /home</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├─sdb4</span><span style="color:var(--astro-code-token-string)">   8:20</span><span style="color:var(--astro-code-token-constant)">   0</span><span style="color:var(--astro-code-token-string)">    1K</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-string)"> part</span><span style="color:var(--astro-code-foreground)"> </span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├─sdb5</span><span style="color:var(--astro-code-token-string)">   8:21</span><span style="color:var(--astro-code-token-constant)">   0</span><span style="color:var(--astro-code-token-string)">   10G</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-string)"> part</span><span style="color:var(--astro-code-token-comment)"> # /var</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">├─sdb6</span><span style="color:var(--astro-code-token-string)">   8:22</span><span style="color:var(--astro-code-token-constant)">   0</span><span style="color:var(--astro-code-token-string)">    5G</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-string)"> part</span><span style="color:var(--astro-code-token-comment)"> # /usr</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">└─sdb7</span><span style="color:var(--astro-code-token-string)">   8:23</span><span style="color:var(--astro-code-token-constant)">   0</span><span style="color:var(--astro-code-token-string)">    2G</span><span style="color:var(--astro-code-token-constant)">  0</span><span style="color:var(--astro-code-token-string)"> part</span><span style="color:var(--astro-code-token-comment)"> # swap</span></span></code></pre>
+<br>
+<br>
+<h1 id="3-데이터-복제하기">3. 데이터 복제하기</h1>
+<p>이제 파티션이라는 ’그릇’에 원본 데이터라는 ’내용물’을 채울 차례입니다.</p>
+<br>
+<h2 id="3-1-파일시스템-생성">3-1. 파일시스템 생성</h2>
+<p>복제된 각 파티션에 파일 시스템을 생성해 줍니다. 이 과정에서 각 파티션은 새로운 고유 UUID를 할당받게 됩니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># EXT4로 포맷하기</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> mkfs.ext4</span><span style="color:var(--astro-code-token-string)"> -O</span><span style="color:var(--astro-code-token-string)"> dir_index</span><span style="color:var(--astro-code-token-string)"> /dev/sdb1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> mkfs.ext4</span><span style="color:var(--astro-code-token-string)"> -O</span><span style="color:var(--astro-code-token-string)"> dir_index</span><span style="color:var(--astro-code-token-string)"> /dev/sdb2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> mkfs.ext4</span><span style="color:var(--astro-code-token-string)"> -O</span><span style="color:var(--astro-code-token-string)"> dir_index</span><span style="color:var(--astro-code-token-string)"> /dev/sdb3</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> mkfs.ext4</span><span style="color:var(--astro-code-token-string)"> -O</span><span style="color:var(--astro-code-token-string)"> dir_index</span><span style="color:var(--astro-code-token-string)"> /dev/sdb5</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> mkfs.ext4</span><span style="color:var(--astro-code-token-string)"> -O</span><span style="color:var(--astro-code-token-string)"> dir_index</span><span style="color:var(--astro-code-token-string)"> /dev/sdb6</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># swap 영역 생성</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> mkswap</span><span style="color:var(--astro-code-token-string)"> /dev/sdb7</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 결과 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> blkid</span><span style="color:var(--astro-code-token-string)"> /dev/sdb*</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sdb:</span><span style="color:var(--astro-code-token-string)"> PTUUID=</span><span style="color:var(--astro-code-token-string-expression)">"f5c9092a"</span><span style="color:var(--astro-code-token-string)"> PTTYPE=</span><span style="color:var(--astro-code-token-string-expression)">"dos"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sdb1:</span><span style="color:var(--astro-code-token-string)"> UUID=</span><span style="color:var(--astro-code-token-string-expression)">"33703e34-1a7c-40e2-b79c-567f83c84870"</span><span style="color:var(--astro-code-token-string)"> BLOCK_SIZE=</span><span style="color:var(--astro-code-token-string-expression)">"4096"</span><span style="color:var(--astro-code-token-string)"> TYPE=</span><span style="color:var(--astro-code-token-string-expression)">"ext4"</span><span style="color:var(--astro-code-token-string)"> PARTUUID=</span><span style="color:var(--astro-code-token-string-expression)">"f5c9092a-01"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sdb2:</span><span style="color:var(--astro-code-token-string)"> UUID=</span><span style="color:var(--astro-code-token-string-expression)">"822ea40f-baa9-436c-967d-286e75732ad5"</span><span style="color:var(--astro-code-token-string)"> BLOCK_SIZE=</span><span style="color:var(--astro-code-token-string-expression)">"4096"</span><span style="color:var(--astro-code-token-string)"> TYPE=</span><span style="color:var(--astro-code-token-string-expression)">"ext4"</span><span style="color:var(--astro-code-token-string)"> PARTUUID=</span><span style="color:var(--astro-code-token-string-expression)">"f5c9092a-02"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sdb3:</span><span style="color:var(--astro-code-token-string)"> UUID=</span><span style="color:var(--astro-code-token-string-expression)">"7bf55974-679a-4b7b-9499-4cb41d7509ed"</span><span style="color:var(--astro-code-token-string)"> BLOCK_SIZE=</span><span style="color:var(--astro-code-token-string-expression)">"4096"</span><span style="color:var(--astro-code-token-string)"> TYPE=</span><span style="color:var(--astro-code-token-string-expression)">"ext4"</span><span style="color:var(--astro-code-token-string)"> PARTUUID=</span><span style="color:var(--astro-code-token-string-expression)">"f5c9092a-03"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sdb4:</span><span style="color:var(--astro-code-token-string)"> PTTYPE=</span><span style="color:var(--astro-code-token-string-expression)">"dos"</span><span style="color:var(--astro-code-token-string)"> PARTUUID=</span><span style="color:var(--astro-code-token-string-expression)">"f5c9092a-04"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sdb5:</span><span style="color:var(--astro-code-token-string)"> UUID=</span><span style="color:var(--astro-code-token-string-expression)">"3d544675-1383-4fac-8009-9edcbf9ab6cc"</span><span style="color:var(--astro-code-token-string)"> BLOCK_SIZE=</span><span style="color:var(--astro-code-token-string-expression)">"4096"</span><span style="color:var(--astro-code-token-string)"> TYPE=</span><span style="color:var(--astro-code-token-string-expression)">"ext4"</span><span style="color:var(--astro-code-token-string)"> PARTUUID=</span><span style="color:var(--astro-code-token-string-expression)">"f5c9092a-05"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sdb6:</span><span style="color:var(--astro-code-token-string)"> UUID=</span><span style="color:var(--astro-code-token-string-expression)">"675003e7-b705-4152-916d-44855d10180d"</span><span style="color:var(--astro-code-token-string)"> BLOCK_SIZE=</span><span style="color:var(--astro-code-token-string-expression)">"4096"</span><span style="color:var(--astro-code-token-string)"> TYPE=</span><span style="color:var(--astro-code-token-string-expression)">"ext4"</span><span style="color:var(--astro-code-token-string)"> PARTUUID=</span><span style="color:var(--astro-code-token-string-expression)">"f5c9092a-06"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sdb7:</span><span style="color:var(--astro-code-token-string)"> UUID=</span><span style="color:var(--astro-code-token-string-expression)">"d068b557-e4b5-4f6c-987e-b1fb9ee7b60b"</span><span style="color:var(--astro-code-token-string)"> TYPE=</span><span style="color:var(--astro-code-token-string-expression)">"swap"</span><span style="color:var(--astro-code-token-string)"> PARTUUID=</span><span style="color:var(--astro-code-token-string-expression)">"f5c9092a-07"</span></span></code></pre>
+<br>
+<h2 id="3-2-마운트-포인트-준비">3-2. 마운트 포인트 준비</h2>
+<p>데이터를 복사하기 위해 백업 디스크의 파티션들을 임시 디렉터리에 순서대로 마운트합니다. 루트(/) 파티션을 가장 먼저 마운트하는 것이 중요합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 임시 마운트 포인트 생성</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-string)"> -p</span><span style="color:var(--astro-code-token-string)"> /mnt/backup</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 1. 루트 파티션(/dev/sdb2)을 먼저 마운트</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> /dev/sdb2</span><span style="color:var(--astro-code-token-string)"> /mnt/backup</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 2. 루트 안에 나머지 마운트 포인트 디렉토리 생성</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-string)"> -p</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/{boot,home,var,usr}</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 3. 나머지 파티션들을 순서대로 마운트</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> /dev/sdb1</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/boot</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> /dev/sdb3</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/home</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> /dev/sdb5</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/var</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">mount</span><span style="color:var(--astro-code-token-string)"> /dev/sdb6</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/usr</span></span></code></pre>
+<br>
+<h2 id="3-3-데이터-복사-rsync">3-3. 데이터 복사 (rsync)</h2>
+<p><code>rsync</code>를 사용하여 원본 시스템의 데이터를 백업 디스크로 복사합니다.</p>
+<p>시스템 운영에 필수적이지만 복사할 필요는 없는 가상 파일 시스템들(<code>/proc</code>, <code>/sys</code> 등)은 제외합니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># -a: 아카이브 모드 (권한, 소유권 등 모든 속성 보존)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># -x: --one-file-system, 다른 파일 시스템으로 넘어가지 않음</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># -v: 진행 과정 표시</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># --exclude: 특정 디렉토리 제외</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">rsync</span><span style="color:var(--astro-code-token-string)"> -axv</span><span style="color:var(--astro-code-token-string)"> --exclude=</span><span style="color:var(--astro-code-foreground)">{</span><span style="color:var(--astro-code-token-function)">"/dev/*"</span><span style="color:var(--astro-code-token-function)">,</span><span style="color:var(--astro-code-token-function)">"/proc/*"</span><span style="color:var(--astro-code-token-function)">,</span><span style="color:var(--astro-code-token-function)">"/sys/*"</span><span style="color:var(--astro-code-token-function)">,</span><span style="color:var(--astro-code-token-function)">"/tmp/*"</span><span style="color:var(--astro-code-token-function)">,</span><span style="color:var(--astro-code-token-function)">"/run/*"</span><span style="color:var(--astro-code-token-function)">,</span><span style="color:var(--astro-code-token-function)">"/mnt/*"</span><span style="color:var(--astro-code-token-function)">,</span><span style="color:var(--astro-code-token-function)">"/lost+found"</span><span style="color:var(--astro-code-token-function)">}</span><span style="color:var(--astro-code-token-string)"> /</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/</span></span></code></pre>
+<br>
+<h1 id="4-부팅-가능하게-만들기-핵심">4. 부팅 가능하게 만들기 (핵심!)</h1>
+<p>데이터 복사만으로는 부팅되지 않습니다. 백업 디스크가 스스로 부팅할 수 있도록 부팅 정보를 심어주고, 변경된 <code>UUID</code>를 시스템에 알려줘야 합니다.</p>
+<br>
+<p>부트로더 설정 시 복제된 원본 디스크의 <code>/etc/fstab</code> 파일이나 부트로더 설정 파일을 그대로 사용하면 다음과 같은 문제가 발생할 수 있어요.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">현재</span><span style="color:var(--astro-code-token-string)"> 상황:</span><span style="color:var(--astro-code-token-string)">              디스크</span><span style="color:var(--astro-code-token-string)"> 교체</span><span style="color:var(--astro-code-token-string)"> 후:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sdb</span><span style="color:var(--astro-code-foreground)"> (hd1) ───→    /dev/sda (</span><span style="color:var(--astro-code-token-function)">hd0</span><span style="color:var(--astro-code-foreground)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">     ↓</span><span style="color:var(--astro-code-token-string)">                      ↓</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">GRUB이</span><span style="color:var(--astro-code-token-string)"> hd1</span><span style="color:var(--astro-code-token-string)"> 참조</span><span style="color:var(--astro-code-token-string)">        부팅</span><span style="color:var(--astro-code-token-string)"> 실패!</span></span></code></pre>
+<br>
+<p>이를 막으려면 새로운 디스크의 UUID 값을 <code>/etc/fstab</code>에 매핑해주거나,</p>
+<p>부트로더의 값을 변경하여 다시 생성해줘야 하는데요!</p>
+<p>그 방법에 대해서 알아보도록 하죠.</p>
+<br>
+<h2 id="4-1-uuid-기반-설정">4-1. UUID 기반 설정</h2>
+<p>UUID를 사용하면 디스크 위치와 무관하게 파티션을 찾을 수 있습니다.</p>
+<br>
+<p><strong>1. UUID 매핑 테이블 만들기</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># 각 파티션의 UUID 확인 및 저장</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> OLD_BOOT_UUID=</span><span style="color:var(--astro-code-foreground)">$(</span><span style="color:var(--astro-code-token-function)">blkid</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string)"> UUID</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> value</span><span style="color:var(--astro-code-token-string)"> /dev/sda1</span><span style="color:var(--astro-code-foreground)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> NEW_BOOT_UUID=</span><span style="color:var(--astro-code-foreground)">$(</span><span style="color:var(--astro-code-token-function)">blkid</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string)"> UUID</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> value</span><span style="color:var(--astro-code-token-string)"> /dev/sdb1</span><span style="color:var(--astro-code-foreground)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> OLD_ROOT_UUID=</span><span style="color:var(--astro-code-foreground)">$(</span><span style="color:var(--astro-code-token-function)">blkid</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string)"> UUID</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> value</span><span style="color:var(--astro-code-token-string)"> /dev/sda2</span><span style="color:var(--astro-code-foreground)">)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> NEW_ROOT_UUID=</span><span style="color:var(--astro-code-foreground)">$(</span><span style="color:var(--astro-code-token-function)">blkid</span><span style="color:var(--astro-code-token-string)"> -s</span><span style="color:var(--astro-code-token-string)"> UUID</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> value</span><span style="color:var(--astro-code-token-string)"> /dev/sdb2</span><span style="color:var(--astro-code-foreground)">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> "🔄 UUID 매핑:"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> "Boot: $OLD_BOOT_UUID → $NEW_BOOT_UUID"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">echo</span><span style="color:var(--astro-code-token-string-expression)"> "Root: $OLD_ROOT_UUID → $NEW_ROOT_UUID"</span></span></code></pre>
+<br>
+<p><strong>2. fstab 수정하기</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># fstab 백업</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> cp</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/etc/fstab</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/etc/fstab.backup</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># UUID 교체</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> sed</span><span style="color:var(--astro-code-token-string)"> -i</span><span style="color:var(--astro-code-token-string-expression)"> "s/$OLD_BOOT_UUID/$NEW_BOOT_UUID/g"</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/etc/fstab</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> sed</span><span style="color:var(--astro-code-token-string)"> -i</span><span style="color:var(--astro-code-token-string-expression)"> "s/$OLD_ROOT_UUID/$NEW_ROOT_UUID/g"</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/etc/fstab</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> cat</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/etc/fstab</span></span></code></pre>
+<br>
+<p><strong>3. chroot 환경에서 GRUB 설치하기</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># chroot 환경 준비</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> mount</span><span style="color:var(--astro-code-token-string)"> --bind</span><span style="color:var(--astro-code-token-string)"> /dev</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/dev</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> mount</span><span style="color:var(--astro-code-token-string)"> --bind</span><span style="color:var(--astro-code-token-string)"> /proc</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/proc</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> mount</span><span style="color:var(--astro-code-token-string)"> --bind</span><span style="color:var(--astro-code-token-string)"> /sys</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/sys</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># chroot 진입</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> chroot</span><span style="color:var(--astro-code-token-string)"> /mnt/backup</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># GRUB 설정 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> vi</span><span style="color:var(--astro-code-token-string)"> /etc/default/grub</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 다음 라인 추가/확인:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">GRUB_DISABLE_LINUX_UUID</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-token-string)">false</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># device.map 수정 (중요!)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> echo</span><span style="color:var(--astro-code-token-string-expression)"> "(hd0) /dev/sdb"</span><span style="color:var(--astro-code-token-keyword)"> &gt;</span><span style="color:var(--astro-code-token-string)"> /boot/grub2/device.map</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># GRUB 설치</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> grub2-install</span><span style="color:var(--astro-code-token-string)"> --recheck</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># GRUB 설정 재생성</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> grub2-mkconfig</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /boot/grub2/grub.cfg</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># SELinux 레이블 재설정</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> touch</span><span style="color:var(--astro-code-token-string)"> /.autorelabel</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># chroot 종료</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> exit</span></span></code></pre>
+<br>
+<h2 id="4-2-fstab-직접-수정하기">4-2. <code>fstab</code> 직접 수정하기</h2>
+<p><strong>1. fstab 수정하기</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">vim</span><span style="color:var(--astro-code-token-string)"> /etc/fstab</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 파티션 구조에 맞게 마운트되도록 수정</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sda2</span><span style="color:var(--astro-code-token-string)">       /</span><span style="color:var(--astro-code-token-string)">                       ext4</span><span style="color:var(--astro-code-token-string)">    defaults</span><span style="color:var(--astro-code-token-constant)">        1</span><span style="color:var(--astro-code-token-constant)"> 1</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sda1</span><span style="color:var(--astro-code-token-string)">       /boot</span><span style="color:var(--astro-code-token-string)">                   ext4</span><span style="color:var(--astro-code-token-string)">    defaults</span><span style="color:var(--astro-code-token-constant)">        1</span><span style="color:var(--astro-code-token-constant)"> 2</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sda3</span><span style="color:var(--astro-code-token-string)">       swap</span><span style="color:var(--astro-code-token-string)">                    swap</span><span style="color:var(--astro-code-token-string)">    defaults</span><span style="color:var(--astro-code-token-constant)">        0</span><span style="color:var(--astro-code-token-constant)"> 0</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sda5</span><span style="color:var(--astro-code-token-string)">       /var</span><span style="color:var(--astro-code-token-string)">                    ext4</span><span style="color:var(--astro-code-token-string)">    defaults</span><span style="color:var(--astro-code-token-constant)">        0</span><span style="color:var(--astro-code-token-constant)"> 0</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sda6</span><span style="color:var(--astro-code-token-string)">       /usr</span><span style="color:var(--astro-code-token-string)">                    ext4</span><span style="color:var(--astro-code-token-string)">    defaults</span><span style="color:var(--astro-code-token-constant)">        0</span><span style="color:var(--astro-code-token-constant)"> 0</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">/dev/sda7</span><span style="color:var(--astro-code-token-string)">       /home</span><span style="color:var(--astro-code-token-string)">                   ext4</span><span style="color:var(--astro-code-token-string)">    defaults</span><span style="color:var(--astro-code-token-constant)">        0</span><span style="color:var(--astro-code-token-constant)"> 0</span></span></code></pre>
+<br>
+<p><strong>2. 작업 과정</strong></p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># chroot 환경 준비</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> mount</span><span style="color:var(--astro-code-token-string)"> --bind</span><span style="color:var(--astro-code-token-string)"> /dev</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/dev</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> mount</span><span style="color:var(--astro-code-token-string)"> --bind</span><span style="color:var(--astro-code-token-string)"> /proc</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/proc</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> mount</span><span style="color:var(--astro-code-token-string)"> --bind</span><span style="color:var(--astro-code-token-string)"> /sys</span><span style="color:var(--astro-code-token-string)"> /mnt/backup/sys</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># chroot 진입</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> chroot</span><span style="color:var(--astro-code-token-string)"> /mnt/backup</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># grub 재생성</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">grub2-mkconfig</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /boot/grub2/grub.cfg</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># grub 설정 변경</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sed</span><span style="color:var(--astro-code-token-string)"> -i</span><span style="color:var(--astro-code-token-string-expression)"> "s/sdb/sda/g"</span><span style="color:var(--astro-code-token-string)"> /disk/boot/grub2/grub.cfg</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">sed</span><span style="color:var(--astro-code-token-string)"> -i</span><span style="color:var(--astro-code-token-string-expression)"> "s/hd1/hd0/g"</span><span style="color:var(--astro-code-token-string)"> /disk/boot/grub2/grub.cfg</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># GRUB 바이너리 설치</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">grub2-install</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span></code></pre>
+<br>
+<p>위 설정을 정상적으로 마쳤다면, 마운트를 해제하고 백업 디스크로 정상 부팅이 되는지 테스트를 진행해보시면 됩니다.</p>
+<h1 id="트러블슈팅">트러블슈팅</h1>
+<h2 id="하드웨어-raid-컨트롤러-환경-대응">하드웨어 RAID 컨트롤러 환경 대응</h2>
+<p>복제한 디스크가 <code>DELL PERC</code>, <code>HPE Smart Array</code> 같은 <strong>하드웨어 RAID 컨트롤러</strong> 에 연결될 예정이라면,</p>
+<p>부팅에 필요한 드라이버가 <code>initramfs</code>(초기 램디스크)에 포함되어 있어야 합니다.</p>
+<br>
+<p>그렇지 않으면 부팅 과정에서 루트 파일 시스템을 찾지 못하고 <code>dracut</code> 쉘로 빠지게 되는 문제가 발생하죠.</p>
+<br>
+<blockquote>
+<p><strong>왜 이런 문제가 발생하는데요?</strong></p>
+<p>커널이 부팅된 직후, 실제 루트 파일 시스템을 마운트하기 전에 <code>initramfs</code>라는 작은 임시 시스템을 메모리에 올립니다. 이 임시 시스템에 RAID 카드 드라이버가 없으면, RAID 볼륨 자체를 인식하지 못해 그 위에 있는 루트 파일 시스템을 찾을 수 없게 되는 것입니다.</p>
+</blockquote>
+<br>
+<p>이를 해결하기 위해서 <code>dracut</code> 명령어로 <code>initramfs</code>를 다시 만들어줍시다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># (chroot 내부에서 실행)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 1. 원본 시스템에서 사용 중인 RAID 드라이버 확인 (chroot 밖에서 미리 실행)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 예: lsmod | grep -i raid  (megaraid_sas, mpt3sas 등이 나올 수 있습니다)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 이 예제에서는 'megaraid_sas'를 사용하겠습니다.</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 2. 현재 설치된 커널 버전 확인</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">KERNEL_VERSION</span><span style="color:var(--astro-code-token-keyword)">=</span><span style="color:var(--astro-code-foreground)">$(</span><span style="color:var(--astro-code-token-function)">ls</span><span style="color:var(--astro-code-token-string)"> /lib/modules</span><span style="color:var(--astro-code-token-keyword)"> |</span><span style="color:var(--astro-code-token-function)"> tail</span><span style="color:var(--astro-code-token-string)"> -n</span><span style="color:var(--astro-code-token-constant)"> 1</span><span style="color:var(--astro-code-foreground)">)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 3. dracut으로 initramfs 재생성 (RAID 드라이버 추가)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># --add-drivers 옵션으로 필요한 드라이버를 명시합니다.</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">dracut</span><span style="color:var(--astro-code-token-string)"> --force</span><span style="color:var(--astro-code-token-string)"> --add-drivers</span><span style="color:var(--astro-code-token-string-expression)"> "megaraid_sas"</span><span style="color:var(--astro-code-token-string)"> /boot/initramfs-</span><span style="color:var(--astro-code-foreground)">${KERNEL_VERSION}</span><span style="color:var(--astro-code-token-string)">.img</span><span style="color:var(--astro-code-foreground)"> ${KERNEL_VERSION}</span></span></code></pre>
+<br>
+<p>이제 마지막 단계입니다. 백업 디스크의 MBR 또는 EFI 파티션에 부트 로더를 설치하고,</p>
+<p>새로운 설정에 맞게 구성 파일을 다시 생성해주겠습니다.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># (chroot 내부에서 실행)</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 1. GRUB 부트로더를 sdb 디스크에 설치</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">#    (주의: sdb가 아닌 sdb1과 같은 파티션을 지정하지 마세요)</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">grub2-install</span><span style="color:var(--astro-code-token-string)"> /dev/sdb</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 2. 새로운 fstab과 커널 정보를 바탕으로 GRUB 설정 파일 자동 생성</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">grub2-mkconfig</span><span style="color:var(--astro-code-token-string)"> -o</span><span style="color:var(--astro-code-token-string)"> /boot/grub2/grub.cfg</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 3. (권장) SELinux 사용 시, 다음 부팅 때 파일 시스템 레이블을 재설정하도록 설정</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">touch</span><span style="color:var(--astro-code-token-string)"> /.autorelabel</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)"># 4. 모든 작업 완료! chroot 환경에서 빠져나오기</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">exit</span></span></code></pre>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-12-16T00:00:00.000Z">2025. 12. 16.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ubuntu에서-rocky로-마이그레이션/">[Linux] Ubuntu 24.04 -&gt; Rocky 10 마이그레이션</a></h3><p>개요 기존 홈서버에서 운영 중인 Ubuntu 24.04 서버의 모든 서비스( Docker , Gatsby , 데이터 등등)를 새로운 Rocky 서버로 누락 없이 이관하기 위한 과정을 기록해보려고 합니다. 사전 준비 작업 전에, 양쪽...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-11-10T00:00:00.000Z">2025. 11. 10.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/디스크-복구-이슈/">[Linux] 테스트 서버 디스크 장애 이슈</a></h3><p>개요 OS : Rocky 8.10 디스크 구성 /dev/sda : 메인 디스크 /dev/sdb : 백업 디스크 상황 평소에 서버 로그에 READ sda .... , swap 관련 메시지가 간간히 보였음. 어느 날 I/O 관련 로그가...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-19T00:00:00.000Z">2025. 10. 19.</time><span>지식 공유</span><span>3분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/linux_gateway/">[Linux] 리눅스 서버를 게이트웨이로 만드는 방법 (iptables)</a></h3><p>개요 &quot;Main 서버는 외부 인터넷 접속이 가능한데, 이 서버에만 연결된 Sub 서버는 왜 인터넷이 안 될까?&quot; apt 업데이트나 curl 명령어가 동작하지 않는 &#39;오프라인 서버&#39;는 개발 및 운영에 큰 불편함을 줍니다. 이 문제를 해...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/iptables/">#iptables</a><a class="tag-link" href="/tags/게이트웨이/">#게이트웨이</a><a class="tag-link" href="/tags/gateway/">#gateway</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2025-10-15T00:00:00.000Z">2025. 10. 15.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/리눅스서버/리눅스/ssh-keygen/">[Linux] SSH Keygen으로 원격 접속 키 생성하기</a></h3><p>SSH Key 인증? SSH Key 인증은 비대칭 암호화라는 방식을 사용합니다. 한 쌍의 키(Key Pair)를 생성하여 하나는 내가 가지고 있고(개인 키, Private Key), 하나는 서버에 등록(공개 키, Public Key)...</p></div><div class="post-card-side"><a class="category-pill" href="/categories/리눅스/">리눅스</a><div class="tag-row" aria-label="태그"></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Linux] 부팅 가능한 백업 디스크 만들기","description":"개요 이번 게시글에서는 리눅스 시스템의 디스크를 완벽하게 복제하여, 어떤 서버에 꽂아도 바로 부팅이 가능한 백업 디스크를 만드는 방법을 상세하게 다뤄보겠습니다. 예를 들어, 특정 서비스를 위한 리눅스 시스템 데이터를 새로운 서버에 그대로 옮겨야 하는 상황을 가정해 보겠습니다. 단순 파일...","datePublished":"2025-08-20T00:00:00.000Z","dateModified":"2025-08-20T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%A6%AC%EB%88%85%EC%8A%A4%EC%84%9C%EB%B2%84/%EB%A6%AC%EB%88%85%EC%8A%A4/%EB%B6%80%ED%8C%85-%EA%B0%80%EB%8A%A5%ED%95%9C-%EB%B0%B1%EC%97%85-%EB%94%94%EC%8A%A4%ED%81%AC-%EB%A7%8C%EB%93%A4%EA%B8%B0/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

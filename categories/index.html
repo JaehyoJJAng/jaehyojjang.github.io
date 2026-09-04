@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>카테고리 | Hyo Labs</title><meta name="description" content="카테고리별 게시글을 탐색합니다."><link rel="canonical" href="https://jaehyojjang.dev/categories/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="카테고리 | Hyo Labs"><meta property="og:description" content="카테고리별 게시글을 탐색합니다."><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/categories/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/" aria-current="page">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><section><h1 class="page-title">카테고리</h1><p class="page-description">주제 단위로 정리된 글 목록입니다.</p></section><section class="section-block"><div class="index-grid"><a class="index-link" href="/categories/리눅스/"><span>리눅스</span><span>87</span></a><a class="index-link" href="/categories/Python/"><span>Python</span><span>45</span></a><a class="index-link" href="/categories/트러블슈팅/"><span>트러블슈팅</span><span>44</span></a><a class="index-link" href="/categories/네트워크/"><span>네트워크</span><span>35</span></a><a class="index-link" href="/categories/도커/"><span>도커</span><span>32</span></a><a class="index-link" href="/categories/도커-이미지/"><span>도커 이미지</span><span>32</span></a><a class="index-link" href="/categories/Shell-Script/"><span>Shell Script</span><span>28</span></a><a class="index-link" href="/categories/Github-Actions/"><span>Github Actions</span><span>16</span></a><a class="index-link" href="/categories/도커-컴포즈/"><span>도커 컴포즈</span><span>12</span></a><a class="index-link" href="/categories/도커기반-모니터링/"><span>도커기반 모니터링</span><span>11</span></a><a class="index-link" href="/categories/서버구축/"><span>서버구축</span><span>10</span></a><a class="index-link" href="/categories/쿠버네티스/"><span>쿠버네티스</span><span>10</span></a><a class="index-link" href="/categories/Virtual-Infra/"><span>Virtual Infra</span><span>9</span></a><a class="index-link" href="/categories/Ansible/"><span>Ansible</span><span>8</span></a><a class="index-link" href="/categories/도커-스웜/"><span>도커 스웜</span><span>7</span></a><a class="index-link" href="/categories/Proxmox/"><span>Proxmox</span><span>6</span></a><a class="index-link" href="/categories/배포/"><span>배포</span><span>5</span></a><a class="index-link" href="/categories/ESXI/"><span>ESXI</span><span>4</span></a><a class="index-link" href="/categories/VPN/"><span>VPN</span><span>4</span></a><a class="index-link" href="/categories/아치리눅스/"><span>아치리눅스</span><span>3</span></a><a class="index-link" href="/categories/Jenkins/"><span>Jenkins</span><span>3</span></a><a class="index-link" href="/categories/rhcsa/"><span>rhcsa</span><span>3</span></a><a class="index-link" href="/categories/OPNsense-방화벽/"><span>OPNsense 방화벽</span><span>2</span></a><a class="index-link" href="/categories/WSL/"><span>WSL</span><span>2</span></a><a class="index-link" href="/categories/도메인/"><span>도메인</span><span>1</span></a><a class="index-link" href="/categories/도커-설치/"><span>도커 설치</span><span>1</span></a><a class="index-link" href="/categories/블로그-만들기/"><span>블로그 만들기</span><span>1</span></a><a class="index-link" href="/categories/파일/"><span>파일</span><span>1</span></a><a class="index-link" href="/categories/etc/"><span>etc</span><span>1</span></a><a class="index-link" href="/categories/mysql/"><span>mysql</span><span>1</span></a></div></section></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>

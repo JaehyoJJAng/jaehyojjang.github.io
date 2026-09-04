@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>[Docker] Nginx Proxy Manager용 GoAccess 실시간 대시보드 구축하기 | Hyo Labs</title><meta name="description" content="GoAccess"><link rel="canonical" href="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4%EC%9D%B4%EB%AF%B8%EC%A7%80/2024-02-05-goaccess/"><link rel="alternate" type="application/rss+xml" title="Hyo Labs RSS" href="/rss.xml"><meta property="og:title" content="[Docker] Nginx Proxy Manager용 GoAccess 실시간 대시보드 구축하기 | Hyo Labs"><meta property="og:description" content="GoAccess"><meta property="og:type" content="website"><meta property="og:url" content="https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4%EC%9D%B4%EB%AF%B8%EC%A7%80/2024-02-05-goaccess/"><meta name="twitter:card" content="summary"><script>
+      (() => {
+        let stored = null
+        const storageKey = "hyo-labs-theme"
+        const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches
+
+        try {
+          stored = localStorage.getItem(storageKey)
+        } catch {}
+
+        const theme = stored || (prefersDark ? "dark" : "light")
+
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      })()
+    </script><link rel="stylesheet" href="/_astro/BaseLayout.R0KER0A6.css"></head><body><header class="site-header"><div class="header-inner"><a class="brand" href="/" aria-label="Hyo Labs 홈"><img src="/_astro/profile-pic.Bb23V5bw.png" alt="" width="38" height="38"><span class="brand-name">Hyo Labs</span></a><nav class="nav-links" aria-label="주요 메뉴"><a href="/">홈</a><a href="/search/">검색</a><a href="/learning-paths/">러닝패스</a><a href="/troubleshooting/">트러블슈팅</a><a href="/categories/">카테고리</a><a href="/tags/">태그</a></nav><button class="theme-toggle" type="button" aria-label="다크모드 전환" data-theme-toggle><svg class="theme-icon theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="theme-icon theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5 7 7 0 1 0 20.5 14.5Z"></path></svg></button></div></header><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const storageKey = "hyo-labs-theme"
+    const button = document.querySelector("[data-theme-toggle]")
+    const applyTheme = (theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.style.colorScheme = theme
+      button?.setAttribute("aria-pressed", String(theme === "dark"))
+    }
+
+    applyTheme(document.documentElement.dataset.theme || "light")
+
+    button?.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark"
+      try {
+        localStorage.setItem(storageKey, next)
+      } catch {}
+      applyTheme(next)
+    })
+  })
+</script><main class="page-shell"><article class="article-grid"><header class="article-header"><h1 id="article-title">[Docker] Nginx Proxy Manager용 GoAccess 실시간 대시보드 구축하기</h1><div class="article-meta" data-pagefind-ignore><div><strong>작성자</strong><span>JaehyoJJAng</span></div><div><strong>게시일</strong><time datetime="2024-02-05T00:00:00.000Z">2024. 02. 05.</time></div><div><strong>분류</strong><a href="/sections/지식-공유/">지식 공유</a><span> / </span><a href="/categories/도커-이미지/">도커 이미지</a></div><div><strong>읽는 시간</strong><span>2분</span></div><div><strong>태그</strong><span><a href="/tags/도커-이미지/">#도커 이미지</a></span></div></div><aside class="article-alert" data-pagefind-ignore><strong>오래된 글입니다.</strong><span>이 글은 2024년에 작성되었고 이후 2년 이상 다시 검증되지 않았습니다. 최신 Ubuntu/Rocky Linux, Kubernetes, Docker 버전에서는 일부 명령이나 동작이 다를 수 있습니다.</span></aside></header><nav class="toc" aria-label="글 목차" data-pagefind-ignore><details class="toc-details" open><summary><span class="toc-title">목차</span><span class="toc-count">7개 섹션</span></summary><div class="toc-actions"><a href="#article-title">처음</a></div><div class="toc-links"><a href="#-사전준비" data-depth="2">‣ 사전준비</a><a href="#-구축-환경" data-depth="2">‣ 구축 환경</a><a href="#-docker-compose" data-depth="2">‣ Docker Compose</a><a href="#-로그-저장-경로" data-depth="3">• 로그 저장 경로</a><a href="#-컨테이너-생성" data-depth="3">• 컨테이너 생성</a><a href="#-컨테이너-실행" data-depth="3">• 컨테이너 실행</a><a href="#-접속" data-depth="2">‣ 접속</a></div></details></nav><script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
+    const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
+
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
+
+    let userChangedToc = false
+    let frame = 0
+
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
+
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
+
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
+  })
+</script><section class="article-content" data-pagefind-body><h1 id="︎-goaccess">▶︎ GoAccess</h1>
+<ul>
+<li><a href="https://github.com/allinurl/goaccess?tab=readme-ov-file">https://github.com/allinurl/goaccess?tab=readme-ov-file</a></li>
+</ul>
+<br>
+<p>아파치 또는 Nginx와 같은 웹 서버들의 로그를 분석해주는 도구인 <code>GoAccess</code>에 대해서 알아보자.</p>
+<p><code>GoAccess</code>는 웹 서버의 로그 분석이 가능하고,</p>
+<p>터미널 화면과 HTML 파일등을 통한 웹 화면으로 분석 결과를 실시간으로 모니터링할 수 있는게 가장 큰 장점이다.</p>
+<p><img src="https://camo.githubusercontent.com/fc0ea533fb7eb22ca3338becfc66c6c485d89d7c2b0b35824a52856fe3c3c1d5/68747470733a2f2f676f6163636573732e696f2f696d616765732f676f6163636573732d7265616c2d74696d652d7465726d2d67682e706e673f32303232303131393031" alt="image"><br>
+터미널 화면으로 확인한 로그 분석 결과</p>
+<br>
+<p><img src="https://camo.githubusercontent.com/b6d0eb87f4cfd6d2000f330bdcd558935f6927c22bfb9464006518f3b80e32e3/68747470733a2f2f676f6163636573732e696f2f696d616765732f676f6163636573732d7265616c2d74696d652d68746d6c2d67682e706e673f323032323031313930" alt="image"><br>
+웹 화면으로 확인한 로그 분석 결과</p>
+<br>
+<p>분석 기능으로는 아래와 같은 기능이 있으며, 추후 업데이트 될 수 있다.</p>
+<ul>
+<li>일자별 방문자 정보</li>
+<li>요청 URL 정보</li>
+<li>방문자별 IP 정보</li>
+<li>접속자 국가별 정보 등</li>
+</ul>
+<br>
+<h1 id="︎-도커로-설치하기">▶︎ 도커로 설치하기</h1>
+<ul>
+<li><a href="https://hub.docker.com/r/xavierh/goaccess-for-nginxproxymanager">https://hub.docker.com/r/xavierh/goaccess-for-nginxproxymanager</a></li>
+</ul>
+<br>
+<h2 id="-사전준비">‣ 사전준비</h2>
+<ul>
+<li>NPM(Nginx Proxy Manager)</li>
+<li>도커</li>
+<li>도커 컴포즈 V2.20.0 이상의 버전</li>
+</ul>
+<br>
+<h2 id="-구축-환경">‣ 구축 환경</h2>
+<ul>
+<li>Ubuntu 22.04</li>
+</ul>
+<br>
+<p>본인의 경우 간단한 블로그를 운영하고 있는데,</p>
+<p>NPM 서버를 최상단에 두어 들어오는 외부 트래픽을 내부 웹서버로 리버스 프록시하고 있다.</p>
+<p>이 떄, <code>GoAccess</code>를 구축하면 NPM으로 들어오는 요청들의 로그에 대해서 실시간으로 대시보드를 구현할 수 있게된다.</p>
+<br>
+<h2 id="-docker-compose">‣ Docker Compose</h2>
+<ul>
+<li>로그 서버의 log 폴더를 호스트 폴더로 정확하게 지정해주어야 하는 것이 포인트.
+<ul>
+<li>여기서는 하나의 서버에 <code>웹 서버</code>, <code>GoAccess</code> 같이 배포 되므로, 호스트의 로그 폴더를 정확하게 지정해줄 것.</li>
+<li><code>웹 서버</code> 및 <code>GoAccess</code> 서버가 분리 되어있다면 중간에 파일 공유 서버를 두어 로그 폴더 마운트 지점을 만들어 지정해줄 것.</li>
+</ul>
+</li>
+</ul>
+<p><code>include</code> 속성을 사용하여 <code>GoAccess</code>를 배포해보겠다.</p>
+<br>
+<h3 id="-로그-저장-경로">• 로그 저장 경로</h3>
+<p>먼저 NPM의 로그 저장 경로를 미리 확인해주자.</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-comment)"># NPM 서버</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">$</span><span style="color:var(--astro-code-token-string)"> find</span><span style="color:var(--astro-code-token-string)"> .</span><span style="color:var(--astro-code-token-string)"> -name</span><span style="color:var(--astro-code-token-string-expression)"> "*access.log"</span><span style="color:var(--astro-code-token-keyword)"> 2&gt;</span><span style="color:var(--astro-code-token-string)">/dev/null</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./data/logs/proxy-host-3_access.log</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./data/logs/proxy-host-5_access.log</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./data/logs/proxy-host-6_access.log</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./data/logs/proxy-host-7_access.log</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./data/logs/proxy-host-11_access.log</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./data/logs/proxy-host-9_access.log</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./data/logs/fallback_access.log</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./data/logs/proxy-host-2_access.log</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./data/logs/proxy-host-10_access.log</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./data/logs/proxy-host-8_access.log</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./data/logs/proxy-host-4_access.log</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./data/logs/proxy-host-1_access.log</span></span>
+<span class="line"><span style="color:var(--astro-code-token-function)">./data/logs/letsencrypt-requests_access.log</span></span></code></pre>
+<p>본인의 경우 <code>~/npm/data/logs</code> 경로에 로그 정보를 저장하고 있다.</p>
+<p>여기서 저장되는 모든 로그들은 NPM에서 Proxy host로 설정한 호스트들의 로그이다.<br>
+<img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/5291a230-48be-4c78-b50e-33dec6945b0c" alt="image"></p>
+<br>
+<h3 id="-컨테이너-생성">• 컨테이너 생성</h3>
+<p>goaccess 앱용 폴더 생성</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">mkdir</span><span style="color:var(--astro-code-token-string)"> composes</span><span style="color:var(--astro-code-token-comment)"> # 앱용 docker compose 구동할 폴더</span></span></code></pre>
+<br>
+<p><code>docker-compose.yaml</code> 파일을 작성</p>
+<p>~/goaccess/docker-compose.yaml</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">include</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">  - </span><span style="color:var(--astro-code-token-string-expression)">"composes/goaccess.yaml"</span></span>
+<span class="line"></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">networks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  log-net</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    driver</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> bridge</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    external</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-constant)"> false</span></span></code></pre>
+<br>
+<p>그 다음 <code>composes/goaccess.yaml</code> 파일을 작성</p>
+<p>~/goaccess/composes/goaccess.yaml</p>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="yaml"><code><span class="line"><span style="color:var(--astro-code-token-keyword)">services</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">  goaccess</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    image</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> xavierh/goaccess-for-nginxproxymanager</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    restart</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> always</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    ports</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">"7880:7880"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    environment</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">PUID=0</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">PGID=0</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">TZ=Asia/Seoul</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">SKIP_ARCHIVED_LOGS=False</span><span style="color:var(--astro-code-token-comment)"> #optional</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">DEBUG=False</span><span style="color:var(--astro-code-token-comment)"> #optional</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">BASIC_AUTH=true</span><span style="color:var(--astro-code-token-comment)"> #optional</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">BASIC_AUTH_USERNAME=mygoacc</span><span style="color:var(--astro-code-token-comment)">              #기본 인증 id</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">BASIC_AUTH_PASSWORD=mygoacc</span><span style="color:var(--astro-code-token-comment)">              #기본 인증 비번</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">EXCLUDE_IPS=192.168.0.1-192.168.0.249</span><span style="color:var(--astro-code-token-comment)">     #인증 제외 ip 범위 (내부망 사용시)</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">LOG_TYPE=NPM</span><span style="color:var(--astro-code-token-comment)"> #optional - more information below</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    volumes</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-token-comment)">      # npm의 로그 폴더 지정</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-keyword)">type</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> bind</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        source</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "/home/dev/npm/data/logs"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">        target</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> "/opt/log"</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    container_name</span><span style="color:var(--astro-code-token-keyword)">:</span><span style="color:var(--astro-code-token-string-expression)"> goaccess</span></span>
+<span class="line"><span style="color:var(--astro-code-token-keyword)">    networks</span><span style="color:var(--astro-code-token-keyword)">:</span></span>
+<span class="line"><span style="color:var(--astro-code-foreground)">      - </span><span style="color:var(--astro-code-token-string-expression)">"log-net"</span></span></code></pre>
+<br>
+<h3 id="-컨테이너-실행">• 컨테이너 실행</h3>
+<pre class="astro-code css-variables" style="background-color:var(--astro-code-background);color:var(--astro-code-foreground); overflow-x: auto;" tabindex="0" data-language="shell"><code><span class="line"><span style="color:var(--astro-code-token-function)">docker-compose</span><span style="color:var(--astro-code-token-string)"> up</span><span style="color:var(--astro-code-token-string)"> -d</span><span style="color:var(--astro-code-token-string)"> --build</span></span></code></pre>
+<br>
+<h2 id="-접속">‣ 접속</h2>
+<p><code>http://&lt;서버IP&gt;:7880</code>으로 접속하면 아래와 같은 대쉬보드를 확인할 수 있을 것이다.<br>
+<img src="https://github.com/ansohxxn/ansohxxn.github.io/assets/91415701/2a016bda-3512-4196-895e-280a904c97ac" alt="image"></p>
+</section></article><section class="section-block" data-pagefind-ignore><div class="section-heading"><h2>관련 글</h2></div><div class="post-list"><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-06-10T00:00:00.000Z">2024. 06. 10.</time><span>지식 공유</span><span>5분 읽기</span></div><h3><a class="post-title-link" href="/도커이미지/technitium/">[Docker] Technitium DNS Server</a></h3><p>Docker DNS</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-이미지/">도커 이미지</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/도커-이미지/">#도커 이미지</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-03-01T00:00:00.000Z">2024. 03. 01.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/도커이미지/2024-03-01-rocket-chat/">[Docker] Rocket.Chat 오픈소스 메신저</a></h3><p>RocketChat</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-이미지/">도커 이미지</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/도커-이미지/">#도커 이미지</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2024-01-05T00:00:00.000Z">2024. 01. 05.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/도커이미지/2024-01-05-rustdesk/">[Docker] 오픈소스 원격 관리 도커로 구축하기 (RustDesk)</a></h3><p>RustDesk</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-이미지/">도커 이미지</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/도커-이미지/">#도커 이미지</a></div></div></article><article class="post-card" data-pagefind-ignore><div class="post-card-main"><div class="post-card-kicker"><time datetime="2023-05-20T00:00:00.000Z">2023. 05. 20.</time><span>지식 공유</span><span>1분 읽기</span></div><h3><a class="post-title-link" href="/도커이미지/2024-01-01-nextcloud/">[Docker] 오픈 소스 클라우드 - Nextcloud</a></h3><p>NextCloud</p></div><div class="post-card-side"><a class="category-pill" href="/categories/도커-이미지/">도커 이미지</a><div class="tag-row" aria-label="태그"><a class="tag-link" href="/tags/도커-이미지/">#도커 이미지</a></div></div></article></div></section><script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"[Docker] Nginx Proxy Manager용 GoAccess 실시간 대시보드 구축하기","description":"GoAccess","datePublished":"2024-02-05T00:00:00.000Z","dateModified":"2024-02-05T00:00:00.000Z","author":{"@type":"Person","name":"JaehyoJJAng"},"mainEntityOfPage":"https://jaehyojjang.dev/%EB%8F%84%EC%BB%A4%EC%9D%B4%EB%AF%B8%EC%A7%80/2024-02-05-goaccess/"}</script></main><footer class="site-footer"><div class="footer-inner"><span>Hyo Labs</span><span> · </span><a href="/rss.xml">RSS</a></div></footer><script>
+      document.addEventListener("DOMContentLoaded", () => {
+        for (const pre of document.querySelectorAll(".article-content pre")) {
+          if (pre.querySelector(".copy-code")) continue
+
+          const code = pre.querySelector("code")
+          if (!code) continue
+
+          const button = document.createElement("button")
+          button.type = "button"
+          button.className = "copy-code"
+          button.textContent = "복사"
+          button.setAttribute("aria-label", "코드 복사")
+          button.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(code.textContent || "")
+              button.textContent = "완료"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            } catch {
+              button.textContent = "실패"
+              setTimeout(() => {
+                button.textContent = "복사"
+              }, 1200)
+            }
+          })
+
+          pre.appendChild(button)
+        }
+      })
+    </script></body></html>
