@@ -1,7 +1,7 @@
 ---
 import PostCard from "@components/PostCard.astro"
 import BaseLayout from "@layouts/BaseLayout.astro"
-import { collectionSlug, getPosts, getTags, type BlogPost } from "@lib/posts"
+import { collectionSlug, getCanonicalTags, getPosts, getTags, type BlogPost } from "@lib/posts"
 
 type Props = {
   tag: string
@@ -14,7 +14,7 @@ export async function getStaticPaths() {
     params: { tag: collectionSlug(tag.value) },
     props: {
       tag: tag.value,
-      posts: posts.filter((post) => post.data.tags.includes(tag.value)),
+      posts: posts.filter((post) => getCanonicalTags(post).includes(tag.value)),
     },
   }))
 }

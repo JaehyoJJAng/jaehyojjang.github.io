@@ -1,19 +1,48 @@
-name: Gatsby Publish
+name: Astro Publish
 
 on:
   push:
     branches:
       - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: true
 
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v1
-      - uses: actions/setup-node@v3
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
         with:
-          node-version: 18.x
-      - uses: enriikke/gatsby-gh-pages-action@v2
+          node-version-file: blog-v2/.nvmrc
+          cache: npm
+          cache-dependency-path: blog-v2/package-lock.json
+
+      - name: Install dependencies
+        working-directory: blog-v2
+        run: npm ci
+
+      - name: Check
+        working-directory: blog-v2
+        run: npm run check
+
+      - name: Build
+        working-directory: blog-v2
+        run: npm run build
+
+      - name: Deploy
+        uses: peaceiris/actions-gh-pages@v4
         with:
-          access-token: ${{ secrets.ACCESS_TOKEN }}
-          deploy-branch: gh-pages
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: ./blog-v2/dist
+          cname: jaehyojjang.dev

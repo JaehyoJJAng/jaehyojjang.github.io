@@ -51,18 +51,14 @@ const jsonLd = {
 
 <BaseLayout title={post.data.title} description={description} currentPath={postUrl(post)}>
   <article class="article-grid">
-    <div class="article">
-      <header class="article-header">
-        <h1>{post.data.title}</h1>
-        <ArticleMeta post={post} />
-      </header>
-
-      <section class="article-content" data-pagefind-body>
-        <Content />
-      </section>
-    </div>
-
+    <header class="article-header">
+      <h1 id="article-title">{post.data.title}</h1>
+      <ArticleMeta post={post} />
+    </header>
     <Toc headings={headings} />
+    <section class="article-content" data-pagefind-body>
+      <Content />
+    </section>
   </article>
 
   {

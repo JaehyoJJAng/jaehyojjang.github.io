@@ -12,6 +12,97 @@ export const SITE = {
 
 const koreanCollator = new Intl.Collator("ko-KR")
 
+type TagAliasGroup = {
+  canonical: string
+  aliases: string[]
+}
+
+const tagAliasGroups: TagAliasGroup[] = [
+  {
+    canonical: "쿠버네티스",
+    aliases: ["k8s", "kubernetes", "쿠버네티스"],
+  },
+  {
+    canonical: "Docker",
+    aliases: ["docker", "도커"],
+  },
+  {
+    canonical: "Docker Compose",
+    aliases: ["docker compose", "docker-compose", "docker_compose", "도커 컴포즈", "도커컴포즈"],
+  },
+  {
+    canonical: "Docker Swarm",
+    aliases: ["docker swarm", "docker-swarm", "도커 스웜", "도커스웜"],
+  },
+  {
+    canonical: "GitHub Actions",
+    aliases: ["github action", "github actions", "github-action", "github-actions", "githubactions"],
+  },
+  {
+    canonical: "CI/CD",
+    aliases: ["ci/cd", "cicd", "ci cd"],
+  },
+  {
+    canonical: "Shell Script",
+    aliases: ["shell script", "shell-script", "shellscript", "쉘 스크립트", "셸 스크립트"],
+  },
+  {
+    canonical: "Python",
+    aliases: ["python", "파이썬"],
+  },
+  {
+    canonical: "Linux",
+    aliases: ["linux", "리눅스"],
+  },
+  {
+    canonical: "Rocky Linux",
+    aliases: ["rocky", "rocky linux", "rockylinux"],
+  },
+  {
+    canonical: "Ubuntu",
+    aliases: ["ubuntu", "우분투"],
+  },
+]
+
+export function normalizeTagKey(value: string) {
+  return value
+    .trim()
+    .normalize("NFKC")
+    .replace(/^#+/, "")
+    .toLowerCase()
+    .replace(/[._/\\-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+}
+
+const tagAliases = new Map(
+  tagAliasGroups.flatMap((group) =>
+    [group.canonical, ...group.aliases].map((tag) => [normalizeTagKey(tag), group.canonical] as const),
+  ),
+)
+
+export function canonicalTag(value: string) {
+  const trimmed = value.trim()
+  if (!trimmed) return ""
+  return tagAliases.get(normalizeTagKey(trimmed)) ?? trimmed
+}
+
+export function getCanonicalTags(post: BlogPost) {
+  const tags: string[] = []
+  const seen = new Set<string>()
+
+  for (const tag of post.data.tags) {
+    const canonical = canonicalTag(tag)
+    const key = normalizeTagKey(canonical)
+    if (!canonical || seen.has(key)) continue
+
+    seen.add(key)
+    tags.push(canonical)
+  }
+
+  return tags
+}
+
 export async function getPosts() {
   const posts = await getCollection("blog", ({ data }) => data.draft !== true)
   return posts.sort((a, b) => {
@@ -104,10 +195,14 @@ export function countBy(posts: BlogPost[], selector: (post: BlogPost) => string 
   for (const post of posts) {
     const values = selector(post)
     const items = Array.isArray(values) ? values : [values]
+    const seen = new Set<string>()
 
     for (const item of items) {
       const key = item.trim()
-      if (!key) continue
+      const normalizedKey = normalizeTagKey(key)
+      if (!key || !normalizedKey || seen.has(normalizedKey)) continue
+
+      seen.add(normalizedKey)
       counts.set(key, (counts.get(key) ?? 0) + 1)
     }
   }
@@ -126,20 +221,22 @@ export function getCategories(posts: BlogPost[]) {
 }
 
 export function getTags(posts: BlogPost[]) {
-  return countBy(posts, (post) => post.data.tags)
+  return countBy(posts, getCanonicalTags)
 }
 
 export function getRelatedPosts(current: BlogPost, posts: BlogPost[], limit = 4) {
-  const currentTags = new Set(current.data.tags.map((tag) => tag.toLowerCase()))
+  const currentTags = new Set(getCanonicalTags(current).map(normalizeTagKey))
 
   return posts
     .filter((post) => post.id !== current.id)
     .map((post) => {
-      const tagScore = post.data.tags.filter((tag) => currentTags.has(tag.toLowerCase())).length * 3
+      const tagScore =
+        getCanonicalTags(post).filter((tag) => currentTags.has(normalizeTagKey(tag))).length * 4
       const categoryScore = post.data.category === current.data.category ? 2 : 0
       const sectionScore = post.data.section === current.data.section ? 1 : 0
+      const seriesScore = post.data.series && post.data.series === current.data.series ? 6 : 0
 
-      return { post, score: tagScore + categoryScore + sectionScore }
+      return { post, score: seriesScore + tagScore + categoryScore + sectionScore }
     })
     .filter(({ score }) => score > 0)
     .sort((a, b) => b.score - a.score || b.post.data.date.valueOf() - a.post.data.date.valueOf())
@@ -150,8 +247,8 @@ export function getRelatedPosts(current: BlogPost, posts: BlogPost[], limit = 4)
 export function matchesLearningPath(post: BlogPost, path: LearningPath) {
   const categoryMatched = path.categories?.includes(post.data.category) ?? false
   const sectionMatched = path.sections?.includes(post.data.section) ?? false
-  const tagSet = new Set(post.data.tags.map((tag) => tag.toLowerCase()))
-  const tagMatched = path.tags?.some((tag) => tagSet.has(tag.toLowerCase())) ?? false
+  const tagSet = new Set(getCanonicalTags(post).map(normalizeTagKey))
+  const tagMatched = path.tags?.some((tag) => tagSet.has(normalizeTagKey(tag))) ?? false
 
   return categoryMatched || sectionMatched || tagMatched
 }

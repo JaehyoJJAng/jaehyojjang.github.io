@@ -57,6 +57,10 @@ typings/
 # gatsby files
 .cache/
 public
+!blog-v2/public/
+blog-v2/public/*
+!blog-v2/public/CNAME
+!blog-v2/public/.nojekyll
 
 # Mac files
 .DS_Store

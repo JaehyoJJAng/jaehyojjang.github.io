@@ -16,42 +16,96 @@ const items = headings.filter((heading) => heading.depth >= 2 && heading.depth <
 {
   items.length > 0 && (
     <nav class="toc" aria-label="글 목차" data-pagefind-ignore>
-      <p class="toc-title">목차</p>
-      {items.map((heading) => (
-        <a href={`#${heading.slug}`} data-depth={String(heading.depth)}>
-          {heading.text}
-        </a>
-      ))}
+      <details class="toc-details" open>
+        <summary>
+          <span class="toc-title">목차</span>
+          <span class="toc-count">{items.length}개 섹션</span>
+        </summary>
+        <div class="toc-actions">
+          <a href="#article-title">처음</a>
+        </div>
+        <div class="toc-links">
+          {items.map((heading) => (
+            <a href={`#${heading.slug}`} data-depth={String(heading.depth)}>
+              {heading.text}
+            </a>
+          ))}
+        </div>
+      </details>
     </nav>
   )
 }
 
 <script is:inline>
   document.addEventListener("DOMContentLoaded", () => {
-    const tocLinks = Array.from(document.querySelectorAll(".toc a"))
+    const toc = document.querySelector(".toc")
+    const details = toc?.querySelector(".toc-details")
+    const tocLinks = Array.from(document.querySelectorAll(".toc-links a"))
     const headings = Array.from(document.querySelectorAll(".article-content h2, .article-content h3"))
+    const mobileQuery = window.matchMedia("(max-width: 920px)")
 
-    if (tocLinks.length === 0 || headings.length === 0) return
+    if (!toc || tocLinks.length === 0 || headings.length === 0) return
 
-    const byId = new Map(tocLinks.map((link) => [link.getAttribute("href")?.slice(1), link]))
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0]
+    let userChangedToc = false
+    let frame = 0
 
-        if (!visible) return
+    const syncTocDisclosure = () => {
+      if (!details || userChangedToc) return
+      details.open = !mobileQuery.matches
+    }
 
-        for (const link of tocLinks) link.classList.remove("is-active")
-        byId.get(visible.target.id)?.classList.add("is-active")
-      },
-      {
-        rootMargin: "-96px 0px -70% 0px",
-        threshold: 0.01,
-      },
-    )
+    details?.addEventListener("toggle", () => {
+      userChangedToc = true
+    })
 
-    for (const heading of headings) observer.observe(heading)
+    mobileQuery.addEventListener("change", () => {
+      userChangedToc = false
+      syncTocDisclosure()
+    })
+    syncTocDisclosure()
+
+    const setActiveLink = () => {
+      frame = 0
+
+      const offset = 112
+      let activeHeading = headings[0]
+
+      for (const heading of headings) {
+        if (heading.getBoundingClientRect().top > offset) break
+        activeHeading = heading
+      }
+
+      let activeLink = null
+      const activeId = activeHeading.id
+
+      for (const link of tocLinks) {
+        const isActive = link.getAttribute("href") === `#${activeId}`
+        link.classList.toggle("is-active", isActive)
+
+        if (isActive) {
+          link.setAttribute("aria-current", "location")
+          activeLink = link
+        } else {
+          link.removeAttribute("aria-current")
+        }
+      }
+
+      activeLink?.scrollIntoView({ block: "nearest" })
+    }
+
+    const scheduleActiveLink = () => {
+      if (frame) return
+      frame = window.requestAnimationFrame(setActiveLink)
+    }
+
+    for (const link of tocLinks) {
+      link.addEventListener("click", () => {
+        if (details && mobileQuery.matches) details.open = false
+      })
+    }
+
+    window.addEventListener("scroll", scheduleActiveLink, { passive: true })
+    window.addEventListener("resize", scheduleActiveLink)
+    setActiveLink()
   })
 </script>
-

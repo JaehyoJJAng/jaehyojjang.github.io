@@ -3,6 +3,7 @@ import {
   collectionUrl,
   estimateReadingMinutes,
   formatDate,
+  getCanonicalTags,
   getExcerpt,
   postUrl,
   type BlogPost,
@@ -16,6 +17,7 @@ type Props = {
 const { post, showTags = true } = Astro.props
 const minutes = estimateReadingMinutes(post)
 const excerpt = getExcerpt(post)
+const tags = getCanonicalTags(post)
 ---
 
 <article class="post-card" data-pagefind-ignore>
@@ -37,7 +39,7 @@ const excerpt = getExcerpt(post)
     {
       showTags && (
         <div class="tag-row" aria-label="태그">
-          {post.data.tags.slice(0, 4).map((tag) => (
+          {tags.slice(0, 4).map((tag) => (
             <a class="tag-link" href={collectionUrl("tags", tag)}>
               #{tag}
             </a>
